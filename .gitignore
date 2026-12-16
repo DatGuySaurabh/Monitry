@@ -1,0 +1,26 @@
+# Dependencies & native build outputs
+node_modules/
+android/
+ios/
+*.apk
+*.aab
+
+# Environment & signing credentials
+.env
+.env.*
+*.keystore
+*.jks
+
+# Local exports, backups & scratch files (if present)
+export_16_12_26_1117.csv
+mini_export_16_12_26_1117.csv
+Spendly-backup-2026-12-16.json
+Spendly-migrated.json
+e216b5cb-8cd1-4d27-a034-560558481388.txt
+*.spendly
+*.tallymint
+
+# OS & logs
+.DS_Store
+Thumbs.db
+*.log
