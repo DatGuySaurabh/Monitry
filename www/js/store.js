@@ -265,7 +265,7 @@
         palette: validPaletteId(s.set && s.set.palette),
         userName: (s.set && s.set.userName) ? String(s.set.userName).slice(0, 32) : '',
         avatar: (s.set && C.AVATARS.indexOf(s.set.avatar) > -1) ? s.set.avatar : 'orb',
-        appTitle: (s.set && s.set.appTitle) ? String(s.set.appTitle).slice(0, 24) : 'Spendly',
+        appTitle: (s.set && s.set.appTitle && s.set.appTitle !== 'Spendly') ? String(s.set.appTitle).slice(0, 24) : C.APP_NAME,
         hideBalances: Boolean(s.set && s.set.hideBalances),
         weekStart: s.set && s.set.weekStart === 0 ? 0 : 1,
         pinHash: (s.set && s.set.pinHash) || '',
@@ -533,14 +533,22 @@
       var combined = (note + ' ' + text).toLowerCase();
       if (t === 'i') {
         if (/salary|payroll|stipend/.test(combined)) cat = pickIfExists(['salary']);
-        else if (/refund|reversal/.test(combined)) cat = pickIfExists(['refunds', 'bonus', 'other']);
+        else if (/dividend|interest|mutual/.test(combined)) cat = pickIfExists(['investments', 'bonus', 'other']);
+        else if (/refund|reversal|cashback/.test(combined)) cat = pickIfExists(['refund', 'refunds', 'bonus', 'other']);
       } else {
-        if (/swiggy|zomato|blinkit|zepto|instamart|cafe|coffee|food|restaurant|hotel|bakery|pizza|biryani/.test(combined)) cat = pickIfExists(['food']);
-        else if (/uber|ola|rapido|metro|irctc|petrol|fuel|diesel|auto|cab/.test(combined)) cat = pickIfExists(['transport', 'transportation', 'car']);
-        else if (/amazon|flipkart|myntra|ajio|nykaa|mart|store|shop/.test(combined)) cat = pickIfExists(['shopping']);
-        else if (/electricity|bescom|airtel|jio|vi|wifi|broadband|recharge|bill|rent/.test(combined)) cat = pickIfExists(['bills', 'electricity', 'rent']);
-        else if (/pharmacy|medplus|apollo|pharmeasy|clinic|doctor|gym|cult/.test(combined)) cat = pickIfExists(['health', 'gym']);
-        else if (/netflix|spotify|youtube|bookmyshow|pvr|inox|prime|movie/.test(combined)) cat = pickIfExists(['fun', 'entertainment']);
+        if (/blinkit|zepto|instamart|bigbasket|grocery|supermarket/.test(combined)) cat = pickIfExists(['groceries', 'food']);
+        else if (/coffee|chai|cafe|starbucks|bakery/.test(combined)) cat = pickIfExists(['coffee', 'food']);
+        else if (/swiggy|zomato|food|restaurant|hotel|pizza|biryani|lunch|dinner/.test(combined)) cat = pickIfExists(['food']);
+        else if (/petrol|diesel|fuel|hpcl|iocl|bpcl|shell/.test(combined)) cat = pickIfExists(['fuel', 'transport', 'car']);
+        else if (/uber|ola|rapido|metro|irctc|auto|cab/.test(combined)) cat = pickIfExists(['transport', 'transportation', 'car']);
+        else if (/amazon|flipkart|myntra|ajio|nykaa|store|shop/.test(combined)) cat = pickIfExists(['shopping']);
+        else if (/rent|landlord|society/.test(combined)) cat = pickIfExists(['rent', 'bills']);
+        else if (/netflix|spotify|youtube|prime|hotstar|icloud|subscription/.test(combined)) cat = pickIfExists(['subscriptions', 'fun', 'entertainment']);
+        else if (/electricity|bescom|airtel|jio|vi|wifi|broadband|recharge|bill/.test(combined)) cat = pickIfExists(['bills', 'electricity']);
+        else if (/gym|cult|fitness|yoga/.test(combined)) cat = pickIfExists(['fitness', 'health', 'gym']);
+        else if (/pharmacy|medplus|apollo|pharmeasy|clinic|doctor/.test(combined)) cat = pickIfExists(['health']);
+        else if (/bookmyshow|pvr|inox|movie/.test(combined)) cat = pickIfExists(['fun', 'entertainment']);
+        else if (/udemy|coursera|tuition|books|exam/.test(combined)) cat = pickIfExists(['education']);
       }
       if (!cat) cat = Object.keys(catMap)[0] || 'Other';
     }

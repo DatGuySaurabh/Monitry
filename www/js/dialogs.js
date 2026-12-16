@@ -47,7 +47,11 @@
           splitOpen: false,
           splitAmt: '',
           splitCat: Object.keys(state.cats.e)[1] || Object.keys(state.cats.e)[0] || 'Other',
-          splitNote: ''
+          splitNote: '',
+          catMenuOpen: false,
+          accMenuOpen: false,
+          toMenuOpen: false,
+          catSearch: ''
         };
       } else {
         var defAcc = ctx.ui.filterAcc || state.acc[0].id;
@@ -70,13 +74,40 @@
           splitOpen: false,
           splitAmt: '',
           splitCat: Object.keys(state.cats.e)[1] || Object.keys(state.cats.e)[0] || 'Other',
-          splitNote: ''
+          splitNote: '',
+          catMenuOpen: false,
+          accMenuOpen: false,
+          toMenuOpen: false,
+          catSearch: ''
         };
       }
       drawTxSheet();
       openSheetDialog();
       var amtEl = $('#amt');
       if (amtEl && !existing) setTimeout(function () { amtEl.focus(); }, 30);
+    }
+
+    function renderCatGridHTML(catsMap, selectedCat, query) {
+      var q = String(query || '').trim().toLowerCase();
+      var names = Object.keys(catsMap).filter(function (c) {
+        return !q || c.toLowerCase().indexOf(q) > -1;
+      });
+      if (!names.length) return '<div class="k" style="padding:8px 4px">No matching category.</div>';
+      return names.map(function (c) {
+        var meta = catsMap[c];
+        return '<button type="button" class="cat-opt' + (selectedCat === c ? ' on' : '') + '" data-action="tx-cat" data-val="' + ST.esc(c) + '">' +
+          '<span class="cat-opt-ico" style="color:' + ST.esc(meta[0]) + '">' + IC.renderCategoryIcon(meta[1], c, 15) + '</span>' +
+          '<span>' + ST.esc(c) + '</span></button>';
+      }).join('');
+    }
+
+    function filterCatMenu(query) {
+      if (!ctx.sheetState) return;
+      ctx.sheetState.catSearch = query;
+      var grid = $('#cat-dropdown-grid');
+      if (!grid) return;
+      var catsMap = ctx.sheetState.t === 'e' ? ctx.state.cats.e : ctx.state.cats.i;
+      grid.innerHTML = renderCatGridHTML(catsMap, ctx.sheetState.c, query);
     }
 
     function drawTxSheet() {
@@ -86,13 +117,45 @@
       var catsMap = s.t === 'e' ? state.cats.e : state.cats.i;
       if (!isTr && !catsMap[s.c]) s.c = Object.keys(catsMap)[0] || 'Other';
 
-      var accChips = function (field, title) {
-        return '<div class="field"><label>' + title + '</label><div class="chips">' +
-          state.acc.map(function (a) {
-            return '<button type="button" class="' + (s[field] === a.id ? 'on' : '') + '" data-action="tx-acc" data-field="' + field + '" data-val="' + ST.esc(a.id) + '">' +
-              IC.renderAccountIcon(a.type, 14) + ' ' + ST.esc(a.name) + '</button>';
-          }).join('') + '</div></div>';
+      var accDropdown = function (field, menuKey, toggleAct, title) {
+        var selAcc = H.accById(state, s[field]);
+        var isOpen = Boolean(s[menuKey]);
+        return '<div class="field dropdown-wrap">' +
+          '<label>' + title + '</label>' +
+          '<button type="button" class="dropdown-trigger' + (isOpen ? ' open' : '') + '" data-action="' + toggleAct + '" aria-expanded="' + (isOpen ? 'true' : 'false') + '">' +
+          '<span class="dropdown-val">' + IC.renderAccountIcon(selAcc.type, 16) + '<span>' + ST.esc(selAcc.name) + '</span></span>' +
+          '<span class="dropdown-chev">' + IC.svg('chevDown', 16) + '</span>' +
+          '</button>' +
+          (isOpen
+            ? '<div class="dropdown-panel"><div class="cat-grid">' +
+              state.acc.map(function (a) {
+                return '<button type="button" class="cat-opt' + (s[field] === a.id ? ' on' : '') + '" data-action="tx-acc" data-field="' + field + '" data-val="' + ST.esc(a.id) + '">' +
+                  '<span class="cat-opt-ico">' + IC.renderAccountIcon(a.type, 15) + '</span>' +
+                  '<span>' + ST.esc(a.name) + '</span></button>';
+              }).join('') +
+              '</div></div>'
+            : '') +
+          '</div>';
       };
+
+      var catDropdown = '';
+      if (!isTr) {
+        var selMeta = catsMap[s.c] || ['#6d7f7c', 'tag'];
+        var catOpen = Boolean(s.catMenuOpen);
+        catDropdown = '<div class="field dropdown-wrap">' +
+          '<label>Category</label>' +
+          '<button type="button" class="dropdown-trigger' + (catOpen ? ' open' : '') + '" data-action="toggle-cat-menu" aria-expanded="' + (catOpen ? 'true' : 'false') + '">' +
+          '<span class="dropdown-val"><span class="cat-opt-ico" style="color:' + ST.esc(selMeta[0]) + '">' + IC.renderCategoryIcon(selMeta[1], s.c, 16) + '</span><span>' + ST.esc(s.c) + '</span></span>' +
+          '<span class="dropdown-chev">' + IC.svg('chevDown', 16) + '</span>' +
+          '</button>' +
+          (catOpen
+            ? '<div class="dropdown-panel" id="cat-dropdown-panel">' +
+              '<input id="cat-q" type="search" placeholder="Search categories…" value="' + ST.esc(s.catSearch || '') + '" style="margin-bottom:8px">' +
+              '<div class="cat-grid" id="cat-dropdown-grid">' + renderCatGridHTML(catsMap, s.c, s.catSearch) + '</div>' +
+              '</div>'
+            : '') +
+          '</div>';
+      }
 
       var noteChips = !isTr && C.NOTE_SUGGESTIONS[s.c]
         ? '<div class="chips">' + C.NOTE_SUGGESTIONS[s.c].map(function (nt) {
@@ -118,7 +181,7 @@
           '<input id="sp-amt" type="number" inputmode="decimal" value="' + ST.esc(s.splitAmt) + '" placeholder="e.g. 300">' +
           '<label for="sp-cat">Second category</label>' +
           '<select id="sp-cat">' + Object.keys(state.cats.e).map(function (c) {
-            return '<option value="' + ST.esc(c) + '" ' + (s.splitCat === c ? 'selected' : '') + '>' + ST.esc(state.cats.e[c][1] + ' ' + c) + '</option>';
+            return '<option value="' + ST.esc(c) + '" ' + (s.splitCat === c ? 'selected' : '') + '>' + ST.esc(c) + '</option>';
           }).join('') + '</select>' +
           '<label for="sp-note">Second part note (optional)</label>' +
           '<input id="sp-note" type="text" value="' + ST.esc(s.splitNote) + '" placeholder="e.g. Household supplies" style="margin-bottom:0">' +
@@ -158,13 +221,9 @@
         '<button type="button" class="scope-btn ' + (s.calcOpen ? 'on' : '') + '" data-action="toggle-calc" aria-label="Toggle calculator">' + IC.svg('calc', 17) + '</button>' +
         '</div>' +
         calcPad +
-        (isTr ? '' : '<label>Category</label><div class="chips">' + Object.keys(catsMap).map(function (c) {
-          var meta = catsMap[c];
-          return '<button type="button" class="' + (s.c === c ? 'on' : '') + '" data-action="tx-cat" data-val="' + ST.esc(c) + '">' +
-            '<span style="color:' + ST.esc(meta[0]) + '">' + IC.renderCategoryIcon(meta[1], c, 14) + '</span> ' + ST.esc(c) + '</button>';
-        }).join('') + '</div>') +
-        accChips('ac', isTr ? 'From account' : 'Account') +
-        (isTr ? accChips('to', 'To account') : '') +
+        catDropdown +
+        accDropdown('ac', 'accMenuOpen', 'toggle-acc-menu', isTr ? 'From account' : 'Account') +
+        (isTr ? accDropdown('to', 'toMenuOpen', 'toggle-to-menu', 'To account') : '') +
         '<label for="nt">Note (optional)</label>' +
         '<input id="nt" type="text" placeholder="e.g. Lunch, Metro card…" value="' + ST.esc(s.n) + '">' +
         '<div id="merchant-guess">' + guessPill + '</div>' +
@@ -198,7 +257,7 @@
       ctx.sheetState = {
         kind: 'profile',
         userName: state.set.userName || '',
-        appTitle: state.set.appTitle || 'Spendly',
+        appTitle: state.set.appTitle || C.APP_NAME,
         avatar: state.set.avatar || 'orb'
       };
       drawProfileSheet();
@@ -218,7 +277,7 @@
         '<label for="pf-name">Display name (optional)</label>' +
         '<input id="pf-name" placeholder="e.g. Saurabh" value="' + ST.esc(p.userName) + '">' +
         '<label for="pf-title">App / ledger title</label>' +
-        '<input id="pf-title" placeholder="Spendly" value="' + ST.esc(p.appTitle) + '">' +
+        '<input id="pf-title" placeholder="' + ST.esc(C.APP_NAME) + '" value="' + ST.esc(p.appTitle) + '">' +
         '<button type="button" class="btn" data-action="save-profile">Save profile</button>' +
         '<button type="button" class="btn alt" data-action="open-themes">' + IC.svg('palette', 15) + ' Open Theme Studio</button>' +
         '<button type="button" class="btn alt" data-action="open-tour">View welcome card</button>';
@@ -260,7 +319,7 @@
     }
 
     function openTourSheet() {
-      var title = ctx.state.set.appTitle || 'Spendly';
+      var title = ctx.state.set.appTitle || C.APP_NAME;
       $('#shin').innerHTML =
         '<div class="sheet-head"><h1 id="sheet-title" style="font-size:18px">' + ST.esc(title) + '</h1>' +
         '<button type="button" class="pill-btn" data-action="close-sheet">Close</button></div>' +
@@ -412,8 +471,8 @@
         '<div style="width:92px"><label for="gl-emoji">Icon</label><input id="gl-emoji" maxlength="16" style="text-align:center;font-size:13px" value="' + ST.esc(g.emoji || 'target') + '"></div>' +
         '<div style="flex:1"><label for="gl-name">Goal name</label><input id="gl-name" placeholder="e.g. Emergency fund" value="' + ST.esc(g.name) + '"></div>' +
         '</div>' +
-        '<div class="chips" style="margin-bottom:8px">' + ['target', 'shield', 'plane', 'home', 'laptop', 'car', 'briefcase', 'coins'].map(function (ik) {
-          return '<button type="button" data-action="pick-goal-icon" data-icon="' + ik + '" aria-label="Goal icon ' + ik + '" style="padding:5px 9px;min-height:32px">' + IC.svg(ik, 14) + '</button>';
+        '<div class="icon-picker-grid" style="margin-bottom:8px">' + ['target', 'shield', 'plane', 'home', 'laptop', 'car', 'briefcase', 'coins', 'heart', 'gift', 'book', 'sparkles', 'trendingUp', 'award', 'cart', 'paw', 'utensils', 'bag'].map(function (ik) {
+          return '<button type="button" class="icon-tile' + (g.emoji === ik ? ' on' : '') + '" data-action="pick-goal-icon" data-icon="' + ik + '" aria-label="Goal icon ' + ik + '">' + IC.svg(ik, 16) + '</button>';
         }).join('') + '</div>' +
         '<label for="gl-target">Target amount (' + ST.esc(state.set.currency) + ')</label>' +
         '<input id="gl-target" type="number" inputmode="decimal" placeholder="e.g. 100000" value="' + ST.esc(g.target || '') + '">' +
@@ -467,9 +526,9 @@
     function openImportSheet() {
       ctx.importPreview = null;
       $('#shin').innerHTML =
-        '<div class="sheet-head"><h1 id="sheet-title" style="font-size:18px">Import CSV (MyMoney / Spendly)</h1>' +
+        '<div class="sheet-head"><h1 id="sheet-title" style="font-size:18px">Import CSV (MyMoney / ' + ST.esc(C.APP_NAME) + ')</h1>' +
         '<button type="button" class="pill-btn" data-action="close-sheet">Close</button></div>' +
-        '<p class="k" style="margin-top:0">Supports MyMoney (<code>export_*.csv</code> with TIME/TYPE/AMOUNT/CATEGORY/ACCOUNT/NOTES), Realbyte Money Manager CSV/TSV, and Spendly CSV.</p>' +
+        '<p class="k" style="margin-top:0">Supports MyMoney (<code>export_*.csv</code> with TIME/TYPE/AMOUNT/CATEGORY/ACCOUNT/NOTES), Realbyte Money Manager CSV/TSV, and ' + ST.esc(C.APP_NAME) + ' / Spendly CSV.</p>' +
         '<label for="csv-file">Pick a .csv or .tsv file</label>' +
         '<input id="csv-file" type="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values">' +
         '<label for="csv-text">Or paste CSV / TSV text</label>' +
@@ -518,7 +577,7 @@
 
     function drawPinPrompt(modeName) {
       var title = modeName === 'unlock'
-        ? 'Enter Spendly PIN'
+        ? 'Enter ' + C.APP_NAME + ' PIN'
         : (ctx.pinSetupState.step === 1 ? 'Choose a 4-digit PIN' : 'Confirm your 4-digit PIN');
       var errText = ctx.pinSetupState.error || '';
       var dots = [0, 1, 2, 3].map(function (i) {
@@ -607,6 +666,7 @@
       closeSheetDialog: closeSheetDialog,
       openTxSheet: openTxSheet,
       drawTxSheet: drawTxSheet,
+      filterCatMenu: filterCatMenu,
       openThemeStudio: openThemeStudio,
       drawThemeStudio: drawThemeStudio,
       openProfileSheet: openProfileSheet,

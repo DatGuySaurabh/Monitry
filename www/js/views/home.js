@@ -111,6 +111,7 @@
   function renderHeader(state, title, r, ui) {
     var ST = S.STORE;
     var D = S.DATES;
+    var C = S.CONSTANTS;
     var IC = S.ICONS;
     var G = S.GRAPHICS;
     var modes = [['d', 'Day'], ['w', 'Week'], ['m', 'Month'], ['y', 'Year'], ['all', 'All'], ['c', 'Custom']];
@@ -119,8 +120,8 @@
     }).join('');
     var today = D.todayStr();
     var showTodayJump = ui.mode !== 'all' && ui.mode !== 'c' && (today < r[0] || today > r[1]);
-    var displayTitle = title === 'Spendly' ? (state.set.appTitle || 'Spendly') : title;
-    var profileBtn = title === 'Spendly'
+    var displayTitle = title === 'TallyMint' || title === 'Spendly' ? (state.set.appTitle || C.APP_NAME) : title;
+    var profileBtn = title === 'TallyMint' || title === 'Spendly'
       ? '<button type="button" class="avatar-btn" data-action="open-profile" aria-label="Profile and theme">' +
         G.renderAvatar(state.set.avatar, 24) +
         '<span>' + ST.esc(state.set.userName || 'Profile') + '</span></button>'

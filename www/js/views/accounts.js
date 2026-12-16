@@ -16,11 +16,11 @@
   function cardWatermarkSVG() {
     return '<svg class="bank-card-wm" viewBox="0 0 280 160" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
       '<g transform="rotate(-14 140 80)" fill="currentColor" font-family="Sora, system-ui, sans-serif" font-weight="800" font-size="22" letter-spacing="2">' +
-      '<text x="-10" y="26">SPENDLY SPENDLY</text>' +
-      '<text x="-20" y="58">SPENDLY SPENDLY</text>' +
-      '<text x="0" y="90">SPENDLY SPENDLY</text>' +
-      '<text x="-25" y="122">SPENDLY SPENDLY</text>' +
-      '<text x="-5" y="154">SPENDLY SPENDLY</text>' +
+      '<text x="-10" y="26">TALLYMINT TALLYMINT</text>' +
+      '<text x="-20" y="58">TALLYMINT TALLYMINT</text>' +
+      '<text x="0" y="90">TALLYMINT TALLYMINT</text>' +
+      '<text x="-25" y="122">TALLYMINT TALLYMINT</text>' +
+      '<text x="-5" y="154">TALLYMINT TALLYMINT</text>' +
       '</g></svg>';
   }
 
@@ -56,7 +56,7 @@
     var html = '<div class="neo-header">' +
       '<div>' +
       '<h1 style="font-size:1.28rem">' + ST.esc(timeGreeting() + greetName) + '</h1>' +
-      '<div class="k">Welcome to ' + ST.esc(state.set.appTitle || 'Spendly') + '</div>' +
+      '<div class="k">Welcome to ' + ST.esc(state.set.appTitle || C.APP_NAME) + '</div>' +
       '</div>' +
       '<button type="button" class="neo-bell" data-action="open-alerts" aria-label="Account alerts">' +
       IC.svg('bell', 18) +
@@ -99,7 +99,7 @@
       html += '<article class="bank-card ' + (isPrimary ? 'primary' : 'secondary') + '">' +
         (isPrimary ? cardWatermarkSVG() : '') +
         '<div class="bank-card-top">' +
-        '<span class="bank-brand">' + ST.esc((state.set.appTitle || 'Spendly').slice(0, 1).toUpperCase()) + '.</span>' +
+        '<span class="bank-brand">' + ST.esc((state.set.appTitle || C.APP_NAME).slice(0, 1).toUpperCase()) + '.</span>' +
         '<span>' + cardNetworkMark(a.type) + '</span>' +
         '</div>' +
         '<div class="bank-card-mid">' +

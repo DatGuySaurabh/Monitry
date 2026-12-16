@@ -160,7 +160,7 @@
     if (iDate === -1 || iAmt === -1) {
       return {
         ok: false,
-        error: 'Could not detect Date/Time and Amount columns. Expected Spendly CSV or MyMoney export headers.'
+        error: 'Could not detect Date/Time and Amount columns. Expected TallyMint CSV or MyMoney export headers.'
       };
     }
 
@@ -253,7 +253,7 @@
 
     var detectedFmt = isMyMoney
       ? 'MyMoney CSV'
-      : (iType > -1 && headers[iType].indexOf('income/expense') > -1 ? 'Money Manager CSV' : 'Spendly CSV');
+      : (iType > -1 && headers[iType].indexOf('income/expense') > -1 ? 'Money Manager CSV' : 'TallyMint CSV');
 
     return { ok: true, format: detectedFmt, items: parsed, skipped: skipped };
   }

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Spendly – Expense Tracker</title>
+  <title>TallyMint – Expense Tracker</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="Offline-first personal expense tracker with day, week, month, year, all-time and custom views, built-in calendar, multi-account tracking, carry-over, budgets, Theme Studio, and interactive insights.">
   <meta name="theme-color" content="#176654">
@@ -10,10 +10,10 @@
   <script>
     (function () {
       try {
-        var theme = localStorage.getItem('spendly-theme');
-        var palette = localStorage.getItem('spendly-palette');
+        var theme = localStorage.getItem('tallymint-theme') || localStorage.getItem('spendly-theme');
+        var palette = localStorage.getItem('tallymint-palette') || localStorage.getItem('spendly-palette');
         if (!theme || !palette) {
-          var raw = localStorage.getItem('spendly');
+          var raw = localStorage.getItem('tallymint') || localStorage.getItem('spendly');
           if (raw) {
             var parsed = JSON.parse(raw);
             if (parsed && parsed.set) {

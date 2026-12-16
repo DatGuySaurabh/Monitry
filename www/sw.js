@@ -1,4 +1,4 @@
-const CACHE_NAME = 'spendly-v3.4.0';
+const CACHE_NAME = 'tallymint-v3.5.0';
 const ASSETS = [
   './',
   './index.html',

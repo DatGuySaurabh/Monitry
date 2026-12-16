@@ -20,6 +20,17 @@
   function loadState() {
     try {
       var raw = localStorage.getItem(C.STORAGE_KEY);
+      if (!raw) {
+        var legacyRaw = localStorage.getItem(C.LEGACY_STORAGE_KEY);
+        if (legacyRaw) {
+          raw = legacyRaw;
+          localStorage.setItem(C.STORAGE_KEY, legacyRaw);
+          var lt = localStorage.getItem(C.LEGACY_THEME_KEY);
+          var lp = localStorage.getItem(C.LEGACY_PALETTE_KEY);
+          if (lt && !localStorage.getItem(C.THEME_KEY)) localStorage.setItem(C.THEME_KEY, lt);
+          if (lp && !localStorage.getItem(C.PALETTE_KEY)) localStorage.setItem(C.PALETTE_KEY, lp);
+        }
+      }
       if (raw) {
         var parsed = JSON.parse(raw);
         if (parsed && typeof parsed === 'object') return ST.normalizeState(parsed);
@@ -41,6 +52,8 @@
       searchQuery: '',
       searchAllDates: false,
       insAccount: '',
+      newCatIcon: 'tag',
+      moreIconsOpen: false,
       chartFocus: { cashflow: null, balance: null, weekday: null, year: null }
     },
     sheetState: null,
@@ -111,9 +124,9 @@
     var html = '';
     if (ui.tab === 'cal') html = VC.renderCalendar(state, ui);
     else if (ui.tab === 'acc') html = VA.renderAccounts(state);
-    else if (ui.tab === 'more') html = VM.renderMore(state);
+    else if (ui.tab === 'more') html = VM.renderMore(state, ui);
     else if (ui.tab === 'ins') html = VH.renderHeader(state, 'Insights', r, ui) + VI.renderInsights(state, r, periodTx, ui);
-    else html = VH.renderHeader(state, 'Spendly', r, ui) + VH.renderHome(state, r, periodTx, E, I, ui);
+    else html = VH.renderHeader(state, C.APP_NAME, r, ui) + VH.renderHome(state, r, periodTx, E, I, ui);
 
     $('#app').innerHTML = html;
 
@@ -287,7 +300,7 @@
     if (act === 'pick-avatar') { ctx.sheetState.avatar = btn.getAttribute('data-val'); dlg.drawProfileSheet(); return; }
     if (act === 'save-profile') {
       state.set.userName = ($('#pf-name').value || '').trim().slice(0, 32);
-      state.set.appTitle = ($('#pf-title').value || '').trim().slice(0, 24) || 'Spendly';
+      state.set.appTitle = ($('#pf-title').value || '').trim().slice(0, 24) || C.APP_NAME;
       state.set.avatar = ctx.sheetState.avatar || 'orb';
       saveState();
       dlg.closeSheetDialog();
@@ -331,6 +344,10 @@
     // Transaction Sheet actions
     if (act === 'tx-type') {
       ctx.sheetState.t = btn.getAttribute('data-val');
+      ctx.sheetState.catMenuOpen = false;
+      ctx.sheetState.accMenuOpen = false;
+      ctx.sheetState.toMenuOpen = false;
+      ctx.sheetState.catSearch = '';
       if (ctx.sheetState.t !== 't') {
         var cmap = ctx.sheetState.t === 'e' ? state.cats.e : state.cats.i;
         ctx.sheetState.c = Object.keys(cmap)[0] || 'Other';
@@ -338,8 +355,43 @@
       dlg.drawTxSheet();
       return;
     }
-    if (act === 'tx-cat') { ctx.sheetState.c = btn.getAttribute('data-val'); dlg.drawTxSheet(); return; }
-    if (act === 'tx-acc') { ctx.sheetState[btn.getAttribute('data-field')] = btn.getAttribute('data-val'); dlg.drawTxSheet(); return; }
+    if (act === 'toggle-cat-menu') {
+      ctx.sheetState.catMenuOpen = !ctx.sheetState.catMenuOpen;
+      ctx.sheetState.accMenuOpen = false;
+      ctx.sheetState.toMenuOpen = false;
+      if (!ctx.sheetState.catMenuOpen) ctx.sheetState.catSearch = '';
+      dlg.drawTxSheet();
+      return;
+    }
+    if (act === 'toggle-acc-menu') {
+      ctx.sheetState.accMenuOpen = !ctx.sheetState.accMenuOpen;
+      ctx.sheetState.catMenuOpen = false;
+      ctx.sheetState.toMenuOpen = false;
+      dlg.drawTxSheet();
+      return;
+    }
+    if (act === 'toggle-to-menu') {
+      ctx.sheetState.toMenuOpen = !ctx.sheetState.toMenuOpen;
+      ctx.sheetState.catMenuOpen = false;
+      ctx.sheetState.accMenuOpen = false;
+      dlg.drawTxSheet();
+      return;
+    }
+    if (act === 'tx-cat') {
+      ctx.sheetState.c = btn.getAttribute('data-val');
+      ctx.sheetState.catMenuOpen = false;
+      ctx.sheetState.catSearch = '';
+      dlg.drawTxSheet();
+      return;
+    }
+    if (act === 'tx-acc') {
+      var accField = btn.getAttribute('data-field');
+      ctx.sheetState[accField] = btn.getAttribute('data-val');
+      if (accField === 'ac') ctx.sheetState.accMenuOpen = false;
+      if (accField === 'to') ctx.sheetState.toMenuOpen = false;
+      dlg.drawTxSheet();
+      return;
+    }
     if (act === 'tx-note-chip') { ctx.sheetState.n = btn.getAttribute('data-val'); dlg.drawTxSheet(); return; }
     if (act === 'tx-date-quick') { ctx.sheetState.d = btn.getAttribute('data-val'); dlg.drawTxSheet(); return; }
     if (act === 'toggle-calc') { ctx.sheetState.calcOpen = !ctx.sheetState.calcOpen; dlg.drawTxSheet(); return; }
@@ -622,18 +674,70 @@
       showToast('Repeating rule removed');
       return;
     }
-    if (act === 'pick-goal-icon') { if ($('#gl-emoji')) $('#gl-emoji').value = btn.getAttribute('data-icon'); return; }
-    if (act === 'pick-cat-icon') { if ($('#ce')) $('#ce').value = btn.getAttribute('data-icon'); return; }
-    if (act === 'pick-cat-emoji') { if ($('#ce')) $('#ce').value = btn.getAttribute('data-emoji'); return; }
+    if (act === 'pick-goal-icon') {
+      var gIcon = btn.getAttribute('data-icon');
+      if ($('#gl-emoji')) $('#gl-emoji').value = gIcon;
+      if (ctx.sheetState) ctx.sheetState.emoji = gIcon;
+      document.querySelectorAll('[data-action="pick-goal-icon"]').forEach(function (el) {
+        el.className = 'icon-tile' + (el.getAttribute('data-icon') === gIcon ? ' on' : '');
+      });
+      return;
+    }
+    if (act === 'toggle-more-icons') {
+      var savedCn = $('#cn') ? $('#cn').value : '';
+      var savedCc = $('#cc') ? $('#cc').value : '';
+      ui.moreIconsOpen = !ui.moreIconsOpen;
+      render();
+      if ($('#cn') && savedCn) $('#cn').value = savedCn;
+      if ($('#cc') && savedCc) $('#cc').value = savedCc;
+      return;
+    }
+    if (act === 'pick-cat-icon') {
+      var iconVal = btn.getAttribute('data-icon');
+      var prevCn = $('#cn') ? $('#cn').value : '';
+      var prevCc = $('#cc') ? $('#cc').value : '';
+      ui.newCatIcon = iconVal;
+      ui.moreIconsOpen = false;
+      if ($('#ce')) $('#ce').value = iconVal;
+      render();
+      if ($('#ce')) $('#ce').value = iconVal;
+      if ($('#cn') && prevCn) $('#cn').value = prevCn;
+      if ($('#cc') && prevCc) $('#cc').value = prevCc;
+      return;
+    }
+    if (act === 'pick-cat-emoji') {
+      var emVal = btn.getAttribute('data-emoji');
+      ui.newCatIcon = emVal;
+      if ($('#ce')) $('#ce').value = emVal;
+      return;
+    }
+    if (act === 'merge-default-cats') {
+      var addedCats = 0;
+      [['e', C.DEFAULT_CAT_E], ['i', C.DEFAULT_CAT_I]].forEach(function (pair) {
+        var targetMap = state.cats[pair[0]];
+        Object.keys(pair[1]).forEach(function (k) {
+          if (!targetMap[k]) {
+            targetMap[k] = pair[1][k].slice();
+            addedCats++;
+          }
+        });
+      });
+      if (addedCats > 0) saveState();
+      render();
+      showToast(addedCats > 0 ? ('Added ' + addedCats + ' preset categories') : 'All preset categories already added');
+      return;
+    }
     if (act === 'add-cat') {
       var kind = btn.getAttribute('data-kind');
       var cname = ($('#cn').value || '').trim();
-      var cemoji = ($('#ce').value || '').trim() || 'tag';
+      var cemoji = ($('#ce').value || '').trim() || ui.newCatIcon || 'tag';
       var ccolor = $('#cc').value || '#3a5ba0';
       var cmap = kind === 'e' ? state.cats.e : state.cats.i;
       if (!cname) { showToast('Enter a category name'); return; }
       if (cmap[cname]) { showToast('Category already exists'); return; }
       cmap[cname] = [ccolor, cemoji];
+      ui.newCatIcon = 'tag';
+      ui.moreIconsOpen = false;
       saveState();
       render();
       showToast('Category added');
@@ -653,7 +757,7 @@
     }
     if (act === 'setup-pin') { dlg.openPinPrompt('setup'); return; }
     if (act === 'remove-pin') {
-      dlg.openConfirmDialog('Remove PIN lock?', 'Anyone opening Spendly on this phone will be able to view your data without entering a PIN.', 'Remove PIN', function () {
+      dlg.openConfirmDialog('Remove PIN lock?', 'Anyone opening ' + C.APP_NAME + ' on this phone will be able to view your data without entering a PIN.', 'Remove PIN', function () {
         state.set.pinHash = '';
         state.set.pinSalt = '';
         state.set.lockOnOpen = false;
@@ -736,10 +840,10 @@
       return;
     }
     if (act === 'copy-csv') { copyToClipboard(CSV.exportCSV(state), 'CSV'); return; }
-    if (act === 'dl-csv') { downloadFile('spendly-' + D.todayStr() + '.csv', 'text/csv;charset=utf-8', CSV.exportCSV(state)); return; }
+    if (act === 'dl-csv') { downloadFile('tallymint-' + D.todayStr() + '.csv', 'text/csv;charset=utf-8', CSV.exportCSV(state)); return; }
     if (act === 'copy-json') { copyToClipboard(JSON.stringify(state), 'Backup JSON'); return; }
-    if (act === 'dl-spendly') { downloadFile('spendly-backup-' + D.todayStr() + '.spendly', 'application/json', JSON.stringify(state, null, 2)); return; }
-    if (act === 'dl-json') { downloadFile('spendly-backup-' + D.todayStr() + '.json', 'application/json', JSON.stringify(state, null, 2)); return; }
+    if (act === 'dl-tallymint' || act === 'dl-spendly') { downloadFile('tallymint-backup-' + D.todayStr() + '.tallymint', 'application/json', JSON.stringify(state, null, 2)); return; }
+    if (act === 'dl-json') { downloadFile('tallymint-backup-' + D.todayStr() + '.json', 'application/json', JSON.stringify(state, null, 2)); return; }
     if (act === 'restore-text') {
       var rawBk = $('#bk').value;
       try {
@@ -754,7 +858,7 @@
         render();
         showToast('Backup restored (' + ctx.state.tx.length + ' entries)');
       } catch (err) {
-        $('#bke').textContent = 'That text is not a valid Spendly JSON backup.';
+        $('#bke').textContent = 'That text is not a valid ' + C.APP_NAME + ' JSON backup.';
       }
       return;
     }
@@ -807,6 +911,8 @@
       }
     } else if (t.id === 'sms-inp' && ctx.sheetState) {
       ctx.sheetState.smsText = t.value;
+    } else if (t.id === 'cat-q' && ctx.sheetState) {
+      dlg.filterCatMenu(t.value);
     }
   });
 

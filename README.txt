@@ -1,5 +1,5 @@
-SPENDLY – Expense Tracker (Web / PWA + Android APK)
-=====================================================
+TALLYMINT – Expense Tracker (Web / PWA + Android APK)
+=======================================================
 
 PROJECT STRUCTURE
 -----------------
@@ -8,9 +8,9 @@ spendly-mobile/
 ├── package.json                   # Preview, test, and Capacitor CLI scripts
 ├── README.txt                     # Setup, build, and run guide
 ├── docs/
-│   └── CSV_FORMAT.md              # Spendly CSV & MyMoney CSV specification
+│   └── CSV_FORMAT.md              # TallyMint CSV & MyMoney CSV specification
 ├── scripts/
-│   └── convert_mymoney_csv.py     # Optional CLI converter (MyMoney -> Spendly CSV)
+│   └── convert_mymoney_csv.py     # Optional CLI converter (MyMoney -> TallyMint CSV)
 ├── tests/
 │   ├── spendly.test.mjs           # Core logic & CSV import/export tests
 │   └── ui.test.mjs                # Modular UI flow & Theme Studio tests
@@ -20,14 +20,16 @@ spendly-mobile/
     ├── sw.js                      # Offline Service Worker (for web/PWA)
     ├── icons/                     # SVG + 192px/512px PNG app icons
     ├── css/
-    │   ├── themes.css             # 7 Light & Dark palettes (incl. Theme Studio)
+    │   ├── themes.css             # 10 Light & Dark palettes (incl. Theme Studio)
     │   ├── base.css               # Reset, typography, cards, forms
-    │   └── components.css         # Calendar, charts, dialogs, PIN pad
+    │   └── components.css         # Calendar, charts, dialogs, dropdowns, PIN pad
     └── js/
         ├── constants.js           # Themes, default categories, account types
+        ├── icons.js               # 38 minimal geometric SVG icons & resolvers
+        ├── graphics.js            # Avatars, budget rings, empty state art
         ├── dates.js               # Pure calendar & time helpers
         ├── store.js               # Balances, carry-over, budgets, goals, PIN
-        ├── csv.js                 # Spendly + MyMoney CSV parser/importer/exporter
+        ├── csv.js                 # TallyMint + MyMoney CSV parser/importer/exporter
         ├── charts.js              # Interactive SVG charts
         ├── views/                 # Home, Calendar, Insights, Accounts, More
         ├── dialogs.js             # Modals, Theme Studio, Split Bill, Import, PIN
@@ -47,7 +49,7 @@ OPTION A: RUN IMMEDIATELY IN YOUR BROWSER OR ON YOUR PHONE (NO ANDROID STUDIO NE
          hostname -I
    b) On your phone in Chrome, open:
          http://<YOUR-COMPUTER-IP>:8080
-   c) To install Spendly on your phone's Home Screen:
+   c) To install TallyMint on your phone's Home Screen:
       In Chrome tap the 3-dot menu > "Add to Home screen" (or "Install app").
 
 
@@ -75,6 +77,6 @@ To build an installable APK: Build > Build App Bundle(s) / APK(s) > Build APK(s)
 
 MIGRATING FROM MYMONEY (export_*.csv)
 -------------------------------------
-You can import your MyMoney CSV file directly in Spendly:
-  More > Import CSV (MyMoney / Spendly) > pick your CSV > Preview > Import.
-See docs/CSV_FORMAT.md for the Spendly CSV specification and optional CLI converter.
+You can import your MyMoney CSV file directly in TallyMint:
+  More > Import CSV (MyMoney / TallyMint) > pick your CSV > Preview > Import.
+See docs/CSV_FORMAT.md for the TallyMint CSV specification and optional CLI converter.

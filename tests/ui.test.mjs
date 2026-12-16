@@ -32,7 +32,7 @@ function makeElement(id, tag = 'div') {
   };
 }
 
-function bootApp() {
+function bootApp(initialStorage = {}) {
   const elements = new Map([
     ['#app', makeElement('app', 'main')],
     ['#nav', makeElement('nav', 'nav')],
@@ -83,6 +83,8 @@ function bootApp() {
     '#bke': makeElement('bke', 'div'),
     '#cr-start': makeElement('cr-start', 'input'),
     '#cr-end': makeElement('cr-end', 'input'),
+    '#cat-q': makeElement('cat-q', 'input'),
+    '#cat-dropdown-grid': makeElement('cat-dropdown-grid', 'div'),
     '#tx-list': makeElement('tx-list', 'div'),
     '#confirm-cancel': makeElement('confirm-cancel', 'button'),
     '#confirm-ok': makeElement('confirm-ok', 'button')
@@ -90,7 +92,7 @@ function bootApp() {
 
   const docListeners = {};
   const winListeners = {};
-  const lsStore = new Map();
+  const lsStore = new Map(Object.entries(initialStorage));
   const ssStore = new Map();
 
   const document = {
@@ -174,12 +176,12 @@ function bootApp() {
   return { elements, dynamicInputs, docListeners, lsStore, document, clickAction };
 }
 
-test('Modular UI renders all tabs, Theme Studio palettes, split bill, savings goals, MyMoney import, and PIN', async () => {
+test('Modular UI renders all tabs, collapsible category/account dropdowns, Theme Studio, goals, MyMoney import, and PIN', async () => {
   const ctx = bootApp();
   const app = ctx.elements.get('#app');
   const shin = ctx.elements.get('#shin');
 
-  assert.match(app.innerHTML, /Spendly/);
+  assert.match(app.innerHTML, /TallyMint/);
   assert.match(app.innerHTML, /Monthly budget/);
   assert.match(app.innerHTML, /Today/);
   assert.match(app.innerHTML, /This month/);
@@ -189,13 +191,38 @@ test('Modular UI renders all tabs, Theme Studio palettes, split bill, savings go
   assert.equal(ctx.elements.get('#sheet-dialog').open, true);
   ctx.clickAction('pick-avatar', { 'data-val': 'leaf' });
   ctx.dynamicInputs['#pf-name'].value = 'Saurabh';
-  ctx.dynamicInputs['#pf-title'].value = 'Spendly';
+  ctx.dynamicInputs['#pf-title'].value = 'TallyMint';
   ctx.clickAction('save-profile');
   assert.match(app.innerHTML, /Saurabh/);
 
-  // Open FAB -> SMS alert quick parse
+  // Open FAB -> category & account lists are collapsed inside dropdowns until clicked open
   ctx.elements.get('#fab').listeners.click.forEach((fn) => fn());
   assert.equal(ctx.elements.get('#sheet-dialog').open, true);
+  assert.equal(shin.innerHTML.includes('id="cat-dropdown-panel"'), false);
+  assert.equal(shin.innerHTML.includes('Subscriptions'), false);
+  assert.match(shin.innerHTML, /toggle-cat-menu/);
+
+  // Click category dropdown -> reveals categories and filters via #cat-q
+  ctx.clickAction('toggle-cat-menu');
+  assert.equal(shin.innerHTML.includes('id="cat-dropdown-panel"'), true);
+  assert.match(shin.innerHTML, /Groceries/);
+  assert.match(shin.innerHTML, /Subscriptions/);
+  ctx.docListeners.input.forEach((fn) => fn({ target: { id: 'cat-q', value: 'groc' } }));
+  assert.match(ctx.dynamicInputs['#cat-dropdown-grid'].innerHTML, /Groceries/);
+  assert.equal(ctx.dynamicInputs['#cat-dropdown-grid'].innerHTML.includes('Subscriptions'), false);
+
+  // Pick category -> closes dropdown panel and updates trigger label
+  ctx.clickAction('tx-cat', { 'data-val': 'Groceries' });
+  assert.equal(shin.innerHTML.includes('id="cat-dropdown-panel"'), false);
+  assert.match(shin.innerHTML, /Groceries/);
+
+  // Click account dropdown -> reveals accounts and selects one
+  ctx.clickAction('toggle-acc-menu');
+  assert.match(shin.innerHTML, /data-action="tx-acc"/);
+  ctx.clickAction('tx-acc', { 'data-field': 'ac', 'data-val': 'a1' });
+  assert.equal(shin.innerHTML.includes('data-action="tx-acc"'), false);
+
+  // SMS alert quick parse
   ctx.clickAction('toggle-sms');
   ctx.dynamicInputs['#sms-inp'].value = 'INR 320 spent on Credit card at Cafe Coffee Day on 16-12-2026';
   ctx.clickAction('parse-sms');
@@ -260,8 +287,20 @@ test('Modular UI renders all tabs, Theme Studio palettes, split bill, savings go
   assert.match(shin.innerHTML, /is always nearby/);
   ctx.clickAction('close-sheet');
 
-  // More -> Theme Studio
+  // More -> custom category visual icon picker & Theme Studio
   ctx.clickAction('nav', { 'data-tab': 'more' });
+  assert.equal(app.innerHTML.includes('icon-picker-grid'), false);
+  ctx.clickAction('toggle-more-icons');
+  assert.match(app.innerHTML, /icon-picker-grid/);
+  assert.match(app.innerHTML, /38 available/);
+  ctx.clickAction('pick-cat-icon', { 'data-icon': 'coffee' });
+  assert.equal(app.innerHTML.includes('icon-picker-grid'), false);
+  ctx.dynamicInputs['#ce'].value = 'coffee';
+  ctx.dynamicInputs['#cn'].value = 'Tea Time';
+  ctx.dynamicInputs['#cc'].value = '#d97706';
+  ctx.clickAction('add-cat', { 'data-kind': 'e' });
+  assert.match(app.innerHTML, /Tea Time/);
+
   ctx.clickAction('open-themes');
   assert.equal(ctx.elements.get('#sheet-dialog').open, true);
   assert.match(shin.innerHTML, /Midnight cyan/);
@@ -295,7 +334,26 @@ test('Modular UI renders all tabs, Theme Studio palettes, split bill, savings go
     ctx.clickAction('pin-key', { 'data-mode': 'setup', 'data-key': d });
   }
   await new Promise((r) => setTimeout(r, 20));
-  const saved = JSON.parse(ctx.lsStore.get('spendly'));
+  const saved = JSON.parse(ctx.lsStore.get('tallymint'));
   assert.equal(saved.set.pinHash.length, 64);
   assert.equal(saved.set.palette, 'neobank-lime');
+});
+
+test('Legacy spendly localStorage keys migrate seamlessly to tallymint on boot', () => {
+  const legacyPayload = JSON.stringify({
+    seeded: true,
+    tx: [{ id: 'leg1', t: 'e', a: 420, c: 'Food', n: 'Legacy Biryani', d: '2026-12-15', ac: 'a1' }],
+    set: { appTitle: 'Spendly', theme: 'dark', palette: 'midnight-cyan' }
+  });
+  const ctx = bootApp({
+    spendly: legacyPayload,
+    'spendly-theme': 'dark',
+    'spendly-palette': 'midnight-cyan'
+  });
+  assert.match(ctx.elements.get('#app').innerHTML, /TallyMint/);
+  assert.match(ctx.elements.get('#app').innerHTML, /Legacy Biryani/);
+  const migrated = JSON.parse(ctx.lsStore.get('tallymint'));
+  assert.equal(migrated.tx.length, 1);
+  assert.equal(ctx.lsStore.get('tallymint-palette'), 'midnight-cyan');
+  assert.equal(ctx.lsStore.get('tallymint-theme'), 'dark');
 });

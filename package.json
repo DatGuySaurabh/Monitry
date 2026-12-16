@@ -1,10 +1,10 @@
 {
-  "name": "spendly",
-  "version": "2.0.0",
+  "name": "tallymint",
+  "version": "3.5.0",
   "private": true,
   "scripts": {
     "preview": "python3 -m http.server 8080 --bind 0.0.0.0 --directory www",
-    "test": "node --test tests/spendly.test.mjs",
+    "test": "node --test tests/spendly.test.mjs tests/ui.test.mjs",
     "cap:init": "npx cap add android && npx cap sync",
     "cap:sync": "npx cap sync android",
     "cap:open": "npx cap open android"

@@ -1,10 +1,10 @@
-# Spendly CSV & Backup Format Guide
+# TallyMint CSV & Backup Format Guide
 
-Spendly supports importing **both** its native CSV format and direct **MyMoney (`com.raha.app.mymoney.free`)** exports without manual conversion, plus a standalone Python CLI converter in `scripts/convert_mymoney_csv.py`.
+TallyMint supports importing **both** its native CSV format and direct **MyMoney (`com.raha.app.mymoney.free`)** exports without manual conversion, plus a standalone Python CLI converter in `scripts/convert_mymoney_csv.py`.
 
 ---
 
-## 1. Spendly Standard CSV Format
+## 1. TallyMint Standard CSV Format
 
 Header row:
 ```csv
@@ -36,9 +36,9 @@ date,time,type,category,note,amount,account,to_account
 
 ## 2. Direct MyMoney (`export_*.csv`) Support
 
-Spendly also reads your MyMoney CSV directly (`More → Import CSV`):
+TallyMint also reads your MyMoney CSV directly (`More → Import CSV`):
 
-| MyMoney Column | Spendly Mapping |
+| MyMoney Column | TallyMint Mapping |
 |---|---|
 | `TIME` (`"Jan 30, 2026 3:19 PM"`) | `date = "2026-01-30"`, `time = "15:19"` |
 | `TYPE` (`"(-) Expense"`, `"(+) Income"`, `"(*) Transfer"`) | `expense`, `income`, `transfer` |
@@ -51,8 +51,8 @@ Spendly also reads your MyMoney CSV directly (`More → Import CSV`):
 
 ## 3. Optional CLI Converter
 
-If you prefer converting a MyMoney CSV into Spendly CSV from your terminal:
+If you prefer converting a MyMoney CSV into TallyMint CSV from your terminal:
 
 ```bash
-python3 scripts/convert_mymoney_csv.py export_16_12_26_1117.csv spendly_ready.csv
+python3 scripts/convert_mymoney_csv.py export_16_12_26_1117.csv tallymint_ready.csv
 ```

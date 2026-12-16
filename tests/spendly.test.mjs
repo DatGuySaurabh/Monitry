@@ -211,4 +211,19 @@ test('all 10 themes, minimal SVG icon resolver, graphics, SMS parser, merchant m
   S.STORE.seedDemoData(s2, '2026-12-16');
   assert.ok(s2.tx.length > 150);
   assert.ok(s2.goals.length === 2);
+
+  // TallyMint rename, expanded category library & 38 minimal icons
+  assert.equal(S.CONSTANTS.APP_NAME, 'TallyMint');
+  assert.equal(S.CONSTANTS.STORAGE_KEY, 'tallymint');
+  assert.equal(Object.keys(S.CONSTANTS.DEFAULT_CAT_E).length, 16);
+  assert.equal(Object.keys(S.CONSTANTS.DEFAULT_CAT_I).length, 7);
+  assert.equal(S.ICONS.PICKER_ICONS.length, 38);
+  for (const ik of S.ICONS.PICKER_ICONS) {
+    assert.ok(S.ICONS.PATHS[ik], `Missing icon path for ${ik}`);
+    assert.match(S.ICONS.svg(ik, 16), /<svg /);
+  }
+  const upgraded = S.STORE.normalizeState({ set: { appTitle: 'Spendly' } });
+  assert.equal(upgraded.set.appTitle, 'TallyMint');
+  const customTitle = S.STORE.normalizeState({ set: { appTitle: 'My Family Ledger' } });
+  assert.equal(customTitle.set.appTitle, 'My Family Ledger');
 });

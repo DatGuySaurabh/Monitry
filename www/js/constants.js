@@ -5,7 +5,7 @@
   var THEMES = [
     {
       id: 'emerald',
-      name: 'Spendly emerald',
+      name: 'TallyMint emerald',
       tagline: 'Balanced, fresh, focused',
       dark: { bg: '#0c1513', surface: '#15221f', text: '#edf4f1', muted: '#9db2ac', accent: '#52d1ae', onAccent: '#08201a' },
       light: { bg: '#f1f5f3', surface: '#ffffff', text: '#112622', muted: '#4f635e', accent: '#176654', onAccent: '#ffffff' }
@@ -77,63 +77,102 @@
 
   var DEFAULT_CAT_E = {
     Food: ['#e07a3f', 'utensils'],
+    Groceries: ['#2a9d8f', 'cart'],
+    Coffee: ['#8b5e3c', 'coffee'],
     Transport: ['#3a5ba0', 'bus'],
+    Fuel: ['#c85a32', 'fuel'],
     Shopping: ['#b5446e', 'bag'],
+    Rent: ['#5b6c8f', 'home'],
     Bills: ['#6c5b7b', 'receipt'],
-    Health: ['#2a9d8f', 'heart'],
+    Subscriptions: ['#7c3aed', 'tv'],
+    Health: ['#14755d', 'heart'],
+    Fitness: ['#0891b2', 'activity'],
     Fun: ['#d99b26', 'film'],
     Travel: ['#4c9f70', 'plane'],
+    Education: ['#4f46e5', 'book'],
+    Gifts: ['#db2777', 'gift'],
     Other: ['#6d7f7c', 'tag']
   };
 
   var DEFAULT_CAT_I = {
     Salary: ['#14755d', 'briefcase'],
     Freelance: ['#2a9d8f', 'laptop'],
-    Bonus: ['#3a7bd5', 'gift'],
-    Other: ['#4c9f70', 'coins']
+    Business: ['#3a7bd5', 'coins'],
+    Investments: ['#4f46e5', 'trendingUp'],
+    Bonus: ['#d99b26', 'award'],
+    Refund: ['#0891b2', 'rotateCcw'],
+    Other: ['#4c9f70', 'tag']
   };
 
   var IMPORT_CATEGORY_STYLE = {
     food: ['#e07a3f', 'utensils'],
     sushi: ['#e05a47', 'utensils'],
+    groceries: ['#2a9d8f', 'cart'],
+    coffee: ['#8b5e3c', 'coffee'],
     shopping: ['#b5446e', 'bag'],
+    clothes: ['#b5446e', 'shirt'],
     rent: ['#5b6c8f', 'home'],
     home: ['#5b6c8f', 'home'],
     electricity: ['#d99b26', 'zap'],
+    wifi: ['#0891b2', 'wifi'],
     bills: ['#6c5b7b', 'receipt'],
-    telephone: ['#3a7bd5', 'wallet'],
+    telephone: ['#3a7bd5', 'phone'],
+    subscriptions: ['#7c3aed', 'tv'],
     car: ['#3a5ba0', 'car'],
+    fuel: ['#c85a32', 'fuel'],
+    train: ['#3a5ba0', 'train'],
     transportation: ['#3a5ba0', 'bus'],
     transport: ['#3a5ba0', 'bus'],
     health: ['#2a9d8f', 'heart'],
     gym: ['#14755d', 'activity'],
+    fitness: ['#0891b2', 'activity'],
     entertainment: ['#d99b26', 'film'],
-    beauty: ['#c2597c', 'sparkles'],
+    gaming: ['#7c3aed', 'gamepad'],
+    beauty: ['#c2597c', 'scissors'],
     education: ['#4f46e5', 'book'],
     electronics: ['#0891b2', 'laptop'],
     insurance: ['#4c9f70', 'shield'],
     pf: ['#4c9f70', 'bank'],
-    tax: ['#be2646', 'receipt'],
-    social: ['#e07a3f', 'coffee'],
+    tax: ['#be2646', 'percent'],
+    pets: ['#8b5e3c', 'paw'],
+    repair: ['#6d7f7c', 'wrench'],
+    charity: ['#db2777', 'handHeart'],
+    social: ['#e07a3f', 'users'],
     misc: ['#6d7f7c', 'tag'],
     salary: ['#14755d', 'briefcase'],
+    freelance: ['#2a9d8f', 'laptop'],
+    business: ['#3a7bd5', 'coins'],
+    investments: ['#4f46e5', 'trendingUp'],
     refunds: ['#2a9d8f', 'rotateCcw'],
-    grants: ['#3a7bd5', 'coins'],
-    awards: ['#d99b26', 'sparkles']
+    refund: ['#0891b2', 'rotateCcw'],
+    grants: ['#3a7bd5', 'users'],
+    awards: ['#d99b26', 'award'],
+    bonus: ['#d99b26', 'award']
   };
 
   var NOTE_SUGGESTIONS = {
-    Food: ['Lunch', 'Dinner', 'Coffee', 'Groceries', 'Snacks'],
-    Transport: ['Metro card', 'Auto fare', 'Cab', 'Petrol', 'Parking'],
-    Shopping: ['Amazon order', 'Grocery', 'Clothes', 'Home items'],
-    Bills: ['Electricity', 'Wi-Fi', 'Mobile recharge', 'Rent'],
-    Health: ['Pharmacy', 'Doctor visit', 'Gym', 'Lab test'],
-    Fun: ['Movie', 'Streaming', 'Dining out', 'Games'],
+    Food: ['Lunch', 'Dinner', 'Snacks', 'Restaurant'],
+    Groceries: ['Vegetables', 'Milk & bread', 'Blinkit', 'Supermarket'],
+    Coffee: ['Coffee', 'Chai', 'Bakery'],
+    Transport: ['Metro card', 'Auto fare', 'Cab', 'Bus pass'],
+    Fuel: ['Petrol', 'Diesel', 'EV charging'],
+    Shopping: ['Amazon order', 'Clothes', 'Home items'],
+    Rent: ['House rent', 'Maintenance'],
+    Bills: ['Electricity', 'Wi-Fi', 'Mobile recharge', 'Water bill'],
+    Subscriptions: ['Netflix', 'Spotify', 'YouTube', 'Cloud storage'],
+    Health: ['Pharmacy', 'Doctor visit', 'Lab test'],
+    Fitness: ['Gym', 'Supplements', 'Yoga'],
+    Fun: ['Movie', 'Concert', 'Games'],
     Travel: ['Train ticket', 'Flight', 'Hotel', 'Cab to airport'],
-    Other: ['Gift', 'Stationery', 'Misc'],
+    Education: ['Course', 'Books', 'Exam fee'],
+    Gifts: ['Birthday gift', 'Treat', 'Donation'],
+    Other: ['Misc', 'Stationery'],
     Salary: ['Monthly salary', 'Stipend'],
     Freelance: ['Client project', 'Consulting'],
-    Bonus: ['Performance bonus', 'Cashback', 'Refund']
+    Business: ['Sales', 'Invoice payment'],
+    Investments: ['Dividend', 'Interest', 'Mutual fund'],
+    Bonus: ['Performance bonus', 'Reward'],
+    Refund: ['Order refund', 'Cashback']
   };
 
   var ACCOUNT_TYPES = {
@@ -144,22 +183,24 @@
     wallet: { icon: '📱', label: 'UPI / Wallet' }
   };
 
-  var PRESET_EMOJIS = ['🍽️', '🚌', '🛍️', '🧾', '💊', '🎬', '✈️', '📦', '☕', '🛒', '🏠', '📚', '🎮', '💼', '💰', '🎁', '⚡', '🏋️'];
-  var PRESET_COLORS = ['#e07a3f', '#3a5ba0', '#b5446e', '#6c5b7b', '#2a9d8f', '#d99b26', '#4c9f70', '#be2646', '#2563eb', '#6d7f7c'];
+  var PRESET_COLORS = ['#e07a3f', '#3a5ba0', '#b5446e', '#6c5b7b', '#2a9d8f', '#d99b26', '#4c9f70', '#be2646', '#2563eb', '#7c3aed', '#0891b2', '#6d7f7c'];
   var AVATARS = ['orb', 'waves', 'prism', 'leaf', 'peak', 'grid'];
 
   S.CONSTANTS = {
-    STORAGE_KEY: 'spendly',
-    THEME_KEY: 'spendly-theme',
-    PALETTE_KEY: 'spendly-palette',
-    UNLOCK_SESSION_KEY: 'spendly-unlocked',
+    APP_NAME: 'TallyMint',
+    STORAGE_KEY: 'tallymint',
+    LEGACY_STORAGE_KEY: 'spendly',
+    THEME_KEY: 'tallymint-theme',
+    LEGACY_THEME_KEY: 'spendly-theme',
+    PALETTE_KEY: 'tallymint-palette',
+    LEGACY_PALETTE_KEY: 'spendly-palette',
+    UNLOCK_SESSION_KEY: 'tallymint-unlocked',
     THEMES: THEMES,
     DEFAULT_CAT_E: DEFAULT_CAT_E,
     DEFAULT_CAT_I: DEFAULT_CAT_I,
     IMPORT_CATEGORY_STYLE: IMPORT_CATEGORY_STYLE,
     NOTE_SUGGESTIONS: NOTE_SUGGESTIONS,
     ACCOUNT_TYPES: ACCOUNT_TYPES,
-    PRESET_EMOJIS: PRESET_EMOJIS,
     PRESET_COLORS: PRESET_COLORS,
     AVATARS: AVATARS
   };
