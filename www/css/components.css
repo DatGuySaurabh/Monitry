@@ -912,3 +912,232 @@ dialog::backdrop {
     min-height: 44px;
   }
 }
+
+/* Neobank-inspired Accounts Hero, Horizontal Card Carousel, and Alerts */
+.neo-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 2px 0 14px;
+}
+
+.neo-bell {
+  position: relative;
+  border: 1px solid var(--line-strong);
+  background: var(--card);
+  color: var(--ink);
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.neo-bell-dot {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--sp);
+  border: 1.5px solid var(--card);
+}
+
+.neo-eye-btn {
+  border: 1px solid var(--line);
+  background: var(--card-2);
+  color: var(--mut);
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex: none;
+}
+
+.neo-cta-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.neo-cta-primary {
+  flex: 1;
+  min-height: 42px;
+  border-radius: 10px;
+  border: 1.5px solid var(--ink);
+  background: var(--ink);
+  color: var(--bg);
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 0.86rem;
+  cursor: pointer;
+}
+
+.neo-cta-secondary {
+  min-height: 42px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+  background: var(--card-2);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 0.86rem;
+  cursor: pointer;
+}
+
+.sec-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 14px 2px 8px;
+}
+
+.sec-row h2 {
+  margin: 0;
+}
+
+.ghost-link {
+  border: 0;
+  background: transparent;
+  color: var(--mut);
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 0.8rem;
+  padding: 4px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.ghost-link:hover {
+  color: var(--ink);
+  background: var(--card-2);
+}
+
+.card-carousel {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding: 2px 2px 6px;
+  scrollbar-width: none;
+}
+
+.card-carousel::-webkit-scrollbar {
+  display: none;
+}
+
+.bank-card {
+  position: relative;
+  flex: 0 0 78%;
+  max-width: 296px;
+  min-width: 236px;
+  min-height: 158px;
+  border-radius: 14px;
+  padding: 14px 15px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  scroll-snap-align: start;
+  border: 1.5px solid var(--line-strong);
+  background: var(--card);
+  color: var(--ink);
+  overflow: hidden;
+}
+
+.bank-card.primary {
+  background: var(--acc);
+  color: var(--onacc);
+  border-color: var(--ink);
+  box-shadow: var(--shadow-crisp);
+}
+
+.bank-card-wm {
+  position: absolute;
+  inset: 0;
+  opacity: 0.13;
+  pointer-events: none;
+}
+
+.bank-card-top {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 1;
+}
+
+.bank-brand {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.05rem;
+  letter-spacing: -0.03em;
+}
+
+.bank-card-mid {
+  position: relative;
+  z-index: 1;
+  margin: 10px 0 8px;
+}
+
+.bank-card-bal {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.3rem;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+
+.bank-card-bot {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bank-card-meta {
+  font-size: 0.74rem;
+  font-weight: 600;
+  opacity: 0.84;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bank-card-actions {
+  display: flex;
+  gap: 5px;
+  flex: none;
+}
+
+.card-detail-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid var(--line-strong);
+  background: var(--card);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 0.75rem;
+  padding: 6px 10px;
+  min-height: 32px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.bank-card.primary .card-detail-btn {
+  background: var(--onacc);
+  color: var(--acc);
+  border-color: transparent;
+}
+

@@ -220,7 +220,66 @@
         '<label for="pf-title">App / ledger title</label>' +
         '<input id="pf-title" placeholder="Spendly" value="' + ST.esc(p.appTitle) + '">' +
         '<button type="button" class="btn" data-action="save-profile">Save profile</button>' +
-        '<button type="button" class="btn alt" data-action="open-themes">' + IC.svg('palette', 15) + ' Open Theme Studio</button>';
+        '<button type="button" class="btn alt" data-action="open-themes">' + IC.svg('palette', 15) + ' Open Theme Studio</button>' +
+        '<button type="button" class="btn alt" data-action="open-tour">View welcome card</button>';
+    }
+
+    function openAlertsSheet() {
+      var state = ctx.state;
+      var nw = ST.netWorthSummary(state);
+      var today = D.todayStr();
+      var alerts = [];
+      state.acc.forEach(function (a) {
+        if (a.type !== 'credit') return;
+        var info = ST.creditCardDueInfo(a, nw.balances[a.id], today);
+        if (info && info.dueSoon) {
+          alerts.push('<div class="alert-banner ' + (info.daysLeft > 2 ? 'soon' : '') + '">' +
+            '<div><b>' + ST.esc(a.name) + ' bill due ' + (info.daysLeft === 0 ? 'today' : 'in ' + info.daysLeft + 'd') + '</b>' +
+            '<div class="k">Owed ' + ST.formatMoney(info.owed, state.set) + ' · Due ' + ST.esc(info.dueDate) + '</div></div>' +
+            '<button type="button" class="pill-btn primary" data-action="pay-card" data-id="' + ST.esc(a.id) + '" data-amt="' + Math.round(info.owed * 100) / 100 + '">Pay</button>' +
+            '</div>');
+        }
+      });
+      if (state.budget > 0) {
+        var mr = D.rangeFor('m', today, state.set.weekStart);
+        var mSpent = ST.sumAmounts(state.tx.filter(function (t) { return t.t === 'e' && t.d >= mr[0] && t.d <= mr[1]; }));
+        var eb = ST.effectiveMonthlyBudget(state, today, today);
+        if (eb[0] > 0 && mSpent >= eb[0] * 0.85) {
+          var over = mSpent > eb[0];
+          alerts.push('<div class="alert-banner ' + (over ? '' : 'soon') + '">' +
+            '<div><b>Monthly budget ' + (over ? 'exceeded' : 'at ' + Math.round((mSpent / eb[0]) * 100) + '%') + '</b>' +
+            '<div class="k">' + ST.formatMoney(mSpent, state.set) + ' of ' + ST.formatMoney(eb[0], state.set) + '</div></div>' +
+            '</div>');
+        }
+      }
+      $('#shin').innerHTML =
+        '<div class="sheet-head"><h1 id="sheet-title" style="font-size:18px">Alerts &amp; reminders</h1>' +
+        '<button type="button" class="pill-btn" data-action="close-sheet">Close</button></div>' +
+        (alerts.length ? alerts.join('') : '<div class="empty-art">' + S.GRAPHICS.renderEmptyArt('ledger') + '<div>All caught up. No upcoming card dues or budget warnings.</div></div>');
+      openSheetDialog();
+    }
+
+    function openTourSheet() {
+      var title = ctx.state.set.appTitle || 'Spendly';
+      $('#shin').innerHTML =
+        '<div class="sheet-head"><h1 id="sheet-title" style="font-size:18px">' + ST.esc(title) + '</h1>' +
+        '<button type="button" class="pill-btn" data-action="close-sheet">Close</button></div>' +
+        '<div style="text-align:center;padding:8px 4px">' +
+        '<svg width="210" height="170" viewBox="0 0 210 170" fill="none" aria-hidden="true">' +
+        '<path d="M22 135c36-8 128-8 166 0" stroke="var(--line-strong)" stroke-width="2" stroke-linecap="round"/>' +
+        '<rect x="64" y="122" width="82" height="10" rx="5" stroke="var(--ink)" stroke-width="2.2" fill="var(--card-2)"/>' +
+        '<circle cx="78" cy="136" r="5" fill="var(--ink)"/><circle cx="132" cy="136" r="5" fill="var(--ink)"/>' +
+        '<path d="M92 122l12-30 18 8-6 22" stroke="var(--ink)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<circle cx="110" cy="64" r="10" stroke="var(--ink)" stroke-width="2.2" fill="var(--card)"/>' +
+        '<path d="M104 75l-10 18 16 6" stroke="var(--ink)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<rect x="118" y="28" width="66" height="44" rx="8" transform="rotate(-10 118 28)" fill="var(--acc)" stroke="var(--ink)" stroke-width="2"/>' +
+        '<circle cx="168" cy="39" r="5" fill="#ea4335"/><circle cx="174" cy="38" r="5" fill="#fbbc04" fill-opacity="0.9"/>' +
+        '</svg>' +
+        '<h2 style="font-size:1.25rem;margin:6px 0"><span style="color:var(--acc)">' + ST.esc(title) + '</span> is always nearby</h2>' +
+        '<p class="k" style="font-size:0.86rem;max-width:30ch;margin:0 auto 14px">All your accounts, cards, budgets, and insights — fast, private, and offline on your device.</p>' +
+        '<button type="button" class="btn" data-action="close-sheet">Get Started</button>' +
+        '</div>';
+      openSheetDialog();
     }
 
     function openThemeStudio() {
@@ -552,6 +611,8 @@
       drawThemeStudio: drawThemeStudio,
       openProfileSheet: openProfileSheet,
       drawProfileSheet: drawProfileSheet,
+      openAlertsSheet: openAlertsSheet,
+      openTourSheet: openTourSheet,
       openAccountDetail: openAccountDetail,
       openAccountEditor: openAccountEditor,
       drawAccountEditor: drawAccountEditor,

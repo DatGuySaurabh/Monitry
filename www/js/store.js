@@ -266,6 +266,7 @@
         userName: (s.set && s.set.userName) ? String(s.set.userName).slice(0, 32) : '',
         avatar: (s.set && C.AVATARS.indexOf(s.set.avatar) > -1) ? s.set.avatar : 'orb',
         appTitle: (s.set && s.set.appTitle) ? String(s.set.appTitle).slice(0, 24) : 'Spendly',
+        hideBalances: Boolean(s.set && s.set.hideBalances),
         weekStart: s.set && s.set.weekStart === 0 ? 0 : 1,
         pinHash: (s.set && s.set.pinHash) || '',
         pinSalt: (s.set && s.set.pinSalt) || '',

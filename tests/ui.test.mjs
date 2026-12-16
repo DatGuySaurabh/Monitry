@@ -235,10 +235,30 @@ test('Modular UI renders all tabs, Theme Studio palettes, split bill, savings go
   ctx.clickAction('chart-hit', { 'data-chart': 'cashflow', 'data-idx': '0' });
   assert.match(app.innerHTML, /chart-tip/);
 
-  // Accounts & Savings goals
+  // Accounts carousel, privacy eye toggle, alerts, and savings goals
   ctx.clickAction('nav', { 'data-tab': 'acc' });
+  assert.match(app.innerHTML, /Your balance/);
+  assert.match(app.innerHTML, /card-carousel/);
+  assert.match(app.innerHTML, /bank-card primary/);
+  assert.match(app.innerHTML, /Add money/);
   assert.match(app.innerHTML, /Savings goals/);
   assert.match(app.innerHTML, /Emergency fund/);
+
+  // Privacy eye mask hides and reveals balances
+  ctx.clickAction('toggle-privacy');
+  assert.match(app.innerHTML, /••••••/);
+  ctx.clickAction('toggle-privacy');
+  assert.ok(!app.innerHTML.includes('••••••'));
+
+  // Alerts bell sheet & Welcome tour card
+  ctx.clickAction('open-alerts');
+  assert.equal(ctx.elements.get('#sheet-dialog').open, true);
+  assert.match(shin.innerHTML, /Alerts &amp; reminders/);
+  ctx.clickAction('close-sheet');
+
+  ctx.clickAction('open-tour');
+  assert.match(shin.innerHTML, /is always nearby/);
+  ctx.clickAction('close-sheet');
 
   // More -> Theme Studio
   ctx.clickAction('nav', { 'data-tab': 'more' });
@@ -252,8 +272,9 @@ test('Modular UI renders all tabs, Theme Studio palettes, split bill, savings go
   assert.match(shin.innerHTML, /Navy and sky/);
   assert.match(shin.innerHTML, /Material sage/);
   assert.match(shin.innerHTML, /Terracotta clay/);
-  ctx.clickAction('use-palette', { 'data-val': 'midnight-cyan' });
-  assert.equal(ctx.document.documentElement.dataset.palette, 'midnight-cyan');
+  assert.match(shin.innerHTML, /Neobank lime/);
+  ctx.clickAction('use-palette', { 'data-val': 'neobank-lime' });
+  assert.equal(ctx.document.documentElement.dataset.palette, 'neobank-lime');
   ctx.clickAction('studio-mode', { 'data-val': 'dark' });
   assert.equal(ctx.elements.get('meta[name="color-scheme"]').content, 'dark');
   ctx.clickAction('close-sheet');
@@ -276,5 +297,5 @@ test('Modular UI renders all tabs, Theme Studio palettes, split bill, savings go
   await new Promise((r) => setTimeout(r, 20));
   const saved = JSON.parse(ctx.lsStore.get('spendly'));
   assert.equal(saved.set.pinHash.length, 64);
-  assert.equal(saved.set.palette, 'midnight-cyan');
+  assert.equal(saved.set.palette, 'neobank-lime');
 });

@@ -126,6 +126,19 @@
   --onacc: #ffffff;
 }
 
+:root[data-palette="neobank-lime"] {
+  --bg: #f4f5f2;
+  --card: #ffffff;
+  --card-2: #e8ebe3;
+  --ink: #141612;
+  --mut: #5c6158;
+  --line: #d4d9cd;
+  --line-strong: #9ca494;
+  --hard-shadow: rgba(20, 22, 18, 0.16);
+  --acc: #5a8f00;
+  --onacc: #ffffff;
+}
+
 /* Dark defaults + system dark media query */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -233,6 +246,17 @@
     --line-strong: #5f4942;
     --acc: #f4978e;
     --onacc: #3b0d09;
+  }
+  :root:not([data-theme="light"])[data-palette="neobank-lime"] {
+    --bg: #111211;
+    --card: #1c1d1c;
+    --card-2: #262826;
+    --ink: #f4f5f2;
+    --mut: #9b9e99;
+    --line: #2f322f;
+    --line-strong: #4a4f4a;
+    --acc: #c5f14b;
+    --onacc: #121608;
   }
 }
 
@@ -352,6 +376,18 @@
   --line-strong: #5f4942;
   --acc: #f4978e;
   --onacc: #3b0d09;
+}
+
+:root[data-theme="dark"][data-palette="neobank-lime"] {
+  --bg: #111211;
+  --card: #1c1d1c;
+  --card-2: #262826;
+  --ink: #f4f5f2;
+  --mut: #9b9e99;
+  --line: #2f322f;
+  --line-strong: #4a4f4a;
+  --acc: #c5f14b;
+  --onacc: #121608;
 }
 
 :root[data-theme="light"],

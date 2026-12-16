@@ -274,6 +274,16 @@
 
     // Profile & Theme Studio actions
     if (act === 'open-profile') { dlg.openProfileSheet(); return; }
+    if (act === 'open-alerts') { dlg.openAlertsSheet(); return; }
+    if (act === 'open-tour') { dlg.openTourSheet(); return; }
+    if (act === 'toggle-privacy') {
+      state.set.hideBalances = !state.set.hideBalances;
+      saveState();
+      render();
+      return;
+    }
+    if (act === 'add-income-quick') { dlg.openTxSheet(null, { t: 'i' }); return; }
+    if (act === 'add-transfer-quick') { dlg.openTxSheet(null, { t: 't' }); return; }
     if (act === 'pick-avatar') { ctx.sheetState.avatar = btn.getAttribute('data-val'); dlg.drawProfileSheet(); return; }
     if (act === 'save-profile') {
       state.set.userName = ($('#pf-name').value || '').trim().slice(0, 32);

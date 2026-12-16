@@ -65,6 +65,13 @@
       tagline: 'Warm clay, expressive',
       dark: { bg: '#161110', surface: '#211917', text: '#f3eae7', muted: '#b09d97', accent: '#f4978e', onAccent: '#3b0d09' },
       light: { bg: '#fbf6f4', surface: '#ffffff', text: '#271815', muted: '#6d5650', accent: '#c2410c', onAccent: '#ffffff' }
+    },
+    {
+      id: 'neobank-lime',
+      name: 'Neobank lime',
+      tagline: 'Matte charcoal & acid lime',
+      dark: { bg: '#111211', surface: '#1c1d1c', text: '#f4f5f2', muted: '#9b9e99', accent: '#c5f14b', onAccent: '#121608' },
+      light: { bg: '#f4f5f2', surface: '#ffffff', text: '#141612', muted: '#5c6158', accent: '#5a8f00', onAccent: '#ffffff' }
     }
   ];
 

@@ -144,6 +144,7 @@
   function summaryCardsHTML(state, E, I, r, accFilter, mode) {
     var ST = S.STORE;
     var D = S.DATES;
+    var IC = S.ICONS;
     var useCarry = state.set.carry && mode !== 'all';
     var carried = useCarry ? ST.carryBalanceBefore(state, r[0], accFilter) : 0;
     var periodNet = I - E;
@@ -153,23 +154,28 @@
     var monthPre = today.slice(0, 7);
     var todaySpend = ST.sumAmounts(state.tx.filter(function (t) { return t.t === 'e' && t.d === today && (!accFilter || t.ac === accFilter); }));
     var monthSpend = ST.sumAmounts(state.tx.filter(function (t) { return t.t === 'e' && t.d.slice(0, 7) === monthPre && (!accFilter || t.ac === accFilter); }));
+    var hide = Boolean(state.set.hideBalances);
+    var msk = function (txt) { return hide ? '••••••' : txt; };
 
     return '<div class="hero-card">' +
       '<div class="hero-top">' +
       '<div><div class="k">' + (useCarry ? 'Balance (incl. carry over)' : 'Period balance') + '</div>' +
-      '<div class="hero-bal num ' + (bal < 0 ? 'sp' : '') + '">' + ST.formatSigned(bal, state.set) + '</div></div>' +
+      '<div class="hero-bal num ' + (!hide && bal < 0 ? 'sp' : '') + '">' + msk(ST.formatSigned(bal, state.set)) + '</div></div>' +
+      '<div style="display:flex;align-items:center;gap:8px">' +
       (useCarry
-        ? '<div style="text-align:right"><div class="k">Period net</div><b class="num ' + (periodNet < 0 ? 'sp' : 'in') + '">' + (periodNet >= 0 ? '+' : '−') + ST.formatMoney(Math.abs(periodNet), state.set) + '</b></div>'
+        ? '<div style="text-align:right"><div class="k">Period net</div><b class="num ' + (!hide && periodNet < 0 ? 'sp' : 'in') + '">' + msk((periodNet >= 0 ? '+' : '−') + ST.formatMoney(Math.abs(periodNet), state.set)) + '</b></div>'
         : '') +
-      '</div>' +
-      (useCarry ? '<div class="k" style="margin-top:4px">Carried ' + ST.formatSigned(carried, state.set) + ' from before this ' + unit + '</div>' : '') +
+      '<button type="button" class="neo-eye-btn" data-action="toggle-privacy" aria-pressed="' + (hide ? 'true' : 'false') + '" aria-label="' + (hide ? 'Show balances' : 'Hide balances') + '">' +
+      IC.svg(hide ? 'eyeOff' : 'eye', 15) + '</button>' +
+      '</div></div>' +
+      (useCarry ? '<div class="k" style="margin-top:4px">Carried ' + msk(ST.formatSigned(carried, state.set)) + ' from before this ' + unit + '</div>' : '') +
       '<div class="hero-split">' +
-      '<div class="stat-pill"><span class="stat-dot" style="background:var(--sp)"></span><div><div class="k">Spent</div><div class="v sp">−' + ST.formatMoney(E, state.set) + '</div></div></div>' +
-      '<div class="stat-pill"><span class="stat-dot" style="background:var(--in)"></span><div><div class="k">Income</div><div class="v in">+' + ST.formatMoney(I, state.set) + '</div></div></div>' +
+      '<div class="stat-pill"><span class="stat-dot" style="background:var(--sp)"></span><div><div class="k">Spent</div><div class="v sp">' + msk('−' + ST.formatMoney(E, state.set)) + '</div></div></div>' +
+      '<div class="stat-pill"><span class="stat-dot" style="background:var(--in)"></span><div><div class="k">Income</div><div class="v in">' + msk('+' + ST.formatMoney(I, state.set)) + '</div></div></div>' +
       '</div>' +
       '<div class="pulse-strip">' +
-      '<span class="pulse-chip">Today <b class="num sp">−' + ST.formatMoney(todaySpend, state.set) + '</b></span>' +
-      '<span class="pulse-chip">This month <b class="num sp">−' + ST.formatMoney(monthSpend, state.set) + '</b></span>' +
+      '<span class="pulse-chip">Today <b class="num sp">' + msk('−' + ST.formatMoney(todaySpend, state.set)) + '</b></span>' +
+      '<span class="pulse-chip">This month <b class="num sp">' + msk('−' + ST.formatMoney(monthSpend, state.set)) + '</b></span>' +
       '</div></div>';
   }
 

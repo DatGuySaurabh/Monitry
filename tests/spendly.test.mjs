@@ -162,8 +162,8 @@ test('actual user MyMoney export file parses cleanly with zero skipped rows if p
   assert.equal(parsed.items.length, 973);
 });
 
-test('all 9 themes, minimal SVG icon resolver, graphics, SMS parser, merchant memory, and PIN validate cleanly', async () => {
-  assert.equal(S.CONSTANTS.THEMES.length, 9);
+test('all 10 themes, minimal SVG icon resolver, graphics, SMS parser, merchant memory, and PIN validate cleanly', async () => {
+  assert.equal(S.CONSTANTS.THEMES.length, 10);
   for (const th of S.CONSTANTS.THEMES) {
     assert.ok(th.dark.bg && th.dark.surface && th.dark.accent);
     assert.ok(th.light.bg && th.light.surface && th.light.accent);
