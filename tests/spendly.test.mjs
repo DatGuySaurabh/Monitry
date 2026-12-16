@@ -17,6 +17,7 @@ function loadSpendlyModules() {
   const files = [
     'www/js/constants.js',
     'www/js/icons.js',
+    'www/js/graphics.js',
     'www/js/dates.js',
     'www/js/store.js',
     'www/js/csv.js'
@@ -161,8 +162,8 @@ test('actual user MyMoney export file parses cleanly with zero skipped rows if p
   assert.equal(parsed.items.length, 973);
 });
 
-test('all 7 themes, minimal SVG icon resolver, PIN hashing, and demo seeding validate cleanly', async () => {
-  assert.equal(S.CONSTANTS.THEMES.length, 7);
+test('all 9 themes, minimal SVG icon resolver, graphics, SMS parser, merchant memory, and PIN validate cleanly', async () => {
+  assert.equal(S.CONSTANTS.THEMES.length, 9);
   for (const th of S.CONSTANTS.THEMES) {
     assert.ok(th.dark.bg && th.dark.surface && th.dark.accent);
     assert.ok(th.light.bg && th.light.surface && th.light.accent);
@@ -170,14 +171,44 @@ test('all 7 themes, minimal SVG icon resolver, PIN hashing, and demo seeding val
   assert.match(S.ICONS.renderCategoryIcon('utensils', 'Food', 16), /<svg /);
   assert.match(S.ICONS.renderCategoryIcon('🍽️', 'Food', 16), /<svg /);
   assert.match(S.ICONS.renderAccountIcon('credit', 16), /<svg /);
+  assert.match(S.GRAPHICS.renderBudgetRing(65, 'var(--acc)', 58), /65%/);
+  assert.match(S.GRAPHICS.renderAvatar('leaf', 32), /<svg /);
+
+  const s = S.STORE.normalizeState({
+    acc: [
+      { id: 'a1', name: 'Cash', type: 'cash', open: 0 },
+      { id: 'a2', name: 'SBI', type: 'bank', open: 0 },
+      { id: 'a4', name: 'HDFC Card', type: 'credit', open: 0 }
+    ],
+    tx: [
+      { id: '1', t: 'e', a: 280, c: 'Food', n: 'Swiggy', d: '2026-12-10', ac: 'a2' }
+    ]
+  });
+
+  const guess = S.STORE.guessMerchantMatch(s, 'swiggy');
+  assert.equal(guess.c, 'Food');
+  assert.equal(guess.ac, 'a2');
+
+  const smsExp = S.STORE.parseAlertSMS('Rs. 450.00 debited from SBI A/c XX1234 via UPI to Swiggy on 16-12-2026', s);
+  assert.equal(smsExp.a, 450);
+  assert.equal(smsExp.t, 'e');
+  assert.equal(smsExp.ac, 'a2');
+  assert.equal(smsExp.c, 'Food');
+  assert.equal(smsExp.n, 'Swiggy');
+  assert.equal(smsExp.d, '2026-12-16');
+
+  const smsInc = S.STORE.parseAlertSMS('Credited INR 65,000.00 to SBI A/c (Salary)', s);
+  assert.equal(smsInc.a, 65000);
+  assert.equal(smsInc.t, 'i');
+  assert.equal(smsInc.c, 'Salary');
 
   const h1 = await S.STORE.hashPinAsync('2580', 'abc123');
   const h2 = await S.STORE.hashPinAsync('2580', 'abc123');
   assert.equal(h1, h2);
   assert.equal(h1.length, 64);
 
-  const s = S.STORE.normalizeState({});
-  S.STORE.seedDemoData(s, '2026-12-16');
-  assert.ok(s.tx.length > 150);
-  assert.ok(s.goals.length === 2);
+  const s2 = S.STORE.normalizeState({});
+  S.STORE.seedDemoData(s2, '2026-12-16');
+  assert.ok(s2.tx.length > 150);
+  assert.ok(s2.goals.length === 2);
 });

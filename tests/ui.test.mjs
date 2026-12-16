@@ -49,6 +49,10 @@ function bootApp() {
   ]);
 
   const dynamicInputs = {
+    '#sms-inp': makeElement('sms-inp', 'textarea'),
+    '#merchant-guess': makeElement('merchant-guess', 'div'),
+    '#pf-name': makeElement('pf-name', 'input'),
+    '#pf-title': makeElement('pf-title', 'input'),
     '#amt': makeElement('amt', 'input'),
     '#nt': makeElement('nt', 'input'),
     '#dt': makeElement('dt', 'input'),
@@ -134,6 +138,7 @@ function bootApp() {
   const scripts = [
     'www/js/constants.js',
     'www/js/icons.js',
+    'www/js/graphics.js',
     'www/js/dates.js',
     'www/js/store.js',
     'www/js/csv.js',
@@ -176,6 +181,27 @@ test('Modular UI renders all tabs, Theme Studio palettes, split bill, savings go
 
   assert.match(app.innerHTML, /Spendly/);
   assert.match(app.innerHTML, /Monthly budget/);
+  assert.match(app.innerHTML, /Today/);
+  assert.match(app.innerHTML, /This month/);
+
+  // Profile customization
+  ctx.clickAction('open-profile');
+  assert.equal(ctx.elements.get('#sheet-dialog').open, true);
+  ctx.clickAction('pick-avatar', { 'data-val': 'leaf' });
+  ctx.dynamicInputs['#pf-name'].value = 'Saurabh';
+  ctx.dynamicInputs['#pf-title'].value = 'Spendly';
+  ctx.clickAction('save-profile');
+  assert.match(app.innerHTML, /Saurabh/);
+
+  // Open FAB -> SMS alert quick parse
+  ctx.elements.get('#fab').listeners.click.forEach((fn) => fn());
+  assert.equal(ctx.elements.get('#sheet-dialog').open, true);
+  ctx.clickAction('toggle-sms');
+  ctx.dynamicInputs['#sms-inp'].value = 'INR 320 spent on Credit card at Cafe Coffee Day on 16-12-2026';
+  ctx.clickAction('parse-sms');
+  assert.equal(ctx.dynamicInputs['#amt'].value, '');
+  assert.match(shin.innerHTML, /320/);
+  ctx.clickAction('close-sheet');
 
   // Open FAB -> split bill transaction
   ctx.elements.get('#fab').listeners.click.forEach((fn) => fn());
@@ -224,6 +250,8 @@ test('Modular UI renders all tabs, Theme Studio palettes, split bill, savings go
   assert.match(shin.innerHTML, /Slate and lime/);
   assert.match(shin.innerHTML, /Mono and coral/);
   assert.match(shin.innerHTML, /Navy and sky/);
+  assert.match(shin.innerHTML, /Material sage/);
+  assert.match(shin.innerHTML, /Terracotta clay/);
   ctx.clickAction('use-palette', { 'data-val': 'midnight-cyan' });
   assert.equal(ctx.document.documentElement.dataset.palette, 'midnight-cyan');
   ctx.clickAction('studio-mode', { 'data-val': 'dark' });

@@ -142,14 +142,66 @@ h2 {
   margin-bottom: 0;
 }
 
-/* Minimal unified Balance hero card */
+/* Material 3 unified Balance hero card */
 .hero-card {
-  background: var(--card);
+  background: linear-gradient(155deg, color-mix(in oklab, var(--acc) 7%, var(--card)), var(--card) 62%);
   border: 1px solid var(--line);
-  border-radius: 18px;
-  padding: 15px 16px;
+  border-radius: 20px;
+  padding: 16px 17px;
   margin-bottom: 10px;
   box-shadow: var(--shadow);
+}
+
+.pulse-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.pulse-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--card-2);
+  color: var(--mut);
+}
+
+.avatar-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  padding: 4px 10px 4px 4px;
+  border-radius: 999px;
+  font: 600 12.5px/1 inherit;
+  cursor: pointer;
+}
+
+.budget-ring-wrap {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.empty-art {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  color: var(--mut);
+  padding: 28px 16px;
+  background: var(--card);
+  border: 1px dashed var(--line);
+  border-radius: 18px;
+  margin-top: 10px;
 }
 
 .hero-top {

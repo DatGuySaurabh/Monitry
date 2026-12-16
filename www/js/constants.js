@@ -51,6 +51,20 @@
       tagline: 'Trustworthy, calm, corporate',
       dark: { bg: '#0b1220', surface: '#111a2e', text: '#e6ecf7', muted: '#8b9ab5', accent: '#60a5fa', onAccent: '#08182e' },
       light: { bg: '#f0f5fc', surface: '#ffffff', text: '#0f1c33', muted: '#4d6080', accent: '#2563eb', onAccent: '#ffffff' }
+    },
+    {
+      id: 'material-sage',
+      name: 'Material sage',
+      tagline: 'Material You tonal green',
+      dark: { bg: '#0f1411', surface: '#18201b', text: '#e2e8e3', muted: '#9aa89e', accent: '#86efac', onAccent: '#052e16' },
+      light: { bg: '#f5f8f5', surface: '#ffffff', text: '#17221b', muted: '#526357', accent: '#15803d', onAccent: '#ffffff' }
+    },
+    {
+      id: 'terracotta-clay',
+      name: 'Terracotta clay',
+      tagline: 'Warm clay, expressive',
+      dark: { bg: '#161110', surface: '#211917', text: '#f3eae7', muted: '#b09d97', accent: '#f4978e', onAccent: '#3b0d09' },
+      light: { bg: '#fbf6f4', surface: '#ffffff', text: '#271815', muted: '#6d5650', accent: '#c2410c', onAccent: '#ffffff' }
     }
   ];
 
@@ -125,6 +139,7 @@
 
   var PRESET_EMOJIS = ['🍽️', '🚌', '🛍️', '🧾', '💊', '🎬', '✈️', '📦', '☕', '🛒', '🏠', '📚', '🎮', '💼', '💰', '🎁', '⚡', '🏋️'];
   var PRESET_COLORS = ['#e07a3f', '#3a5ba0', '#b5446e', '#6c5b7b', '#2a9d8f', '#d99b26', '#4c9f70', '#be2646', '#2563eb', '#6d7f7c'];
+  var AVATARS = ['orb', 'waves', 'prism', 'leaf', 'peak', 'grid'];
 
   S.CONSTANTS = {
     STORAGE_KEY: 'spendly',
@@ -138,6 +153,7 @@
     NOTE_SUGGESTIONS: NOTE_SUGGESTIONS,
     ACCOUNT_TYPES: ACCOUNT_TYPES,
     PRESET_EMOJIS: PRESET_EMOJIS,
-    PRESET_COLORS: PRESET_COLORS
+    PRESET_COLORS: PRESET_COLORS,
+    AVATARS: AVATARS
   };
 })(typeof window !== 'undefined' ? window : globalThis);

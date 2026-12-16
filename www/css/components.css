@@ -600,9 +600,9 @@ svg .hit { cursor: pointer; }
   position: fixed;
   right: max(18px, calc(50% - 252px));
   bottom: calc(80px + env(safe-area-inset-bottom, 0px));
-  width: 54px;
-  height: 54px;
-  border-radius: 50%;
+  width: 56px;
+  height: 56px;
+  border-radius: 17px;
   border: 0;
   background: var(--acc);
   color: var(--onacc);
@@ -611,6 +611,18 @@ svg .hit { cursor: pointer; }
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.24);
   cursor: pointer;
   z-index: 4;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fab,
+  .row,
+  .pill-btn,
+  .chip-btn {
+    transition: transform 0.14s ease, background-color 0.16s ease, border-color 0.16s ease;
+  }
+  .fab:active {
+    transform: scale(0.95);
+  }
 }
 
 /* Native Dialogs */

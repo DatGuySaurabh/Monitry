@@ -42,6 +42,8 @@
           tm: existing.tm || '',
           freq: '',
           calcOpen: false,
+          smsOpen: false,
+          smsText: '',
           splitOpen: false,
           splitAmt: '',
           splitCat: Object.keys(state.cats.e)[1] || Object.keys(state.cats.e)[0] || 'Other',
@@ -63,6 +65,8 @@
           tm: (preset && preset.tm != null) ? preset.tm : D.nowTimeStr(),
           freq: '',
           calcOpen: false,
+          smsOpen: false,
+          smsText: '',
           splitOpen: false,
           splitAmt: '',
           splitCat: Object.keys(state.cats.e)[1] || Object.keys(state.cats.e)[0] || 'Other',
@@ -124,9 +128,25 @@
       var today = D.todayStr();
       var yest = D.addDays(today, -1);
 
+      var smsBox = !s.id && s.smsOpen
+        ? '<div class="card" style="margin-bottom:10px">' +
+          '<label for="sms-inp">Paste bank SMS or UPI alert (parsed locally on-device)</label>' +
+          '<textarea id="sms-inp" rows="2" placeholder="e.g. Rs 450 debited from SBI via UPI to Swiggy">' + ST.esc(s.smsText || '') + '</textarea>' +
+          '<button type="button" class="btn alt" data-action="parse-sms" style="margin-top:0;min-height:38px;padding:8px">Auto-fill from alert</button>' +
+          '</div>'
+        : '';
+
+      var merchantGuess = !isTr && !s.id && s.n ? ST.guessMerchantMatch(state, s.n) : null;
+      var guessPill = (merchantGuess && (merchantGuess.c !== s.c || merchantGuess.ac !== s.ac))
+        ? '<div style="margin:-4px 0 8px"><button type="button" class="pill-btn" data-action="apply-merchant-guess" data-cat="' + ST.esc(merchantGuess.c) + '" data-acc="' + ST.esc(merchantGuess.ac) + '" data-t="' + ST.esc(merchantGuess.t) + '">Remembered: ' + ST.esc(merchantGuess.c) + ' · ' + ST.esc(H.accById(state, merchantGuess.ac).name) + '</button></div>'
+        : '';
+
       $('#shin').innerHTML =
         '<div class="sheet-head"><h1 id="sheet-title" style="font-size:18px">' + (s.id ? 'Edit transaction' : 'New transaction') + '</h1>' +
-        '<button type="button" class="pill-btn" data-action="close-sheet">' + IC.svg('close', 14) + ' Close</button></div>' +
+        '<div style="display:flex;gap:6px">' +
+        (!s.id ? '<button type="button" class="pill-btn ' + (s.smsOpen ? 'primary' : '') + '" data-action="toggle-sms">Paste SMS</button>' : '') +
+        '<button type="button" class="pill-btn" data-action="close-sheet">' + IC.svg('close', 14) + ' Close</button></div></div>' +
+        smsBox +
         '<div class="seg">' +
         [['e', 'Expense'], ['i', 'Income'], ['t', 'Transfer']].map(function (x) {
           return '<button type="button" class="' + (s.t === x[0] ? 'on ' + x[0] : '') + '" data-action="tx-type" data-val="' + x[0] + '">' + x[1] + '</button>';
@@ -147,6 +167,7 @@
         (isTr ? accChips('to', 'To account') : '') +
         '<label for="nt">Note (optional)</label>' +
         '<input id="nt" type="text" placeholder="e.g. Lunch, Metro card…" value="' + ST.esc(s.n) + '">' +
+        '<div id="merchant-guess">' + guessPill + '</div>' +
         noteChips +
         '<div class="grid-2">' +
         '<div><label for="dt">Date</label><input type="date" id="dt" value="' + ST.esc(s.d) + '" style="margin-bottom:0"></div>' +
@@ -170,6 +191,36 @@
           ? '<div class="btn-row"><button type="button" class="btn alt" data-action="dup-tx">Duplicate</button>' +
             '<button type="button" class="btn del" data-action="del-tx">Delete</button></div>'
           : '');
+    }
+
+    function openProfileSheet() {
+      var state = ctx.state;
+      ctx.sheetState = {
+        kind: 'profile',
+        userName: state.set.userName || '',
+        appTitle: state.set.appTitle || 'Spendly',
+        avatar: state.set.avatar || 'orb'
+      };
+      drawProfileSheet();
+      openSheetDialog();
+    }
+
+    function drawProfileSheet() {
+      var p = ctx.sheetState;
+      $('#shin').innerHTML =
+        '<div class="sheet-head"><h1 id="sheet-title" style="font-size:18px">Profile &amp; identity</h1>' +
+        '<button type="button" class="pill-btn" data-action="close-sheet">Close</button></div>' +
+        '<label>Choose geometric avatar</label>' +
+        '<div class="chips">' + C.AVATARS.map(function (av) {
+          return '<button type="button" class="' + (p.avatar === av ? 'on' : '') + '" data-action="pick-avatar" data-val="' + av + '" style="padding:5px">' +
+            S.GRAPHICS.renderAvatar(av, 34) + '</button>';
+        }).join('') + '</div>' +
+        '<label for="pf-name">Display name (optional)</label>' +
+        '<input id="pf-name" placeholder="e.g. Saurabh" value="' + ST.esc(p.userName) + '">' +
+        '<label for="pf-title">App / ledger title</label>' +
+        '<input id="pf-title" placeholder="Spendly" value="' + ST.esc(p.appTitle) + '">' +
+        '<button type="button" class="btn" data-action="save-profile">Save profile</button>' +
+        '<button type="button" class="btn alt" data-action="open-themes">' + IC.svg('palette', 15) + ' Open Theme Studio</button>';
     }
 
     function openThemeStudio() {
@@ -499,6 +550,8 @@
       drawTxSheet: drawTxSheet,
       openThemeStudio: openThemeStudio,
       drawThemeStudio: drawThemeStudio,
+      openProfileSheet: openProfileSheet,
+      drawProfileSheet: drawProfileSheet,
       openAccountDetail: openAccountDetail,
       openAccountEditor: openAccountEditor,
       drawAccountEditor: drawAccountEditor,

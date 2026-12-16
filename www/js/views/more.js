@@ -16,6 +16,14 @@
       (set.pinHash ? '<button type="button" class="pill-btn" data-action="lock-now">' + IC.svg('lock', 13) + ' Lock</button>' : '') +
       '</div>';
 
+    // Personal Profile card
+    html += '<div class="card">' +
+      '<div class="card-head" style="margin-bottom:6px"><h2>Profile</h2><button type="button" class="pill-btn" data-action="open-profile">Customize</button></div>' +
+      '<div style="display:flex;align-items:center;gap:12px">' +
+      S.GRAPHICS.renderAvatar(set.avatar, 42) +
+      '<div><b>' + ST.esc(set.userName || 'Your Spendly') + '</b><div class="k">Ledger title: ' + ST.esc(set.appTitle || 'Spendly') + ' · 100% local &amp; offline</div></div>' +
+      '</div></div>';
+
     // Theme Studio card
     html += '<div class="card">' +
       '<div class="card-head" style="margin-bottom:4px"><h2>Themes &amp; appearance</h2><button type="button" class="pill-btn" data-action="open-themes">' + IC.svg('palette', 13) + ' Theme Studio</button></div>' +
@@ -122,17 +130,18 @@
       '<button type="button" class="btn alt" data-action="dl-csv">Download CSV</button>' +
       '</div></div>';
 
-    // Backup & Restore JSON
-    html += '<div class="card"><h2>Backup &amp; restore (JSON)</h2>' +
-      '<p class="k" style="margin-top:0">Your data stays locally on this device. Back up regularly before uninstalling or switching phones.</p>' +
+    // Backup & Restore (.spendly / .json)
+    html += '<div class="card"><h2>Backup &amp; restore (.spendly / .json)</h2>' +
+      '<p class="k" style="margin-top:0">Your data stays locally on this device. Export a <code>.spendly</code> or <code>.json</code> archive before uninstalling.</p>' +
       '<div class="btn-row" style="margin-bottom:8px">' +
-      '<button type="button" class="btn alt" data-action="copy-json">Copy backup</button>' +
+      '<button type="button" class="btn alt" data-action="dl-spendly">Download .spendly</button>' +
       '<button type="button" class="btn alt" data-action="dl-json">Download .json</button>' +
       '</div>' +
-      '<label for="json-file">Or restore from a .json backup file</label>' +
-      '<input id="json-file" type="file" accept=".json,application/json">' +
+      '<button type="button" class="btn alt" data-action="copy-json" style="margin-bottom:10px">Copy backup text</button>' +
+      '<label for="json-file">Restore from a .spendly or .json backup file</label>' +
+      '<input id="json-file" type="file" accept=".spendly,.json,application/json">' +
       '<label for="bk">Or paste backup text</label>' +
-      '<textarea id="bk" rows="3" placeholder="Paste Spendly JSON backup here…"></textarea>' +
+      '<textarea id="bk" rows="3" placeholder="Paste Spendly backup text here…"></textarea>' +
       '<div class="err" id="bke"></div>' +
       '<button type="button" class="btn alt" data-action="restore-text">Restore from pasted text</button>' +
       '</div>';

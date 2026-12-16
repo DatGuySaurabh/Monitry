@@ -95,6 +95,24 @@
     return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="Weekday spending chart">' + svg + '</svg>' + tip;
   }
 
+  function smoothSvgPath(pts) {
+    if (!pts.length) return '';
+    if (pts.length === 1) return 'M' + pts[0][0].toFixed(1) + ',' + pts[0][1].toFixed(1);
+    var d = 'M' + pts[0][0].toFixed(1) + ',' + pts[0][1].toFixed(1);
+    for (var i = 0; i < pts.length - 1; i++) {
+      var p0 = pts[i - 1] || pts[i];
+      var p1 = pts[i];
+      var p2 = pts[i + 1];
+      var p3 = pts[i + 2] || p2;
+      var cp1x = p1[0] + (p2[0] - p0[0]) / 6;
+      var cp1y = p1[1] + (p2[1] - p0[1]) / 6;
+      var cp2x = p2[0] - (p3[0] - p1[0]) / 6;
+      var cp2y = p2[1] - (p3[1] - p1[1]) / 6;
+      d += ' C' + cp1x.toFixed(1) + ',' + cp1y.toFixed(1) + ' ' + cp2x.toFixed(1) + ',' + cp2y.toFixed(1) + ' ' + p2[0].toFixed(1) + ',' + p2[1].toFixed(1);
+    }
+    return d;
+  }
+
   function renderBalanceLine(points, chartId, chartFocus, set) {
     var ST = S.STORE;
     var W = 340;
@@ -114,7 +132,9 @@
     var xOf = function (i) { return n > 1 ? padL + (i * plotW) / (n - 1) : padL + plotW / 2; };
 
     var zY = yOf(0).toFixed(1);
-    var coords = points.map(function (p, i) { return xOf(i).toFixed(1) + ',' + yOf(p.v).toFixed(1); });
+    var numPts = points.map(function (p, i) { return [xOf(i), yOf(p.v)]; });
+    var linePath = smoothSvgPath(numPts);
+    var areaPath = linePath + ' L' + xOf(n - 1).toFixed(1) + ',' + zY + ' L' + xOf(0).toFixed(1) + ',' + zY + ' Z';
     var svg = '';
 
     [minV, (minV + maxV) / 2, maxV].forEach(function (v) {
@@ -123,10 +143,10 @@
       svg += '<text x="' + (padL - 4) + '" y="' + (+y + 3) + '" font-size="9" text-anchor="end">' + ST.esc((v < 0 ? '−' : '') + ST.formatCompact(v, set)) + '</text>';
     });
 
-    svg += '<defs><linearGradient id="balFill_' + chartId + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--acc)" stop-opacity="0.24"/><stop offset="100%" stop-color="var(--acc)" stop-opacity="0.02"/></linearGradient></defs>';
+    svg += '<defs><linearGradient id="balFill_' + chartId + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--acc)" stop-opacity="0.26"/><stop offset="100%" stop-color="var(--acc)" stop-opacity="0.02"/></linearGradient></defs>';
     svg += '<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + zY + '" y2="' + zY + '" stroke="var(--mut)" stroke-opacity="0.35"/>';
-    svg += '<polygon points="' + xOf(0).toFixed(1) + ',' + zY + ' ' + coords.join(' ') + ' ' + xOf(n - 1).toFixed(1) + ',' + zY + '" fill="url(#balFill_' + chartId + ')"/>';
-    svg += '<polyline points="' + coords.join(' ') + '" fill="none" stroke="var(--acc)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>';
+    svg += '<path d="' + areaPath + '" fill="url(#balFill_' + chartId + ')"/>';
+    svg += '<path d="' + linePath + '" fill="none" stroke="var(--acc)" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"/>';
 
     var selIdx = chartFocus[chartId];
     var stepW = plotW / Math.max(1, n);

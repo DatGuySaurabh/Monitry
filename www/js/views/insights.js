@@ -87,7 +87,8 @@
     html += H.summaryCardsHTML(state, E2, I2, r, ui.insAccount, ui.mode);
 
     if (!scoped.length) {
-      return html + '<div class="empty">Add some transactions to unlock charts and insights for this selection.</div>';
+      return html + '<div class="empty-art">' + S.GRAPHICS.renderEmptyArt('insights') +
+        '<div>Add some transactions to unlock charts and insights for this selection.</div></div>';
     }
 
     var today = D.todayStr();

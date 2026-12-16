@@ -272,7 +272,19 @@
     if (act === 'add-goal-prog') { dlg.openGoalContrib(btn.getAttribute('data-id')); return; }
     if (act === 'close-sheet') { dlg.closeSheetDialog(); return; }
 
-    // Theme Studio actions
+    // Profile & Theme Studio actions
+    if (act === 'open-profile') { dlg.openProfileSheet(); return; }
+    if (act === 'pick-avatar') { ctx.sheetState.avatar = btn.getAttribute('data-val'); dlg.drawProfileSheet(); return; }
+    if (act === 'save-profile') {
+      state.set.userName = ($('#pf-name').value || '').trim().slice(0, 32);
+      state.set.appTitle = ($('#pf-title').value || '').trim().slice(0, 24) || 'Spendly';
+      state.set.avatar = ctx.sheetState.avatar || 'orb';
+      saveState();
+      dlg.closeSheetDialog();
+      render();
+      showToast('Profile saved');
+      return;
+    }
     if (act === 'open-themes') { dlg.openThemeStudio(); return; }
     if (act === 'set-theme') {
       state.set.theme = btn.getAttribute('data-val');
@@ -321,6 +333,32 @@
     if (act === 'tx-note-chip') { ctx.sheetState.n = btn.getAttribute('data-val'); dlg.drawTxSheet(); return; }
     if (act === 'tx-date-quick') { ctx.sheetState.d = btn.getAttribute('data-val'); dlg.drawTxSheet(); return; }
     if (act === 'toggle-calc') { ctx.sheetState.calcOpen = !ctx.sheetState.calcOpen; dlg.drawTxSheet(); return; }
+    if (act === 'toggle-sms') { ctx.sheetState.smsOpen = !ctx.sheetState.smsOpen; dlg.drawTxSheet(); return; }
+    if (act === 'parse-sms') {
+      var smsRaw = ($('#sms-inp') && $('#sms-inp').value) || ctx.sheetState.smsText || '';
+      var parsedSms = ST.parseAlertSMS(smsRaw, state);
+      if (!parsedSms) {
+        $('#she').textContent = 'Could not detect an amount in that alert text.';
+        return;
+      }
+      ctx.sheetState.a = String(parsedSms.a);
+      ctx.sheetState.t = parsedSms.t;
+      ctx.sheetState.ac = parsedSms.ac;
+      ctx.sheetState.c = parsedSms.c;
+      if (parsedSms.n) ctx.sheetState.n = parsedSms.n;
+      ctx.sheetState.d = parsedSms.d;
+      ctx.sheetState.smsOpen = false;
+      dlg.drawTxSheet();
+      showToast('Filled from alert');
+      return;
+    }
+    if (act === 'apply-merchant-guess') {
+      ctx.sheetState.t = btn.getAttribute('data-t') || ctx.sheetState.t;
+      ctx.sheetState.c = btn.getAttribute('data-cat') || ctx.sheetState.c;
+      ctx.sheetState.ac = btn.getAttribute('data-acc') || ctx.sheetState.ac;
+      dlg.drawTxSheet();
+      return;
+    }
     if (act === 'toggle-split') { ctx.sheetState.splitOpen = !ctx.sheetState.splitOpen; dlg.drawTxSheet(); return; }
     if (act === 'calc-key') {
       var k = btn.getAttribute('data-key');
@@ -690,6 +728,7 @@
     if (act === 'copy-csv') { copyToClipboard(CSV.exportCSV(state), 'CSV'); return; }
     if (act === 'dl-csv') { downloadFile('spendly-' + D.todayStr() + '.csv', 'text/csv;charset=utf-8', CSV.exportCSV(state)); return; }
     if (act === 'copy-json') { copyToClipboard(JSON.stringify(state), 'Backup JSON'); return; }
+    if (act === 'dl-spendly') { downloadFile('spendly-backup-' + D.todayStr() + '.spendly', 'application/json', JSON.stringify(state, null, 2)); return; }
     if (act === 'dl-json') { downloadFile('spendly-backup-' + D.todayStr() + '.json', 'application/json', JSON.stringify(state, null, 2)); return; }
     if (act === 'restore-text') {
       var rawBk = $('#bk').value;
@@ -749,6 +788,15 @@
       ctx.sheetState.a = t.value;
     } else if (t.id === 'nt' && ctx.sheetState) {
       ctx.sheetState.n = t.value;
+      var guessBox = $('#merchant-guess');
+      if (guessBox && !ctx.sheetState.id && ctx.sheetState.t !== 't') {
+        var mg = ST.guessMerchantMatch(ctx.state, t.value);
+        guessBox.innerHTML = (mg && (mg.c !== ctx.sheetState.c || mg.ac !== ctx.sheetState.ac))
+          ? '<div style="margin:-4px 0 8px"><button type="button" class="pill-btn" data-action="apply-merchant-guess" data-cat="' + ST.esc(mg.c) + '" data-acc="' + ST.esc(mg.ac) + '" data-t="' + ST.esc(mg.t) + '">Remembered: ' + ST.esc(mg.c) + ' · ' + ST.esc(VH.accById(ctx.state, mg.ac).name) + '</button></div>'
+          : '';
+      }
+    } else if (t.id === 'sms-inp' && ctx.sheetState) {
+      ctx.sheetState.smsText = t.value;
     }
   });
 

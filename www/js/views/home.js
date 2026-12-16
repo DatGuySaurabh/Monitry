@@ -71,11 +71,12 @@
   function txListHTML(state, list, ui, enforceTypeFilter) {
     var ST = S.STORE;
     var D = S.DATES;
+    var G = S.GRAPHICS;
     var filtered = list.filter(function (t) { return matchesSearchAndFilters(state, t, ui, enforceTypeFilter); });
     if (!filtered.length) {
-      return '<div class="empty">' + (ui.searchQuery || ui.filterType || ui.filterAcc
-        ? 'No matching transactions.'
-        : 'No transactions in this period.<br>Tap <b>+</b> to add an expense, income, or transfer.') + '</div>';
+      var isFiltered = Boolean(ui.searchQuery || ui.filterType || ui.filterAcc);
+      return '<div class="empty-art">' + G.renderEmptyArt(isFiltered ? 'search' : 'ledger') +
+        '<div>' + (isFiltered ? 'No matching transactions.' : 'Nothing recorded here yet.<br>Tap <b>+</b> to add an expense, income, or transfer.') + '</div></div>';
     }
     var grouped = {};
     filtered.forEach(function (t) { (grouped[t.d] = grouped[t.d] || []).push(t); });
@@ -111,12 +112,19 @@
     var ST = S.STORE;
     var D = S.DATES;
     var IC = S.ICONS;
+    var G = S.GRAPHICS;
     var modes = [['d', 'Day'], ['w', 'Week'], ['m', 'Month'], ['y', 'Year'], ['all', 'All'], ['c', 'Custom']];
     var tabs = modes.map(function (x) {
       return '<button type="button" class="' + (ui.mode === x[0] ? 'on' : '') + '" data-action="set-mode" data-mode="' + x[0] + '">' + x[1] + '</button>';
     }).join('');
     var today = D.todayStr();
     var showTodayJump = ui.mode !== 'all' && ui.mode !== 'c' && (today < r[0] || today > r[1]);
+    var displayTitle = title === 'Spendly' ? (state.set.appTitle || 'Spendly') : title;
+    var profileBtn = title === 'Spendly'
+      ? '<button type="button" class="avatar-btn" data-action="open-profile" aria-label="Profile and theme">' +
+        G.renderAvatar(state.set.avatar, 24) +
+        '<span>' + ST.esc(state.set.userName || 'Profile') + '</span></button>'
+      : '';
     var navHTML = ui.mode === 'all'
       ? '<div class="nav"><span></span><button type="button" class="nav-label" data-action="jump-today">All recorded history</button><span></span></div>'
       : ui.mode === 'c'
@@ -126,18 +134,25 @@
           '<button type="button" class="nav-label" data-action="jump-today" title="Jump to today">' + ST.esc(D.formatPeriodLabel(ui.mode, ui.anchor, r, state.set.locale)) + '</button>' +
           '<button type="button" class="icon-btn" data-action="move-period" data-dir="1" aria-label="Next period">' + IC.svg('chevRight', 18) + '</button>' +
         '</div>';
-    return '<div class="topbar"><h1>' + ST.esc(title) + '</h1>' +
+    return '<div class="topbar"><h1>' + ST.esc(displayTitle) + '</h1>' +
+      '<div style="display:flex;align-items:center;gap:6px">' +
       (showTodayJump ? '<button type="button" class="pill-btn" data-action="jump-today">Today</button>' : '') +
-      '</div><div class="tabs" role="tablist" aria-label="Period">' + tabs + '</div>' + navHTML;
+      profileBtn +
+      '</div></div><div class="tabs" role="tablist" aria-label="Period">' + tabs + '</div>' + navHTML;
   }
 
   function summaryCardsHTML(state, E, I, r, accFilter, mode) {
     var ST = S.STORE;
+    var D = S.DATES;
     var useCarry = state.set.carry && mode !== 'all';
     var carried = useCarry ? ST.carryBalanceBefore(state, r[0], accFilter) : 0;
     var periodNet = I - E;
     var bal = carried + periodNet;
     var unit = ({ d: 'day', w: 'week', m: 'month', y: 'year', c: 'range' })[mode] || 'period';
+    var today = D.todayStr();
+    var monthPre = today.slice(0, 7);
+    var todaySpend = ST.sumAmounts(state.tx.filter(function (t) { return t.t === 'e' && t.d === today && (!accFilter || t.ac === accFilter); }));
+    var monthSpend = ST.sumAmounts(state.tx.filter(function (t) { return t.t === 'e' && t.d.slice(0, 7) === monthPre && (!accFilter || t.ac === accFilter); }));
 
     return '<div class="hero-card">' +
       '<div class="hero-top">' +
@@ -151,6 +166,10 @@
       '<div class="hero-split">' +
       '<div class="stat-pill"><span class="stat-dot" style="background:var(--sp)"></span><div><div class="k">Spent</div><div class="v sp">−' + ST.formatMoney(E, state.set) + '</div></div></div>' +
       '<div class="stat-pill"><span class="stat-dot" style="background:var(--in)"></span><div><div class="k">Income</div><div class="v in">+' + ST.formatMoney(I, state.set) + '</div></div></div>' +
+      '</div>' +
+      '<div class="pulse-strip">' +
+      '<span class="pulse-chip">Today <b class="num sp">−' + ST.formatMoney(todaySpend, state.set) + '</b></span>' +
+      '<span class="pulse-chip">This month <b class="num sp">−' + ST.formatMoney(monthSpend, state.set) + '</b></span>' +
       '</div></div>';
   }
 
@@ -189,14 +208,15 @@
         var remDays = Math.max(1, D.daysBetweenInclusive(today, mr[1]));
         dailyLeftText = ' · ' + ST.formatMoney((effB - mSpent) / remDays, state.set) + '/day left';
       }
-      html += '<div class="card">' +
-        '<div class="card-head" style="margin-bottom:2px"><span class="k">Monthly budget · ' + ST.formatMoney(mSpent, state.set) + ' of ' + ST.formatMoney(effB, state.set) +
-        (carryAmt ? ' (incl. ' + ST.formatSigned(carryAmt, state.set) + ' carry)' : '') + '</span><b class="num">' + pct + '%</b></div>' +
-        '<div class="bar"><i style="width:' + pct + '%;background:' + barColor + '"></i></div>' +
-        '<div class="k" style="margin-top:6px">' + (mSpent > effB
+      html += '<div class="card"><div class="budget-ring-wrap">' +
+        S.GRAPHICS.renderBudgetRing(pct, barColor, 58) +
+        '<div style="flex:1;min-width:0">' +
+        '<div class="k">Monthly budget' + (carryAmt ? ' (incl. ' + ST.formatSigned(carryAmt, state.set) + ' carry)' : '') + '</div>' +
+        '<div class="v num" style="font-size:15.5px">' + ST.formatMoney(mSpent, state.set) + ' / ' + ST.formatMoney(effB, state.set) + '</div>' +
+        '<div class="k" style="margin-top:3px">' + (mSpent > effB
           ? '<span class="sp">Over budget by ' + ST.formatMoney(mSpent - effB, state.set) + '</span>'
           : ST.formatMoney(effB - mSpent, state.set) + ' left' + dailyLeftText) + '</div>' +
-        '</div>';
+        '</div></div></div>';
     }
 
     html += '<search><div class="search-wrap">' +
