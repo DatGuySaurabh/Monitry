@@ -1,0 +1,31 @@
+{
+  "name": "Spendly – Expense Tracker",
+  "short_name": "Spendly",
+  "description": "Offline-first personal expense tracker with day/week/month/year views, built-in calendar, multi-account balances, budgets, and interactive insights.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0c1513",
+  "theme_color": "#176654",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
