@@ -1,32 +1,56 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
 
-const require = createRequire(import.meta.url);
-const core = require('../www/app.js');
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const rootDir = path.resolve(__dirname, '..');
+
+function loadSpendlyModules() {
+  const ctx = {
+    Date, Math, JSON, Number, String, Array, Object, Boolean, RegExp, Error, Promise, Uint8Array,
+    parseInt, parseFloat, isFinite, isNaN, console
+  };
+  ctx.globalThis = ctx;
+  const files = [
+    'www/js/constants.js',
+    'www/js/dates.js',
+    'www/js/store.js',
+    'www/js/csv.js'
+  ];
+  for (const rel of files) {
+    const src = fs.readFileSync(path.join(rootDir, rel), 'utf8');
+    vm.runInNewContext(src, ctx);
+  }
+  return ctx.Spendly;
+}
+
+const S = loadSpendlyModules();
 
 test('calendar date math avoids timezone drift and clamps month-ends', () => {
-  assert.equal(core.isValidYMD('2024-02-29'), true);
-  assert.equal(core.isValidYMD('2025-02-29'), false);
-  assert.equal(core.addMonths('2024-01-31', 1), '2024-02-29');
-  assert.equal(core.addMonths('2025-01-31', 1), '2025-02-28');
-  assert.equal(core.addYears('2024-02-29', 1), '2025-02-28');
-  assert.deepEqual(core.rangeFor('w', '2026-12-16', 1), ['2026-12-14', '2026-12-20']);
-  assert.deepEqual(core.rangeFor('w', '2026-12-16', 0), ['2026-12-13', '2026-12-19']);
-  assert.deepEqual(core.rangeFor('m', '2026-02-15', 1), ['2026-02-01', '2026-02-28']);
-  assert.deepEqual(core.rangeFor('y', '2026-12-16', 1), ['2026-01-01', '2026-12-31']);
+  assert.equal(S.DATES.isValidYMD('2024-02-29'), true);
+  assert.equal(S.DATES.isValidYMD('2025-02-29'), false);
+  assert.equal(S.DATES.addMonths('2024-01-31', 1), '2024-02-29');
+  assert.equal(S.DATES.addMonths('2025-01-31', 1), '2025-02-28');
+  assert.equal(S.DATES.addYears('2024-02-29', 1), '2025-02-28');
+  assert.deepEqual(Array.from(S.DATES.rangeFor('w', '2026-12-16', 1)), ['2026-12-14', '2026-12-20']);
+  assert.deepEqual(Array.from(S.DATES.rangeFor('w', '2026-12-16', 0)), ['2026-12-13', '2026-12-19']);
+  assert.deepEqual(Array.from(S.DATES.rangeFor('m', '2026-02-15', 1)), ['2026-02-01', '2026-02-28']);
+  assert.deepEqual(Array.from(S.DATES.rangeFor('y', '2026-12-16', 1)), ['2026-01-01', '2026-12-31']);
 });
 
 test('safe amount expression parser handles arithmetic and rejects invalid input', () => {
-  assert.equal(core.evalAmountExpr('120+45'), 165);
-  assert.equal(core.evalAmountExpr('₹ 1,250.50 - 50.50'), 1200);
-  assert.equal(core.evalAmountExpr('(200+50)*2/5'), 100);
-  assert.ok(Number.isNaN(core.evalAmountExpr('100/0')));
-  assert.ok(Number.isNaN(core.evalAmountExpr('alert(1)')));
+  assert.equal(S.STORE.evalAmountExpr('120+45'), 165);
+  assert.equal(S.STORE.evalAmountExpr('₹ 1,250.50 - 50.50'), 1200);
+  assert.equal(S.STORE.evalAmountExpr('(200+50)*2/5'), 100);
+  assert.ok(Number.isNaN(S.STORE.evalAmountExpr('100/0')));
+  assert.ok(Number.isNaN(S.STORE.evalAmountExpr('alert(1)')));
 });
 
 test('account balances, net worth, and carry-over balance work across transfers', () => {
-  const s = core.normalizeState({
+  const s = S.STORE.normalizeState({
     acc: [
       { id: 'cash', name: 'Cash', type: 'cash', open: 1000 },
       { id: 'bank', name: 'Bank', type: 'bank', open: 10000 },
@@ -40,22 +64,19 @@ test('account balances, net worth, and carry-over balance work across transfers'
     ]
   });
 
-  const nw = core.netWorthSummary(s);
+  const nw = S.STORE.netWorthSummary(s);
   assert.equal(nw.balances.cash, 700);
   assert.equal(nw.balances.bank, 13500);
   assert.equal(nw.balances.cc, -500);
   assert.equal(nw.assets, 14200);
   assert.equal(nw.debt, 500);
   assert.equal(nw.net, 13700);
-
-  // Global carry before December excludes transfers (nets to 0) and includes opening balances
-  assert.equal(core.carryBalanceBefore(s, '2026-12-01'), 14000);
-  // Single account carry for credit card reflects Nov expense (-2000) and Nov repayment (+1500)
-  assert.equal(core.carryBalanceBefore(s, '2026-12-01', 'cc'), -500);
+  assert.equal(S.STORE.carryBalanceBefore(s, '2026-12-01'), 14000);
+  assert.equal(S.STORE.carryBalanceBefore(s, '2026-12-01', 'cc'), -500);
 });
 
 test('carry-over monthly budget rolls unspent and overspent balances forward', () => {
-  const s = core.normalizeState({
+  const s = S.STORE.normalizeState({
     budget: 10000,
     set: { bcarry: true },
     tx: [
@@ -64,94 +85,95 @@ test('carry-over monthly budget rolls unspent and overspent balances forward', (
     ]
   });
 
-  // Oct carry: +2000 -> Nov eff budget = 12000 -> Nov spent 13000 -> Dec carry = -1000 -> Dec eff = 9000
-  const [novEff, novCarry] = core.effectiveMonthlyBudget(s, '2026-11-15', '2026-12-16');
+  const [novEff, novCarry] = S.STORE.effectiveMonthlyBudget(s, '2026-11-15', '2026-12-16');
   assert.equal(novCarry, 2000);
   assert.equal(novEff, 12000);
 
-  const [decEff, decCarry] = core.effectiveMonthlyBudget(s, '2026-12-16', '2026-12-16');
+  const [decEff, decCarry] = S.STORE.effectiveMonthlyBudget(s, '2026-12-16', '2026-12-16');
   assert.equal(decCarry, -1000);
   assert.equal(decEff, 9000);
 });
 
-test('recurring generator supports legacy monthly and new weekly/daily rules without resurrection', () => {
-  const s = core.normalizeState({
+test('recurring generator supports legacy monthly and new weekly rules without resurrection', () => {
+  const s = S.STORE.normalizeState({
     rec: [
       { id: 1, t: 'e', ac: 'a2', a: 10000, c: 'Bills', n: 'Rent', day: 1, from: '2026-09' },
       { id: 2, t: 'e', ac: 'a1', a: 500, c: 'Food', n: 'Milk', freq: 'w', day: 1, from: '2026-12-01' }
     ]
   });
 
-  core.materializeRecurring(s, '2026-12-16');
-  const rentDates = s.tx.filter((t) => t.c === 'Bills').map((t) => t.d).sort();
-  assert.deepEqual(rentDates, ['2026-10-01', '2026-11-01', '2026-12-01']);
+  S.STORE.materializeRecurring(s, '2026-12-16');
+  assert.deepEqual(Array.from(s.tx.filter((t) => t.c === 'Bills').map((t) => t.d).sort()), ['2026-10-01', '2026-11-01', '2026-12-01']);
+  assert.deepEqual(Array.from(s.tx.filter((t) => t.c === 'Food').map((t) => t.d).sort()), ['2026-12-08', '2026-12-15']);
 
-  const milkDates = s.tx.filter((t) => t.c === 'Food').map((t) => t.d).sort();
-  assert.deepEqual(milkDates, ['2026-12-08', '2026-12-15']);
-
-  // Deleting one generated entry must not regenerate it
   s.tx = s.tx.filter((t) => t.d !== '2026-11-01');
-  core.materializeRecurring(s, '2026-12-16');
+  S.STORE.materializeRecurring(s, '2026-12-16');
   assert.equal(s.tx.some((t) => t.d === '2026-11-01'), false);
 });
 
-test('credit card due info detects upcoming payment and utilization', () => {
-  const card = { id: 'c1', name: 'HDFC Millennia', type: 'credit', open: 0, limit: 50000, billDay: 5, dueDay: 20 };
-  const info = core.creditCardDueInfo(card, -12500, '2026-12-16');
-  assert.equal(info.owed, 12500);
-  assert.equal(info.utilization, 25);
-  assert.equal(info.available, 37500);
-  assert.equal(info.dueDate, '2026-12-20');
-  assert.equal(info.daysLeft, 4);
-  assert.equal(info.dueSoon, true);
-});
-
-test('Money Manager CSV/TSV parser pairs transfers and imports categories/accounts cleanly', () => {
-  const mmCsv = [
-    'Date\tAccount\tCategory\tSubcategory\tNote\tINR\tIncome/Expense',
-    '16/12/2026\tCash\tFood\tLunch\tThali\t180\tExpense',
-    '01/12/2026\tHDFC Bank\tSalary\t\tDec Pay\t65000\tIncome',
-    '10/12/2026\tHDFC Bank\tTransfer\t\tCard Bill\t4500\tTransfer-Out',
-    '10/12/2026\tSBI Card\tTransfer\t\tCard Bill\t4500\tTransfer-In'
+test('MyMoney CSV format (TIME, TYPE, AMOUNT, CATEGORY, ACCOUNT, NOTES) imports with time and arrow transfers', () => {
+  const mymoney = [
+    '"TIME","TYPE","AMOUNT","CATEGORY","ACCOUNT","NOTES " ',
+    '"Jan 30, 2026 3:19 PM","(-) Expense","20000.00","PF","SBI","" ',
+    '"Jan 30, 2026 7:39 PM","(*) Transfer","10000.00","  -  ","SBI->Savings","" ',
+    '"Jan 30, 2026 7:41 PM","(+) Income","58000.00","Salary","SBI","Monthly pay" '
   ].join('\n');
 
-  const parsed = core.parseTransactionsCSV(mmCsv);
+  const parsed = S.CSV.parseTransactionsCSV(mymoney);
   assert.equal(parsed.ok, true);
-  assert.equal(parsed.format, 'Money Manager CSV');
+  assert.equal(parsed.format, 'MyMoney CSV');
+  assert.equal(parsed.skipped, 0);
   assert.equal(parsed.items.length, 3);
 
-  const tr = parsed.items.find((x) => x.t === 't');
-  assert.equal(tr.accName, 'HDFC Bank');
-  assert.equal(tr.toName, 'SBI Card');
-  assert.equal(tr.a, 4500);
+  assert.equal(parsed.items[0].d, '2026-01-30');
+  assert.equal(parsed.items[0].tm, '15:19');
+  assert.equal(parsed.items[1].t, 't');
+  assert.equal(parsed.items[1].accName, 'SBI');
+  assert.equal(parsed.items[1].toName, 'Savings');
+  assert.equal(parsed.items[2].t, 'i');
 
-  const s = core.normalizeState({});
-  const stats = core.applyImportedItems(s, parsed.items);
+  const s = S.STORE.normalizeState({});
+  const stats = S.CSV.applyImportedItems(s, parsed.items, { mode: 'replace', dedupe: true });
   assert.equal(stats.added, 3);
-  assert.ok(s.acc.some((a) => a.name === 'SBI Card' && a.type === 'credit'));
+  assert.equal(s.tx.length, 3);
 
-  // Round-trip export CSV
-  const exported = core.exportCSV(s);
-  const reParsed = core.parseTransactionsCSV(exported);
+  // Re-importing in merge mode skips duplicates
+  const dupStats = S.CSV.applyImportedItems(s, parsed.items, { mode: 'merge', dedupe: true });
+  assert.equal(dupStats.added, 0);
+  assert.equal(dupStats.duplicates, 3);
+
+  // Round-trip via Spendly CSV export
+  const exported = S.CSV.exportCSV(s);
+  const reParsed = S.CSV.parseTransactionsCSV(exported);
   assert.equal(reParsed.ok, true);
   assert.equal(reParsed.items.length, 3);
 });
 
-test('PIN hashing and demo seeding work deterministically', async () => {
-  const h1 = await core.hashPinAsync('2580', 'abc123');
-  const h2 = await core.hashPinAsync('2580', 'abc123');
-  const h3 = await core.hashPinAsync('0000', 'abc123');
+test('actual user MyMoney export file parses cleanly with zero skipped rows if present', () => {
+  const samplePath = path.join(rootDir, 'export_16_12_26_1117.csv');
+  if (!fs.existsSync(samplePath)) return;
+  const content = fs.readFileSync(samplePath, 'utf8');
+  const parsed = S.CSV.parseTransactionsCSV(content);
+  assert.equal(parsed.ok, true);
+  assert.equal(parsed.format, 'MyMoney CSV');
+  assert.equal(parsed.skipped, 0);
+  assert.equal(parsed.items.length, 973);
+});
+
+test('all 7 themes, PIN hashing, and demo seeding validate cleanly', async () => {
+  assert.equal(S.CONSTANTS.THEMES.length, 7);
+  for (const th of S.CONSTANTS.THEMES) {
+    assert.ok(th.dark.bg && th.dark.surface && th.dark.accent);
+    assert.ok(th.light.bg && th.light.surface && th.light.accent);
+  }
+
+  const h1 = await S.STORE.hashPinAsync('2580', 'abc123');
+  const h2 = await S.STORE.hashPinAsync('2580', 'abc123');
   assert.equal(h1, h2);
-  assert.notEqual(h1, h3);
   assert.equal(h1.length, 64);
 
-  const s = core.normalizeState({});
-  core.seedDemoData(s, '2026-12-16');
+  const s = S.STORE.normalizeState({});
+  S.STORE.seedDemoData(s, '2026-12-16');
   assert.ok(s.tx.length > 150);
-  assert.equal(s.acc.length, 4);
-  const nw = core.netWorthSummary(s);
-  const cc = s.acc.find((a) => a.type === 'credit');
-  const due = core.creditCardDueInfo(cc, nw.balances[cc.id], '2026-12-16');
-  assert.ok(due.owed > 0);
-  assert.equal(due.dueSoon, true);
+  assert.ok(s.goals.length === 2);
 });

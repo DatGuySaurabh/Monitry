@@ -1,13 +1,26 @@
-const CACHE_NAME = 'spendly-v2.0.1';
+const CACHE_NAME = 'spendly-v3.0.0';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css',
-  './app.js',
   './manifest.json',
-  './icon.svg',
-  './icon-192.png',
-  './icon-512.png'
+  './icons/icon.svg',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './css/themes.css',
+  './css/base.css',
+  './css/components.css',
+  './js/constants.js',
+  './js/dates.js',
+  './js/store.js',
+  './js/csv.js',
+  './js/charts.js',
+  './js/views/home.js',
+  './js/views/calendar.js',
+  './js/views/insights.js',
+  './js/views/accounts.js',
+  './js/views/more.js',
+  './js/dialogs.js',
+  './js/main.js'
 ];
 
 self.addEventListener('install', (event) => {

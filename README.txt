@@ -1,6 +1,39 @@
 SPENDLY – Expense Tracker (Web / PWA + Android APK)
 =====================================================
 
+PROJECT STRUCTURE
+-----------------
+spendly-mobile/
+├── capacitor.config.json          # Capacitor Android app config (webDir: "www")
+├── package.json                   # Preview, test, and Capacitor CLI scripts
+├── README.txt                     # Setup, build, and run guide
+├── docs/
+│   └── CSV_FORMAT.md              # Spendly CSV & MyMoney CSV specification
+├── scripts/
+│   └── convert_mymoney_csv.py     # Optional CLI converter (MyMoney -> Spendly CSV)
+├── tests/
+│   ├── spendly.test.mjs           # Core logic & CSV import/export tests
+│   └── ui.test.mjs                # Modular UI flow & Theme Studio tests
+└── www/
+    ├── index.html                 # App shell & native <dialog> containers
+    ├── manifest.json              # PWA manifest
+    ├── sw.js                      # Offline Service Worker (for web/PWA)
+    ├── icons/                     # SVG + 192px/512px PNG app icons
+    ├── css/
+    │   ├── themes.css             # 7 Light & Dark palettes (incl. Theme Studio)
+    │   ├── base.css               # Reset, typography, cards, forms
+    │   └── components.css         # Calendar, charts, dialogs, PIN pad
+    └── js/
+        ├── constants.js           # Themes, default categories, account types
+        ├── dates.js               # Pure calendar & time helpers
+        ├── store.js               # Balances, carry-over, budgets, goals, PIN
+        ├── csv.js                 # Spendly + MyMoney CSV parser/importer/exporter
+        ├── charts.js              # Interactive SVG charts
+        ├── views/                 # Home, Calendar, Insights, Accounts, More
+        ├── dialogs.js             # Modals, Theme Studio, Split Bill, Import, PIN
+        └── main.js                # Boot & delegated event controller
+
+
 OPTION A: RUN IMMEDIATELY IN YOUR BROWSER OR ON YOUR PHONE (NO ANDROID STUDIO NEEDED)
 -------------------------------------------------------------------------------------
 1. Open a terminal in this folder (spendly-mobile) and start a local web server:
@@ -12,54 +45,36 @@ OPTION A: RUN IMMEDIATELY IN YOUR BROWSER OR ON YOUR PHONE (NO ANDROID STUDIO NE
 3. Test on your Android phone (same Wi-Fi network):
    a) Find your computer's local IP address by running:
          hostname -I
-      (For example: 192.168.1.25)
    b) On your phone in Chrome, open:
          http://<YOUR-COMPUTER-IP>:8080
-   c) To put Spendly on your phone's Home Screen (looks & feels like an app):
+   c) To install Spendly on your phone's Home Screen:
       In Chrome tap the 3-dot menu > "Add to Home screen" (or "Install app").
 
 
 OPTION B: BUILD & INSTALL AS A NATIVE ANDROID APP (APK)
 -------------------------------------------------------
-ONE-TIME SETUP (on your computer)
-1. Install Node.js (LTS, v20+):
-   - Ubuntu/Debian/Linux: https://nodejs.org or via nvm
-2. Install Android Studio:
-   - https://developer.android.com/studio
-   - Open it once and finish the SDK Setup Wizard (downloads Android SDK + platform-tools).
-   - Add Android SDK to your environment if needed (~/.bashrc):
-       export ANDROID_HOME="$HOME/Android/Sdk"
-       export PATH="$PATH:$ANDROID_HOME/platform-tools"
+ONE-TIME SETUP
+1. Install Node.js (LTS, v20+) from https://nodejs.org
+2. Install Android Studio from https://developer.android.com/studio
+   Open it once and finish the SDK Setup Wizard.
 3. On your Android phone:
-   - Settings > About phone > tap "Build number" 7 times to unlock Developer options.
-   - Settings > System > Developer options > enable "USB debugging".
+   Settings > About phone > tap "Build number" 7 times,
+   then Settings > System > Developer options > enable "USB debugging".
 
-BUILD AND RUN DIRECTLY ON YOUR PHONE
-Open a terminal in this folder (spendly-mobile) and run:
+BUILD AND RUN ON YOUR PHONE
    npm install
    npx cap add android
    npx cap sync
    npx cap open android
 
-In Android Studio:
-1. Wait for Gradle sync to finish (bottom status bar).
-2. Plug your phone in via USB and accept "Allow USB debugging" on your phone.
-3. Select your phone in the device dropdown at the top, then click Run (▶).
+In Android Studio: wait for Gradle sync, connect your phone via USB, accept
+"Allow USB debugging", select your device, and click Run.
+To build an installable APK: Build > Build App Bundle(s) / APK(s) > Build APK(s)
+(Output: android/app/build/outputs/apk/debug/app-debug.apk).
 
-GENERATE AN INSTALLABLE APK FILE (NO CABLE NEEDED AFTERWARDS)
-- In Android Studio: Build > Build App Bundle(s) / APK(s) > Build APK(s)
-  (Or via terminal inside android/:  ./gradlew assembleDebug)
-- Output APK: android/app/build/outputs/apk/debug/app-debug.apk
-- Copy the APK to your phone and tap it to install ("Install unknown apps").
 
-UPDATING THE ANDROID APP AFTER EDITING www/
-Run:
-   npx cap sync android
-Then press Run (▶) again in Android Studio (or rebuild the APK).
-
-DATA, BACKUP & MONEY MANAGER MIGRATION
---------------------------------------
-- Your data stays 100% on your device (localStorage). Uninstalling the app deletes it.
-- Use More > Backup & restore (JSON) regularly to download or copy a backup.
-- Coming from Money Manager (com.raha.app.mymoney.free)?
-  Export CSV from Money Manager, then open Spendly > More > Import Money Manager CSV.
+MIGRATING FROM MYMONEY (export_*.csv)
+-------------------------------------
+You can import your MyMoney CSV file directly in Spendly:
+  More > Import CSV (MyMoney / Spendly) > pick your CSV > Preview > Import.
+See docs/CSV_FORMAT.md for the Spendly CSV specification and optional CLI converter.

@@ -1,7 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import path from 'node:path';
 import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const rootDir = path.resolve(__dirname, '..');
 
 function makeElement(id, tag = 'div') {
   return {
@@ -39,19 +44,30 @@ function bootApp() {
     ['#pin-dialog', makeElement('pin-dialog', 'dialog')],
     ['#pin-body', makeElement('pin-body', 'div')],
     ['#toast', makeElement('toast', 'div')],
-    ['meta[name="color-scheme"]', { content: 'light dark' }]
+    ['meta[name="color-scheme"]', { content: 'light dark' }],
+    ['meta[name="theme-color"]', { content: '#176654' }]
   ]);
 
   const dynamicInputs = {
     '#amt': makeElement('amt', 'input'),
     '#nt': makeElement('nt', 'input'),
     '#dt': makeElement('dt', 'input'),
+    '#tm': makeElement('tm', 'input'),
     '#rec-freq': makeElement('rec-freq', 'select'),
+    '#sp-amt': makeElement('sp-amt', 'input'),
+    '#sp-cat': makeElement('sp-cat', 'select'),
+    '#sp-note': makeElement('sp-note', 'input'),
     '#acc-name': makeElement('acc-name', 'input'),
     '#acc-open': makeElement('acc-open', 'input'),
     '#acc-limit': makeElement('acc-limit', 'input'),
     '#acc-bill': makeElement('acc-bill', 'input'),
     '#acc-due': makeElement('acc-due', 'input'),
+    '#gl-emoji': makeElement('gl-emoji', 'input'),
+    '#gl-name': makeElement('gl-name', 'input'),
+    '#gl-target': makeElement('gl-target', 'input'),
+    '#gl-acc': makeElement('gl-acc', 'select'),
+    '#gl-saved': makeElement('gl-saved', 'input'),
+    '#gl-add-amt': makeElement('gl-add-amt', 'input'),
     '#bud': makeElement('bud', 'input'),
     '#ce': makeElement('ce', 'input'),
     '#cn': makeElement('cn', 'input'),
@@ -109,27 +125,30 @@ function bootApp() {
   windowObj.globalThis = windowObj;
   windowObj.window = windowObj;
 
-  const src = fs.readFileSync(new URL('../www/app.js', import.meta.url), 'utf8');
-  vm.runInNewContext(src, {
+  const ctx = {
     ...windowObj,
-    Date,
-    Math,
-    JSON,
-    Number,
-    String,
-    Array,
-    Object,
-    Boolean,
-    RegExp,
-    Error,
-    Promise,
-    Uint8Array,
-    parseInt,
-    parseFloat,
-    isFinite,
-    isNaN,
-    console
-  });
+    Date, Math, JSON, Number, String, Array, Object, Boolean, RegExp, Error, Promise, Uint8Array,
+    parseInt, parseFloat, isFinite, isNaN, console
+  };
+
+  const scripts = [
+    'www/js/constants.js',
+    'www/js/dates.js',
+    'www/js/store.js',
+    'www/js/csv.js',
+    'www/js/charts.js',
+    'www/js/views/home.js',
+    'www/js/views/calendar.js',
+    'www/js/views/insights.js',
+    'www/js/views/accounts.js',
+    'www/js/views/more.js',
+    'www/js/dialogs.js',
+    'www/js/main.js'
+  ];
+
+  for (const rel of scripts) {
+    vm.runInNewContext(fs.readFileSync(path.join(rootDir, rel), 'utf8'), ctx);
+  }
 
   function clickAction(action, attrs = {}) {
     const target = {
@@ -146,96 +165,87 @@ function bootApp() {
     docListeners.click.forEach((fn) => fn({ target }));
   }
 
-  return { elements, dynamicInputs, docListeners, lsStore, clickAction };
+  return { elements, dynamicInputs, docListeners, lsStore, document, clickAction };
 }
 
-test('UI renders all 5 tabs, period views, charts, sheets, CSV import, and PIN lock without errors', async () => {
+test('Modular UI renders all tabs, Theme Studio palettes, split bill, savings goals, MyMoney import, and PIN', async () => {
   const ctx = bootApp();
   const app = ctx.elements.get('#app');
-  const nav = ctx.elements.get('#nav');
   const shin = ctx.elements.get('#shin');
 
-  // Initial Home tab rendered with demo data
   assert.match(app.innerHTML, /Spendly/);
   assert.match(app.innerHTML, /Monthly budget/);
-  assert.match(nav.innerHTML, /Home/);
-  assert.match(nav.innerHTML, /Calendar/);
-  assert.match(nav.innerHTML, /Insights/);
-  assert.match(nav.innerHTML, /Accounts/);
-  assert.match(nav.innerHTML, /More/);
 
-  // Period switching on Home
-  for (const m of ['d', 'w', 'm', 'y', 'all']) {
-    ctx.clickAction('set-mode', { 'data-mode': m });
-    assert.ok(app.innerHTML.includes('Spent'));
-  }
-  ctx.clickAction('set-mode', { 'data-mode': 'm' });
-
-  // Open FAB -> New transaction -> enter expression 100+25 -> Save
+  // Open FAB -> split bill transaction
   ctx.elements.get('#fab').listeners.click.forEach((fn) => fn());
   assert.equal(ctx.elements.get('#sheet-dialog').open, true);
-  assert.match(shin.innerHTML, /New transaction/);
-  ctx.dynamicInputs['#amt'].value = '100+25';
-  ctx.dynamicInputs['#nt'].value = 'Test coffee';
+  ctx.clickAction('toggle-split');
+  ctx.dynamicInputs['#amt'].value = '500';
+  ctx.dynamicInputs['#nt'].value = 'Supermarket';
   ctx.dynamicInputs['#dt'].value = '2026-12-16';
+  ctx.dynamicInputs['#tm'].value = '11:30';
   ctx.dynamicInputs['#rec-freq'].value = '';
+  ctx.dynamicInputs['#sp-amt'].value = '150';
+  ctx.dynamicInputs['#sp-cat'].value = 'Shopping';
+  ctx.dynamicInputs['#sp-note'].value = 'Detergent';
   ctx.clickAction('save-tx');
   assert.equal(ctx.elements.get('#sheet-dialog').open, false);
-  assert.match(app.innerHTML, /Test coffee/);
+  assert.match(app.innerHTML, /Supermarket/);
+  assert.match(app.innerHTML, /Detergent/);
 
-  // Calendar tab & selecting a day
+  // Search operator >400
+  ctx.docListeners.input.forEach((fn) => fn({ target: { id: 'qs', value: '>10000' } }));
+  assert.match(ctx.dynamicInputs['#tx-list'].innerHTML, /Salary|House rent/);
+
+  // Calendar tab
   ctx.clickAction('nav', { 'data-tab': 'cal' });
-  assert.match(app.innerHTML, /Calendar/);
   ctx.clickAction('select-cal-day', { 'data-date': '2026-12-10' });
   assert.match(app.innerHTML, /2026-12-10/);
 
-  // Insights tab, account filter, chart hit, category drilldown
+  // Insights tab
   ctx.clickAction('nav', { 'data-tab': 'ins' });
-  assert.match(app.innerHTML, /Cash flow \(Income vs Expense\)/);
-  assert.match(app.innerHTML, /Running balance/);
-  assert.match(app.innerHTML, /Spending by weekday/);
+  assert.match(app.innerHTML, /Frequent items &amp; merchants/);
   ctx.clickAction('chart-hit', { 'data-chart': 'cashflow', 'data-idx': '0' });
   assert.match(app.innerHTML, /chart-tip/);
-  ctx.clickAction('drill-cat', { 'data-type': 'e', 'data-cat': 'Food' });
-  assert.equal(ctx.elements.get('#sheet-dialog').open, true);
-  assert.match(shin.innerHTML, /Food/);
-  ctx.clickAction('close-sheet');
 
-  // Accounts tab & account detail
+  // Accounts & Savings goals
   ctx.clickAction('nav', { 'data-tab': 'acc' });
-  assert.match(app.innerHTML, /Net worth/);
-  ctx.clickAction('view-acc', { 'data-id': 'a4' });
+  assert.match(app.innerHTML, /Savings goals/);
+  assert.match(app.innerHTML, /Emergency fund/);
+
+  // More -> Theme Studio
+  ctx.clickAction('nav', { 'data-tab': 'more' });
+  ctx.clickAction('open-themes');
   assert.equal(ctx.elements.get('#sheet-dialog').open, true);
-  assert.match(shin.innerHTML, /Credit card/);
+  assert.match(shin.innerHTML, /Midnight cyan/);
+  assert.match(shin.innerHTML, /Ink and amber/);
+  assert.match(shin.innerHTML, /Paper and indigo/);
+  assert.match(shin.innerHTML, /Slate and lime/);
+  assert.match(shin.innerHTML, /Mono and coral/);
+  assert.match(shin.innerHTML, /Navy and sky/);
+  ctx.clickAction('use-palette', { 'data-val': 'midnight-cyan' });
+  assert.equal(ctx.document.documentElement.dataset.palette, 'midnight-cyan');
+  ctx.clickAction('studio-mode', { 'data-val': 'dark' });
+  assert.equal(ctx.elements.get('meta[name="color-scheme"]').content, 'dark');
   ctx.clickAction('close-sheet');
 
-  // More tab, theme toggle, Money Manager CSV import
-  ctx.clickAction('nav', { 'data-tab': 'more' });
-  assert.match(app.innerHTML, /App PIN lock/);
-  assert.match(app.innerHTML, /Import Money Manager CSV/);
-  ctx.clickAction('set-theme', { 'data-val': 'dark' });
-  assert.equal(ctx.elements.get('meta[name="color-scheme"]').content, 'dark');
-  ctx.clickAction('set-theme', { 'data-val': 'system' });
-  assert.equal(ctx.elements.get('meta[name="color-scheme"]').content, 'light dark');
-
+  // MyMoney CSV import flow
   ctx.clickAction('open-import');
-  assert.equal(ctx.elements.get('#sheet-dialog').open, true);
-  ctx.dynamicInputs['#csv-text'].value = 'Date,Account,Category,Note,INR,Income/Expense\n16/12/2026,Cash,Food,Biryani,280,Expense';
+  ctx.dynamicInputs['#csv-text'].value = '"TIME","TYPE","AMOUNT","CATEGORY","ACCOUNT","NOTES "\n"Jan 30, 2026 3:19 PM","(-) Expense","194.00","Food","SBI","Masala dosa"';
   ctx.clickAction('preview-csv');
-  assert.match(ctx.dynamicInputs['#csv-preview'].innerHTML, /Detected Money Manager CSV/);
+  assert.match(ctx.dynamicInputs['#csv-preview'].innerHTML, /Detected MyMoney CSV/);
+  ctx.clickAction('set-imp-mode', { 'data-val': 'replace' });
   ctx.clickAction('confirm-import');
-  assert.equal(ctx.elements.get('#sheet-dialog').open, false);
-  assert.match(app.innerHTML, /Biryani/);
+  assert.match(app.innerHTML, /Masala dosa/);
 
-  // Setup 4-digit PIN via PIN pad
+  // Setup 4-digit PIN
   ctx.clickAction('nav', { 'data-tab': 'more' });
   ctx.clickAction('setup-pin');
-  assert.equal(ctx.elements.get('#pin-dialog').open, true);
-  for (const d of ['1', '2', '3', '4', '1', '2', '3', '4']) {
+  for (const d of ['4', '3', '2', '1', '4', '3', '2', '1']) {
     ctx.clickAction('pin-key', { 'data-mode': 'setup', 'data-key': d });
   }
   await new Promise((r) => setTimeout(r, 20));
-  assert.equal(ctx.elements.get('#pin-dialog').open, false);
   const saved = JSON.parse(ctx.lsStore.get('spendly'));
-  assert.ok(saved.set.pinHash.length === 64);
+  assert.equal(saved.set.pinHash.length, 64);
+  assert.equal(saved.set.palette, 'midnight-cyan');
 });

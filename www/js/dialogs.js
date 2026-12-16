@@ -1,0 +1,513 @@
+(function (globalScope) {
+  'use strict';
+  var S = (globalScope.Spendly = globalScope.Spendly || {});
+
+  function createDialogs(ctx) {
+    var ST = S.STORE;
+    var D = S.DATES;
+    var C = S.CONSTANTS;
+    var H = S.VIEWS.home;
+
+    function $(sel, root) {
+      return (root || document).querySelector(sel);
+    }
+
+    function openSheetDialog() {
+      var dlg = $('#sheet-dialog');
+      if (dlg && !dlg.open) dlg.showModal();
+    }
+
+    function closeSheetDialog() {
+      var dlg = $('#sheet-dialog');
+      if (dlg && dlg.open) dlg.close();
+      ctx.sheetState = null;
+      ctx.importPreview = null;
+    }
+
+    function openTxSheet(id, preset) {
+      var state = ctx.state;
+      var existing = id && state.tx.filter(function (x) { return x.id === id; })[0];
+      if (existing) {
+        ctx.sheetState = {
+          kind: 'tx',
+          id: existing.id,
+          t: existing.t,
+          a: String(existing.a),
+          c: existing.c,
+          n: existing.n || '',
+          ac: existing.ac,
+          to: existing.to || (state.acc[1] || state.acc[0]).id,
+          d: existing.d,
+          tm: existing.tm || '',
+          freq: '',
+          calcOpen: false,
+          splitOpen: false,
+          splitAmt: '',
+          splitCat: Object.keys(state.cats.e)[1] || Object.keys(state.cats.e)[0] || 'Other',
+          splitNote: ''
+        };
+      } else {
+        var defAcc = ctx.ui.filterAcc || state.acc[0].id;
+        var defTo = (state.acc.filter(function (a) { return a.id !== defAcc; })[0] || state.acc[0]).id;
+        ctx.sheetState = {
+          kind: 'tx',
+          id: null,
+          t: (preset && preset.t) || 'e',
+          a: (preset && preset.a != null) ? String(preset.a) : '',
+          c: (preset && preset.c) || Object.keys(state.cats.e)[0] || 'Other',
+          n: (preset && preset.n) || '',
+          ac: (preset && preset.ac) || defAcc,
+          to: (preset && preset.to) || defTo,
+          d: (preset && preset.d) || (ctx.ui.tab === 'home' && ctx.ui.mode === 'd' ? ctx.ui.anchor : (ctx.ui.tab === 'cal' ? ctx.ui.calSelected : D.todayStr())),
+          tm: (preset && preset.tm != null) ? preset.tm : D.nowTimeStr(),
+          freq: '',
+          calcOpen: false,
+          splitOpen: false,
+          splitAmt: '',
+          splitCat: Object.keys(state.cats.e)[1] || Object.keys(state.cats.e)[0] || 'Other',
+          splitNote: ''
+        };
+      }
+      drawTxSheet();
+      openSheetDialog();
+      var amtEl = $('#amt');
+      if (amtEl && !existing) setTimeout(function () { amtEl.focus(); }, 30);
+    }
+
+    function drawTxSheet() {
+      var state = ctx.state;
+      var s = ctx.sheetState;
+      var isTr = s.t === 't';
+      var catsMap = s.t === 'e' ? state.cats.e : state.cats.i;
+      if (!isTr && !catsMap[s.c]) s.c = Object.keys(catsMap)[0] || 'Other';
+
+      var accChips = function (field, title) {
+        return '<div class="field"><label>' + title + '</label><div class="chips">' +
+          state.acc.map(function (a) {
+            return '<button type="button" class="' + (s[field] === a.id ? 'on' : '') + '" data-action="tx-acc" data-field="' + field + '" data-val="' + ST.esc(a.id) + '">' +
+              C.ACCOUNT_TYPES[a.type].icon + ' ' + ST.esc(a.name) + '</button>';
+          }).join('') + '</div></div>';
+      };
+
+      var noteChips = !isTr && C.NOTE_SUGGESTIONS[s.c]
+        ? '<div class="chips">' + C.NOTE_SUGGESTIONS[s.c].map(function (nt) {
+            return '<button type="button" class="' + (s.n === nt ? 'on' : '') + '" data-action="tx-note-chip" data-val="' + ST.esc(nt) + '">' + ST.esc(nt) + '</button>';
+          }).join('') + '</div>'
+        : '';
+
+      var calcPad = s.calcOpen
+        ? '<div class="calc-grid">' +
+          ['7', '8', '9', '/', '4', '5', '6', '*', '1', '2', '3', '-', '.', '0', '⌫', '+'].map(function (k) {
+            var isOp = '/*-+⌫'.indexOf(k) > -1;
+            return '<button type="button" class="' + (isOp ? 'op' : '') + '" data-action="calc-key" data-key="' + k + '">' + k + '</button>';
+          }).join('') +
+          '<button type="button" class="op" data-action="calc-key" data-key="C" style="grid-column:span 2">Clear</button>' +
+          '<button type="button" class="eq" data-action="calc-key" data-key="=" style="grid-column:span 2">=</button>' +
+          '</div>'
+        : '';
+
+      var splitBox = !isTr && !s.id && s.t === 'e' && s.splitOpen
+        ? '<div class="card" style="margin-top:10px">' +
+          '<div class="card-head" style="margin-bottom:4px"><b>Split second part</b><span class="k">Deducted from total above</span></div>' +
+          '<label for="sp-amt">Second part amount</label>' +
+          '<input id="sp-amt" type="number" inputmode="decimal" value="' + ST.esc(s.splitAmt) + '" placeholder="e.g. 300">' +
+          '<label for="sp-cat">Second category</label>' +
+          '<select id="sp-cat">' + Object.keys(state.cats.e).map(function (c) {
+            return '<option value="' + ST.esc(c) + '" ' + (s.splitCat === c ? 'selected' : '') + '>' + ST.esc(state.cats.e[c][1] + ' ' + c) + '</option>';
+          }).join('') + '</select>' +
+          '<label for="sp-note">Second part note (optional)</label>' +
+          '<input id="sp-note" type="text" value="' + ST.esc(s.splitNote) + '" placeholder="e.g. Household supplies" style="margin-bottom:0">' +
+          '</div>'
+        : '';
+
+      var today = D.todayStr();
+      var yest = D.addDays(today, -1);
+
+      $('#shin').innerHTML =
+        '<div class="sheet-head"><h1 id="sheet-title" style="font-size:18px">' + (s.id ? 'Edit transaction' : 'New transaction') + '</h1>' +
+        '<button type="button" class="pill-btn" data-action="close-sheet">Close</button></div>' +
+        '<div class="seg">' +
+        [['e', 'Expense'], ['i', 'Income'], ['t', 'Transfer']].map(function (x) {
+          return '<button type="button" class="' + (s.t === x[0] ? 'on ' + x[0] : '') + '" data-action="tx-type" data-val="' + x[0] + '">' + x[1] + '</button>';
+        }).join('') +
+        '</div>' +
+        '<label for="amt">Amount (' + ST.esc(state.set.currency) + ' · supports 120+45)</label>' +
+        '<div class="amt-row">' +
+        '<input class="big" id="amt" type="text" inputmode="decimal" placeholder="0" value="' + ST.esc(s.a) + '" autocomplete="off">' +
+        '<button type="button" class="scope-btn ' + (s.calcOpen ? 'on' : '') + '" data-action="toggle-calc" aria-label="Toggle calculator">🧮</button>' +
+        '</div>' +
+        calcPad +
+        (isTr ? '' : '<label>Category</label><div class="chips">' + Object.keys(catsMap).map(function (c) {
+          var meta = catsMap[c];
+          return '<button type="button" class="' + (s.c === c ? 'on' : '') + '" data-action="tx-cat" data-val="' + ST.esc(c) + '">' +
+            ST.esc(meta[1]) + ' ' + ST.esc(c) + '</button>';
+        }).join('') + '</div>') +
+        accChips('ac', isTr ? 'From account' : 'Account') +
+        (isTr ? accChips('to', 'To account') : '') +
+        '<label for="nt">Note (optional)</label>' +
+        '<input id="nt" type="text" placeholder="e.g. Lunch, Metro card…" value="' + ST.esc(s.n) + '">' +
+        noteChips +
+        '<div class="grid-2">' +
+        '<div><label for="dt">Date</label><input type="date" id="dt" value="' + ST.esc(s.d) + '" style="margin-bottom:0"></div>' +
+        '<div><label for="tm">Time</label><input type="time" id="tm" value="' + ST.esc(s.tm) + '" style="margin-bottom:0"></div>' +
+        '</div>' +
+        '<div style="display:flex;gap:8px;margin-top:8px">' +
+        '<button type="button" class="pill-btn ' + (s.d === today ? 'on' : '') + '" data-action="tx-date-quick" data-val="' + today + '">Today</button>' +
+        '<button type="button" class="pill-btn ' + (s.d === yest ? 'on' : '') + '" data-action="tx-date-quick" data-val="' + yest + '">Yesterday</button>' +
+        (!s.id && s.t === 'e' ? '<button type="button" class="pill-btn" data-action="toggle-split">' + (s.splitOpen ? 'Cancel split' : '✂️ Split bill') + '</button>' : '') +
+        '</div>' +
+        splitBox +
+        (!s.id && !isTr
+          ? '<div style="margin-top:10px"><label for="rec-freq">Repeat</label><select id="rec-freq">' +
+            [['', 'Does not repeat'], ['d', 'Every day'], ['w', 'Every week'], ['m', 'Every month'], ['y', 'Every year']].map(function (opt) {
+              return '<option value="' + opt[0] + '" ' + (s.freq === opt[0] ? 'selected' : '') + '>' + opt[1] + '</option>';
+            }).join('') + '</select></div>'
+          : '<div style="height:10px"></div>') +
+        '<div class="err" id="she" role="alert"></div>' +
+        '<button type="button" class="btn" data-action="save-tx">Save</button>' +
+        (s.id
+          ? '<div class="btn-row"><button type="button" class="btn alt" data-action="dup-tx">Duplicate</button>' +
+            '<button type="button" class="btn del" data-action="del-tx">Delete</button></div>'
+          : '');
+    }
+
+    function openThemeStudio() {
+      ctx.sheetState = { kind: 'themes' };
+      drawThemeStudio();
+      openSheetDialog();
+    }
+
+    function drawThemeStudio() {
+      var state = ctx.state;
+      var curMode = state.set.theme;
+      var previewMode = curMode === 'light' ? 'light' : 'dark';
+      var curPal = state.set.palette;
+
+      var cardsHTML = C.THEMES.map(function (th) {
+        var p = th[previewMode];
+        var isActive = curPal === th.id;
+        return '<div class="theme-card ' + (isActive ? 'active' : '') + '">' +
+          '<div class="theme-card-head"><b>' + ST.esc(th.name) + '</b><span class="k">' + ST.esc(th.tagline) + '</span></div>' +
+          '<div class="theme-preview" style="background:' + p.bg + ';color:' + p.text + '">' +
+          '<div class="theme-preview-box" style="background:' + p.surface + '">' +
+          '<div style="font-weight:800;font-size:14px">Monthly balance · ' + ST.formatMoney(42800, state.set) + '</div>' +
+          '<div style="font-size:12px;color:' + p.muted + ';margin-top:2px">Spent ' + ST.formatMoney(18450, state.set) + ' · Saved 38%</div>' +
+          '<div class="theme-preview-actions">' +
+          '<span class="theme-preview-pill" style="background:' + p.accent + ';color:' + p.onAccent + '">Add expense</span>' +
+          '<span style="font-size:12px;font-weight:700;color:' + p.accent + '">View insights</span>' +
+          '</div></div></div>' +
+          '<div class="swatch-row">' +
+          [['Background', p.bg], ['Surface', p.surface], ['Text', p.text], ['Muted', p.muted], ['Accent', p.accent]].map(function (sw) {
+            return '<div class="swatch-item"><div class="swatch-chip" style="background:' + sw[1] + '"></div><div>' + sw[0] + '</div><div class="k" style="font-size:9.5px">' + sw[1] + '</div></div>';
+          }).join('') +
+          '</div>' +
+          '<button type="button" class="btn ' + (isActive ? '' : 'alt') + '" data-action="use-palette" data-val="' + th.id + '" style="margin-top:2px;min-height:42px;padding:10px">' +
+          (isActive ? '✓ Active theme' : 'Use this ↗') + '</button>' +
+          '</div>';
+      }).join('');
+
+      $('#shin').innerHTML =
+        '<div class="sheet-head"><h1 id="sheet-title" style="font-size:18px">Theme Studio</h1>' +
+        '<button type="button" class="pill-btn" data-action="close-sheet">Done</button></div>' +
+        '<div class="seg" style="margin-bottom:4px">' +
+        [['system', 'System'], ['dark', 'Dark'], ['light', 'Light']].map(function (m) {
+          return '<button type="button" class="' + (curMode === m[0] ? 'on' : '') + '" data-action="studio-mode" data-val="' + m[0] + '">' + m[1] + '</button>';
+        }).join('') +
+        '</div>' +
+        '<div class="k" style="text-align:center;margin-bottom:8px">Previewing ' + previewMode + ' palettes · switches cleanly between Light &amp; Dark</div>' +
+        '<div class="theme-grid">' + cardsHTML + '</div>';
+    }
+
+    function openAccountDetail(id) {
+      var state = ctx.state;
+      var acc = H.accById(state, id);
+      var nw = ST.netWorthSummary(state);
+      var bal = nw.balances[acc.id] || 0;
+      var tx = state.tx.filter(function (t) { return t.ac === acc.id || (t.t === 't' && t.to === acc.id); })
+        .sort(ST.sortTxDesc);
+
+      $('#shin').innerHTML =
+        '<div class="sheet-head"><h1 id="sheet-title" style="font-size:18px">' + C.ACCOUNT_TYPES[acc.type].icon + ' ' + ST.esc(acc.name) + '</h1>' +
+        '<button type="button" class="pill-btn" data-action="close-sheet">Close</button></div>' +
+        '<div class="card"><div class="k">Current balance · ' + ST.esc(C.ACCOUNT_TYPES[acc.type].label) + '</div>' +
+        '<div class="v ' + (bal < 0 ? 'sp' : '') + '" style="font-size:24px">' + ST.formatSigned(bal, state.set) + '</div>' +
+        '<div class="k" style="margin-top:4px">Opening balance: ' + ST.formatSigned(acc.open, state.set) + ' · ' + tx.length + ' transactions</div>' +
+        '</div>' +
+        '<div class="btn-row" style="margin-bottom:12px">' +
+        '<button type="button" class="btn alt" data-action="add-for-acc" data-id="' + ST.esc(acc.id) + '">+ Add entry</button>' +
+        '<button type="button" class="btn alt" data-action="edit-acc" data-id="' + ST.esc(acc.id) + '">Edit account</button>' +
+        '</div>' +
+        (tx.length ? tx.slice(0, 60).map(function (t) { return H.txRowHTML(state, t, true); }).join('') : '<div class="empty">No transactions in this account yet.</div>');
+      openSheetDialog();
+    }
+
+    function openAccountEditor(id) {
+      var state = ctx.state;
+      var existing = id && state.acc.filter(function (a) { return a.id === id; })[0];
+      ctx.sheetState = existing
+        ? ST.cloneObj(existing)
+        : { id: null, name: '', type: 'bank', open: '', limit: '', billDay: '', dueDay: '' };
+      ctx.sheetState.kind = 'acc';
+      drawAccountEditor();
+      openSheetDialog();
+    }
+
+    function drawAccountEditor() {
+      var a = ctx.sheetState;
+      var isCC = a.type === 'credit';
+      $('#shin').innerHTML =
+        '<div class="sheet-head"><h1 id="sheet-title" style="font-size:18px">' + (a.id ? 'Edit account' : 'New account') + '</h1>' +
+        '<button type="button" class="pill-btn" data-action="close-sheet">Close</button></div>' +
+        '<label for="acc-name">Account name</label>' +
+        '<input id="acc-name" placeholder="e.g. HDFC savings, SBI Card" value="' + ST.esc(a.name) + '">' +
+        '<label>Account type</label>' +
+        '<div class="chips">' + Object.keys(C.ACCOUNT_TYPES).map(function (k) {
+          return '<button type="button" class="' + (a.type === k ? 'on' : '') + '" data-action="acc-type" data-val="' + k + '">' +
+            C.ACCOUNT_TYPES[k].icon + ' ' + C.ACCOUNT_TYPES[k].label + '</button>';
+        }).join('') + '</div>' +
+        '<label for="acc-open">Opening balance (use negative e.g. -5000 for existing card dues)</label>' +
+        '<input id="acc-open" type="number" inputmode="decimal" value="' + ST.esc(a.open === 0 ? '' : a.open) + '" placeholder="0">' +
+        (isCC
+          ? '<label for="acc-limit">Credit limit (optional)</label>' +
+            '<input id="acc-limit" type="number" inputmode="decimal" value="' + ST.esc(a.limit || '') + '" placeholder="e.g. 100000">' +
+            '<div class="grid-2">' +
+            '<div><label for="acc-bill">Statement day (1–28)</label><input id="acc-bill" type="number" min="1" max="28" inputmode="numeric" value="' + ST.esc(a.billDay || '') + '" placeholder="e.g. 20"></div>' +
+            '<div><label for="acc-due">Due day (1–28)</label><input id="acc-due" type="number" min="1" max="28" inputmode="numeric" value="' + ST.esc(a.dueDay || '') + '" placeholder="e.g. 5"></div>' +
+            '</div>'
+          : '') +
+        '<div class="err" id="she" role="alert"></div>' +
+        '<button type="button" class="btn" data-action="save-acc">Save account</button>' +
+        (a.id ? '<button type="button" class="btn del" data-action="del-acc">Delete account</button>' : '');
+    }
+
+    function openGoalEditor(id) {
+      var state = ctx.state;
+      var existing = id && (state.goals || []).filter(function (g) { return g.id === id; })[0];
+      ctx.sheetState = existing
+        ? ST.cloneObj(existing)
+        : { id: null, name: '', emoji: '🎯', target: '', saved: '', accId: '' };
+      ctx.sheetState.kind = 'goal';
+      drawGoalEditor();
+      openSheetDialog();
+    }
+
+    function drawGoalEditor() {
+      var state = ctx.state;
+      var g = ctx.sheetState;
+      $('#shin').innerHTML =
+        '<div class="sheet-head"><h1 id="sheet-title" style="font-size:18px">' + (g.id ? 'Edit savings goal' : 'New savings goal') + '</h1>' +
+        '<button type="button" class="pill-btn" data-action="close-sheet">Close</button></div>' +
+        '<div style="display:flex;gap:8px">' +
+        '<div style="width:76px"><label for="gl-emoji">Icon</label><input id="gl-emoji" maxlength="4" style="text-align:center" value="' + ST.esc(g.emoji || '🎯') + '"></div>' +
+        '<div style="flex:1"><label for="gl-name">Goal name</label><input id="gl-name" placeholder="e.g. Emergency fund" value="' + ST.esc(g.name) + '"></div>' +
+        '</div>' +
+        '<label for="gl-target">Target amount (' + ST.esc(state.set.currency) + ')</label>' +
+        '<input id="gl-target" type="number" inputmode="decimal" placeholder="e.g. 100000" value="' + ST.esc(g.target || '') + '">' +
+        '<label for="gl-acc">Track balance from account (optional)</label>' +
+        '<select id="gl-acc">' +
+        '<option value="">Manual progress</option>' +
+        state.acc.filter(function (a) { return a.type !== 'credit'; }).map(function (a) {
+          return '<option value="' + ST.esc(a.id) + '" ' + (g.accId === a.id ? 'selected' : '') + '>' + C.ACCOUNT_TYPES[a.type].icon + ' ' + ST.esc(a.name) + '</option>';
+        }).join('') +
+        '</select>' +
+        (!g.accId
+          ? '<label for="gl-saved">Saved so far</label><input id="gl-saved" type="number" inputmode="decimal" placeholder="0" value="' + ST.esc(g.saved || '') + '">'
+          : '') +
+        '<div class="err" id="she" role="alert"></div>' +
+        '<button type="button" class="btn" data-action="save-goal">Save goal</button>' +
+        (g.id ? '<button type="button" class="btn del" data-action="del-goal">Delete goal</button>' : '');
+    }
+
+    function openGoalContrib(id) {
+      var g = (ctx.state.goals || []).filter(function (x) { return x.id === id; })[0];
+      if (!g) return;
+      ctx.sheetState = { kind: 'goal-add', id: g.id };
+      $('#shin').innerHTML =
+        '<div class="sheet-head"><h1 id="sheet-title" style="font-size:18px">Add to ' + ST.esc(g.emoji + ' ' + g.name) + '</h1>' +
+        '<button type="button" class="pill-btn" data-action="close-sheet">Close</button></div>' +
+        '<label for="gl-add-amt">Amount to add (' + ST.esc(ctx.state.set.currency) + ')</label>' +
+        '<input id="gl-add-amt" class="big" type="number" inputmode="decimal" placeholder="0">' +
+        '<div class="err" id="she" role="alert"></div>' +
+        '<button type="button" class="btn" data-action="commit-goal-add">Update progress</button>';
+      openSheetDialog();
+    }
+
+    function openCategoryDrilldown(type, catName) {
+      var state = ctx.state;
+      var r = D.rangeFor(ctx.ui.mode, ctx.ui.anchor, state.set.weekStart, ctx.ui.customRange);
+      var list = state.tx.filter(function (t) {
+        return t.t === type && t.c === catName && H.txInScope(t, r, ctx.ui.insAccount) && (!ctx.ui.insAccount || t.ac === ctx.ui.insAccount);
+      }).sort(ST.sortTxDesc);
+      var total = ST.sumAmounts(list);
+      var meta = H.catMeta(state, type, catName);
+
+      $('#shin').innerHTML =
+        '<div class="sheet-head"><h1 id="sheet-title" style="font-size:18px">' + ST.esc(meta[1]) + ' ' + ST.esc(catName) + '</h1>' +
+        '<button type="button" class="pill-btn" data-action="close-sheet">Close</button></div>' +
+        '<div class="card"><div class="k">' + ST.esc(D.formatPeriodLabel(ctx.ui.mode, ctx.ui.anchor, r, state.set.locale)) + ' · ' + list.length + ' entries</div>' +
+        '<div class="v ' + (type === 'e' ? 'sp' : 'in') + '">' + (type === 'e' ? '−' : '+') + ST.formatMoney(total, state.set) + '</div></div>' +
+        list.map(function (t) { return H.txRowHTML(state, t, true); }).join('');
+      openSheetDialog();
+    }
+
+    function openImportSheet() {
+      ctx.importPreview = null;
+      $('#shin').innerHTML =
+        '<div class="sheet-head"><h1 id="sheet-title" style="font-size:18px">Import CSV (MyMoney / Spendly)</h1>' +
+        '<button type="button" class="pill-btn" data-action="close-sheet">Close</button></div>' +
+        '<p class="k" style="margin-top:0">Supports MyMoney (<code>export_*.csv</code> with TIME/TYPE/AMOUNT/CATEGORY/ACCOUNT/NOTES), Realbyte Money Manager CSV/TSV, and Spendly CSV.</p>' +
+        '<label for="csv-file">Pick a .csv or .tsv file</label>' +
+        '<input id="csv-file" type="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values">' +
+        '<label for="csv-text">Or paste CSV / TSV text</label>' +
+        '<textarea id="csv-text" rows="5" placeholder="&quot;TIME&quot;,&quot;TYPE&quot;,&quot;AMOUNT&quot;,&quot;CATEGORY&quot;,&quot;ACCOUNT&quot;,&quot;NOTES&quot;&#10;&quot;Jan 30, 2026 3:19 PM&quot;,&quot;(-) Expense&quot;,&quot;194.00&quot;,&quot;Food&quot;,&quot;SBI&quot;,&quot;&quot;"></textarea>' +
+        '<button type="button" class="btn alt" data-action="preview-csv">Preview import</button>' +
+        '<div id="csv-preview" style="margin-top:10px"></div>';
+      openSheetDialog();
+    }
+
+    function openCustomRangeSheet() {
+      $('#shin').innerHTML =
+        '<div class="sheet-head"><h1 id="sheet-title" style="font-size:18px">Custom date range</h1>' +
+        '<button type="button" class="pill-btn" data-action="close-sheet">Close</button></div>' +
+        '<label for="cr-start">Start date</label>' +
+        '<input id="cr-start" type="date" value="' + ST.esc(ctx.ui.customRange[0]) + '">' +
+        '<label for="cr-end">End date</label>' +
+        '<input id="cr-end" type="date" value="' + ST.esc(ctx.ui.customRange[1]) + '">' +
+        '<div class="err" id="she" role="alert"></div>' +
+        '<button type="button" class="btn" data-action="apply-custom-range">Apply range</button>';
+      openSheetDialog();
+    }
+
+    function openConfirmDialog(title, message, actionLabel, onConfirm) {
+      var dlg = $('#confirm-dialog');
+      $('#confirm-body').innerHTML =
+        '<h1 id="confirm-title" style="font-size:18px;margin-bottom:8px">' + ST.esc(title) + '</h1>' +
+        '<p class="k" style="font-size:14px;margin:0 0 14px">' + ST.esc(message) + '</p>' +
+        '<div class="btn-row">' +
+        '<button type="button" class="btn alt" id="confirm-cancel" autofocus>Cancel</button>' +
+        '<button type="button" class="btn del" id="confirm-ok" style="margin-top:8px">' + ST.esc(actionLabel) + '</button>' +
+        '</div>';
+      $('#confirm-cancel').onclick = function () { dlg.close(); };
+      $('#confirm-ok').onclick = function () { dlg.close(); onConfirm(); };
+      dlg.showModal();
+    }
+
+    function openPinPrompt(modeName) {
+      var dlg = $('#pin-dialog');
+      ctx.pinBuffer = '';
+      if (modeName === 'setup') {
+        ctx.pinSetupState = { step: 1, first: '', error: '' };
+      }
+      drawPinPrompt(modeName);
+      if (!dlg.open) dlg.showModal();
+    }
+
+    function drawPinPrompt(modeName) {
+      var title = modeName === 'unlock'
+        ? 'Enter Spendly PIN'
+        : (ctx.pinSetupState.step === 1 ? 'Choose a 4-digit PIN' : 'Confirm your 4-digit PIN');
+      var errText = ctx.pinSetupState.error || '';
+      var dots = [0, 1, 2, 3].map(function (i) {
+        return '<span class="' + (i < ctx.pinBuffer.length ? 'filled' : '') + '"></span>';
+      }).join('');
+      var keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', modeName === 'setup' ? 'Cancel' : '', '0', '⌫'];
+
+      $('#pin-body').innerHTML =
+        '<div style="font-size:32px;margin-bottom:6px">🔒</div>' +
+        '<h1 id="pin-title" style="font-size:19px">' + ST.esc(title) + '</h1>' +
+        '<div class="pin-dots" aria-label="' + ctx.pinBuffer.length + ' of 4 digits entered">' + dots + '</div>' +
+        '<div class="err" role="alert" style="min-height:20px">' + ST.esc(errText) + '</div>' +
+        '<div class="pin-pad">' +
+        keys.map(function (k) {
+          if (!k) return '<span></span>';
+          return '<button type="button" data-action="pin-key" data-mode="' + modeName + '" data-key="' + ST.esc(k) + '">' + ST.esc(k) + '</button>';
+        }).join('') +
+        '</div>';
+    }
+
+    function handlePinKey(modeName, key) {
+      var state = ctx.state;
+      if (key === 'Cancel') {
+        $('#pin-dialog').close();
+        return;
+      }
+      if (key === '⌫') {
+        ctx.pinBuffer = ctx.pinBuffer.slice(0, -1);
+        ctx.pinSetupState.error = '';
+        drawPinPrompt(modeName);
+        return;
+      }
+      if (!/^\d$/.test(key) || ctx.pinBuffer.length >= 4) return;
+      ctx.pinBuffer += key;
+      ctx.pinSetupState.error = '';
+      drawPinPrompt(modeName);
+
+      if (ctx.pinBuffer.length === 4) {
+        if (modeName === 'unlock') {
+          var attempt = ctx.pinBuffer;
+          ST.hashPinAsync(attempt, state.set.pinSalt).then(function (h) {
+            if (h === state.set.pinHash) {
+              ctx.isUnlocked = true;
+              try { sessionStorage.setItem(C.UNLOCK_SESSION_KEY, '1'); } catch (e) {}
+              $('#pin-dialog').close();
+              ctx.render();
+            } else {
+              ctx.pinBuffer = '';
+              ctx.pinSetupState.error = 'Incorrect PIN. Try again.';
+              drawPinPrompt('unlock');
+            }
+          });
+        } else {
+          if (ctx.pinSetupState.step === 1) {
+            ctx.pinSetupState.first = ctx.pinBuffer;
+            ctx.pinSetupState.step = 2;
+            ctx.pinBuffer = '';
+            drawPinPrompt('setup');
+          } else if (ctx.pinBuffer !== ctx.pinSetupState.first) {
+            ctx.pinSetupState.step = 1;
+            ctx.pinSetupState.first = '';
+            ctx.pinSetupState.error = 'PINs did not match. Start over.';
+            ctx.pinBuffer = '';
+            drawPinPrompt('setup');
+          } else {
+            var newPin = ctx.pinBuffer;
+            var salt = ST.randomSalt();
+            ST.hashPinAsync(newPin, salt).then(function (h) {
+              state.set.pinSalt = salt;
+              state.set.pinHash = h;
+              state.set.lockOnOpen = true;
+              ctx.isUnlocked = true;
+              try { sessionStorage.setItem(C.UNLOCK_SESSION_KEY, '1'); } catch (e) {}
+              ctx.saveState();
+              $('#pin-dialog').close();
+              ctx.render();
+              ctx.showToast('4-digit PIN enabled');
+            });
+          }
+        }
+      }
+    }
+
+    return {
+      openSheetDialog: openSheetDialog,
+      closeSheetDialog: closeSheetDialog,
+      openTxSheet: openTxSheet,
+      drawTxSheet: drawTxSheet,
+      openThemeStudio: openThemeStudio,
+      drawThemeStudio: drawThemeStudio,
+      openAccountDetail: openAccountDetail,
+      openAccountEditor: openAccountEditor,
+      drawAccountEditor: drawAccountEditor,
+      openGoalEditor: openGoalEditor,
+      openGoalContrib: openGoalContrib,
+      openCategoryDrilldown: openCategoryDrilldown,
+      openImportSheet: openImportSheet,
+      openCustomRangeSheet: openCustomRangeSheet,
+      openConfirmDialog: openConfirmDialog,
+      openPinPrompt: openPinPrompt,
+      handlePinKey: handlePinKey
+    };
+  }
+
+  S.DIALOGS = { createDialogs: createDialogs };
+})(typeof window !== 'undefined' ? window : globalThis);
