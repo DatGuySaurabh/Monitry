@@ -200,7 +200,7 @@
     return '<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">' +
       '<svg viewBox="0 0 120 120" width="132" height="132" role="img" aria-label="Category breakdown donut">' + arcs +
       '<text x="60" y="58" font-size="8.5" text-anchor="middle">Total</text>' +
-      '<text x="60" y="70" font-size="10.5" text-anchor="middle" style="fill:var(--ink);font-weight:800">' + ST.esc(ST.formatCompact(total, set)) + '</text>' +
+      '<text x="60" y="70" font-size="10.5" text-anchor="middle" style="fill:var(--ink);font-family:var(--font-display);font-weight:800">' + ST.esc(ST.formatCompact(total, set)) + '</text>' +
       '</svg>' +
       '<div style="flex:1;min-width:190px">' + legend + '<div class="k" style="margin-top:4px">Tap a category to view its transactions.</div></div>' +
       '</div>';

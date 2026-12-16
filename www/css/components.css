@@ -4,28 +4,31 @@
   display: flex;
   gap: 3px;
   background: var(--card-2);
-  border-radius: 12px;
+  border-radius: 10px;
   padding: 3px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-strong);
 }
 
 .tabs button {
   flex: 1;
-  border: 0;
+  border: 1px solid transparent;
   background: none;
   color: var(--mut);
-  font: 600 12.5px/1 inherit;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 0.78rem;
+  line-height: 1;
   padding: 9px 4px;
   min-height: 36px;
-  border-radius: 9px;
+  border-radius: 7px;
   cursor: pointer;
 }
 
 .tabs button.on {
   background: var(--card);
   color: var(--ink);
+  border-color: var(--line-strong);
   font-weight: 700;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
 }
 
 .nav {
@@ -40,10 +43,13 @@
   border: 0;
   background: transparent;
   color: var(--ink);
-  font: 700 15.5px/1.2 inherit;
-  letter-spacing: -0.01em;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.98rem;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
   padding: 6px 12px;
-  border-radius: 10px;
+  border-radius: 8px;
   cursor: pointer;
   text-align: center;
 }
@@ -53,9 +59,10 @@
 }
 
 .bar {
-  height: 6px;
-  border-radius: 999px;
+  height: 7px;
+  border-radius: 3px;
   background: var(--card-2);
+  border: 1px solid var(--line);
   overflow: hidden;
   margin-top: 8px;
 }
@@ -64,7 +71,7 @@
   display: block;
   height: 100%;
   background: var(--acc);
-  border-radius: 999px;
+  border-radius: 2px;
   transition: width 0.25s ease;
 }
 
@@ -74,15 +81,16 @@
   justify-content: space-between;
   gap: 10px;
   padding: 10px 13px;
-  border-radius: 14px;
+  border-radius: var(--radius);
   margin-bottom: 10px;
-  border: 1px solid color-mix(in oklab, var(--sp) 45%, var(--line));
-  background: color-mix(in oklab, var(--sp) 7%, var(--card));
+  border: 1px solid var(--sp);
+  border-left: 3.5px solid var(--sp);
+  background: var(--card);
 }
 
 .alert-banner.soon {
-  border-color: color-mix(in oklab, var(--warn) 45%, var(--line));
-  background: color-mix(in oklab, var(--warn) 8%, var(--card));
+  border-color: var(--warn);
+  border-left-color: var(--warn);
 }
 
 .search-wrap {
@@ -115,21 +123,25 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-strong);
   background: var(--card);
   color: var(--mut);
-  font: 600 12.5px/1.1 inherit;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 0.78rem;
+  line-height: 1.1;
   padding: 0 12px;
   min-height: 44px;
-  border-radius: 11px;
+  border-radius: 9px;
   white-space: nowrap;
   cursor: pointer;
 }
 
 .scope-btn.on {
-  background: color-mix(in oklab, var(--acc) 14%, var(--card));
-  color: var(--acc);
-  border-color: color-mix(in oklab, var(--acc) 45%, var(--line));
+  background: var(--card-2);
+  color: var(--ink);
+  border-color: var(--acc);
+  font-weight: 700;
 }
 
 .fl {
@@ -142,36 +154,39 @@
   flex: 1;
   padding: 7px 4px;
   min-height: 36px;
-  border-radius: 999px;
+  border-radius: 8px;
   border: 1px solid var(--line);
   background: var(--card);
   color: var(--mut);
-  font: 600 12.5px/1 inherit;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 0.78rem;
+  line-height: 1;
   cursor: pointer;
 }
 
 .fl button.on {
-  background: color-mix(in oklab, var(--acc) 14%, var(--card));
-  color: var(--acc);
-  border-color: color-mix(in oklab, var(--acc) 45%, var(--line));
+  background: var(--card-2);
+  color: var(--ink);
+  border-color: var(--acc);
   font-weight: 700;
 }
 
 .fl button.on.e {
-  background: color-mix(in oklab, var(--sp) 14%, var(--card));
-  border-color: color-mix(in oklab, var(--sp) 45%, var(--line));
+  background: color-mix(in oklab, var(--sp) 12%, var(--card));
+  border-color: var(--sp);
   color: var(--sp);
 }
 
 .fl button.on.i {
-  background: color-mix(in oklab, var(--in) 14%, var(--card));
-  border-color: color-mix(in oklab, var(--in) 45%, var(--line));
+  background: color-mix(in oklab, var(--in) 12%, var(--card));
+  border-color: var(--in);
   color: var(--in);
 }
 
 .fl button.on.t {
-  background: color-mix(in oklab, var(--tr) 14%, var(--card));
-  border-color: color-mix(in oklab, var(--tr) 45%, var(--line));
+  background: color-mix(in oklab, var(--tr) 12%, var(--card));
+  border-color: var(--tr);
   color: var(--tr);
 }
 
@@ -195,23 +210,27 @@
   border: 1px solid var(--line);
   background: var(--card);
   color: var(--mut);
-  font: 600 12.5px/1 inherit;
-  padding: 7px 12px;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 0.78rem;
+  line-height: 1;
+  padding: 7px 11px;
   min-height: 34px;
-  border-radius: 999px;
+  border-radius: 8px;
   cursor: pointer;
 }
 
 .chip-btn.on {
-  background: color-mix(in oklab, var(--acc) 14%, var(--card));
-  color: var(--acc);
-  border-color: color-mix(in oklab, var(--acc) 45%, var(--line));
+  background: var(--card-2);
+  color: var(--ink);
+  border-color: var(--acc);
   font-weight: 700;
 }
 
 .day-head {
+  font-family: var(--font-sans);
   font-weight: 700;
-  font-size: 12px;
+  font-size: 0.76rem;
   color: var(--mut);
   margin: 14px 4px 6px;
   display: flex;
@@ -220,13 +239,12 @@
   gap: 8px;
 }
 
-/* Grouped transaction list card */
+/* Clean, readable grouped transaction list */
 .tx-group {
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--radius);
   overflow: hidden;
-  box-shadow: var(--shadow);
 }
 
 .row {
@@ -241,8 +259,8 @@
   min-height: 56px;
   text-align: left;
   color: var(--ink);
-  font-family: inherit;
-  font-size: 14.5px;
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
   cursor: pointer;
 }
 
@@ -257,7 +275,7 @@
 .dot {
   width: 36px;
   height: 36px;
-  border-radius: 11px;
+  border-radius: 9px;
   display: grid;
   place-items: center;
   flex: none;
@@ -278,7 +296,7 @@
 .row-sub {
   display: block;
   color: var(--mut);
-  font-size: 12px;
+  font-size: 0.76rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -286,7 +304,7 @@
 
 .row-amt {
   font-weight: 700;
-  font-size: 14.5px;
+  font-size: 0.91rem;
   white-space: nowrap;
 }
 
@@ -294,8 +312,8 @@
   display: inline-flex;
   align-items: center;
   padding: 2px 5px;
-  border-radius: 6px;
-  font-size: 10.5px;
+  border-radius: 5px;
+  font-size: 0.65rem;
   font-weight: 700;
   background: var(--card-2);
   color: var(--mut);
@@ -311,7 +329,7 @@
 .cal-h {
   text-align: center;
   color: var(--mut);
-  font-size: 11.5px;
+  font-size: 0.72rem;
   font-weight: 700;
   padding: 4px 0;
 }
@@ -320,27 +338,27 @@
   aspect-ratio: 1 / 1.12;
   border: 1px solid var(--line);
   background: var(--card);
-  border-radius: 10px;
+  border-radius: 8px;
   color: var(--ink);
-  font-family: inherit;
+  font-family: var(--font-display);
   padding: 4px 2px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   align-items: center;
-  font-size: 12.5px;
+  font-size: 0.78rem;
   font-weight: 600;
   cursor: pointer;
   overflow: hidden;
 }
 
 .cal-cell.today {
-  border-color: var(--acc);
+  border: 1.5px solid var(--acc);
 }
 
 .cal-cell.sel {
-  outline: 2px solid var(--acc);
-  outline-offset: 1px;
+  border: 1.5px solid var(--ink);
+  box-shadow: 2px 2px 0 var(--hard-shadow);
 }
 
 .cal-cell.pad {
@@ -354,10 +372,11 @@
   align-items: center;
   line-height: 1.12;
   max-width: 100%;
+  font-family: var(--font-sans);
 }
 
 .cal-cell small {
-  font-size: 9px;
+  font-size: 0.57rem;
   font-weight: 700;
   color: var(--sp);
   white-space: nowrap;
@@ -371,7 +390,7 @@
   justify-content: center;
   gap: 12px;
   margin: 12px 0;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--mut);
 }
 
@@ -381,6 +400,10 @@
   justify-content: space-between;
   gap: 8px;
   margin-bottom: 10px;
+}
+
+.cal-drawer-head b {
+  font-family: var(--font-display);
 }
 
 /* Charts & Legends */
@@ -393,8 +416,10 @@
 }
 
 .ttl {
-  font-size: 13px;
+  font-family: var(--font-display);
+  font-size: 0.84rem;
   font-weight: 700;
+  letter-spacing: -0.015em;
   color: var(--ink);
   display: flex;
   align-items: center;
@@ -404,7 +429,7 @@
 .ttl i {
   width: 8px;
   height: 8px;
-  border-radius: 50%;
+  border-radius: 2px;
   display: inline-block;
   flex: none;
 }
@@ -413,7 +438,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 11.5px;
+  font-size: 0.72rem;
   color: var(--mut);
   margin-right: 10px;
 }
@@ -421,7 +446,7 @@
 .lg i {
   width: 8px;
   height: 8px;
-  border-radius: 50%;
+  border-radius: 2px;
   display: inline-block;
 }
 
@@ -430,13 +455,13 @@
   align-items: center;
   gap: 8px;
   margin: 6px 0;
-  font-size: 13.5px;
+  font-size: 0.84rem;
 }
 
 .leg i {
   width: 9px;
   height: 9px;
-  border-radius: 50%;
+  border-radius: 2px;
   flex: none;
 }
 
@@ -454,7 +479,7 @@
   color: inherit;
   font: inherit;
   padding: 5px 4px;
-  border-radius: 9px;
+  border-radius: 8px;
   cursor: pointer;
   text-align: left;
 }
@@ -464,16 +489,21 @@
 .chart-tip {
   margin-top: 8px;
   padding: 8px 10px;
-  border-radius: 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
   background: var(--card-2);
-  font-size: 12px;
+  font-size: 0.76rem;
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 8px;
 }
 
-svg text { fill: var(--mut); font-family: inherit; }
+.chart-tip b {
+  font-family: var(--font-display);
+}
+
+svg text { fill: var(--mut); font-family: var(--font-sans); }
 svg .hit { cursor: pointer; }
 
 /* Theme Studio Gallery */
@@ -486,13 +516,14 @@ svg .hit { cursor: pointer; }
 
 .theme-card {
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--radius);
   padding: 12px;
   background: var(--card);
 }
 
 .theme-card.active {
   border: 1.5px solid var(--acc);
+  box-shadow: var(--shadow-crisp);
 }
 
 .theme-card-head {
@@ -503,14 +534,18 @@ svg .hit { cursor: pointer; }
   margin-bottom: 8px;
 }
 
+.theme-card-head b {
+  font-family: var(--font-display);
+}
+
 .theme-preview {
-  border-radius: 12px;
-  padding: 11px;
-  border: 1px solid rgba(128, 128, 128, 0.22);
+  border-radius: 9px;
+  padding: 10px;
+  border: 1px solid var(--line);
 }
 
 .theme-preview-box {
-  border-radius: 10px;
+  border-radius: 8px;
   padding: 10px 12px;
 }
 
@@ -522,9 +557,9 @@ svg .hit { cursor: pointer; }
 }
 
 .theme-preview-pill {
-  border-radius: 8px;
+  border-radius: 6px;
   padding: 5px 10px;
-  font-size: 11.5px;
+  font-size: 0.72rem;
   font-weight: 700;
 }
 
@@ -536,28 +571,25 @@ svg .hit { cursor: pointer; }
 }
 
 .swatch-item {
-  font-size: 10px;
+  font-size: 0.63rem;
   line-height: 1.25;
 }
 
 .swatch-chip {
   height: 22px;
-  border-radius: 6px;
-  border: 1px solid rgba(128, 128, 128, 0.28);
+  border-radius: 5px;
+  border: 1px solid var(--line-strong);
   margin-bottom: 4px;
 }
 
-/* Minimal translucent Bottom nav & FAB */
+/* Crisp Bottom Nav & Soft Neo-Brutalist FAB */
 .bottom-nav {
   position: fixed;
   left: 0;
   right: 0;
   bottom: 0;
   background: var(--card);
-  background: color-mix(in oklab, var(--card) 90%, transparent);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border-top: 1px solid var(--line);
+  border-top: 1.5px solid var(--line);
   display: flex;
   justify-content: space-around;
   padding: 6px 6px calc(7px + env(safe-area-inset-bottom, 0px));
@@ -569,7 +601,10 @@ svg .hit { cursor: pointer; }
   border: 0;
   background: none;
   color: var(--mut);
-  font: 600 11px/1.1 inherit;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 0.69rem;
+  line-height: 1.1;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -577,7 +612,7 @@ svg .hit { cursor: pointer; }
   padding: 6px 10px;
   min-width: 56px;
   min-height: 46px;
-  border-radius: 10px;
+  border-radius: 8px;
   cursor: pointer;
 }
 
@@ -588,9 +623,9 @@ svg .hit { cursor: pointer; }
 
 .bottom-nav button.on::after {
   content: "";
-  width: 16px;
+  width: 18px;
   height: 2.5px;
-  border-radius: 999px;
+  border-radius: 2px;
   background: var(--acc);
   position: absolute;
   top: 0;
@@ -600,69 +635,71 @@ svg .hit { cursor: pointer; }
   position: fixed;
   right: max(18px, calc(50% - 252px));
   bottom: calc(80px + env(safe-area-inset-bottom, 0px));
-  width: 56px;
-  height: 56px;
-  border-radius: 17px;
-  border: 0;
+  width: 54px;
+  height: 54px;
+  border-radius: 12px;
+  border: 1.5px solid var(--ink);
   background: var(--acc);
   color: var(--onacc);
   display: grid;
   place-items: center;
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.24);
+  box-shadow: var(--shadow-crisp);
   cursor: pointer;
   z-index: 4;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .fab,
-  .row,
+  .btn,
   .pill-btn,
-  .chip-btn {
-    transition: transform 0.14s ease, background-color 0.16s ease, border-color 0.16s ease;
+  .chip-btn,
+  .cal-cell {
+    transition: transform 0.12s ease, background-color 0.14s ease, border-color 0.14s ease;
   }
-  .fab:active {
-    transform: scale(0.95);
+  .fab:active,
+  .btn:active {
+    transform: translate(1px, 1px);
   }
 }
 
 /* Native Dialogs */
 dialog.sheet {
   border: 0;
+  border-top: 1.5px solid var(--line-strong);
   padding: 0;
   margin: auto auto 0;
   width: 100%;
   max-width: 540px;
   max-height: 92dvh;
-  border-radius: 22px 22px 0 0;
+  border-radius: 14px 14px 0 0;
   background: var(--bg);
   color: var(--ink);
-  box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.28);
 }
 
 dialog.sheet[open] { display: block; }
 
 dialog.modal-box {
-  border: 1px solid var(--line);
+  border: 1.5px solid var(--line-strong);
   padding: 18px;
   margin: auto;
   width: calc(100% - 28px);
   max-width: 400px;
-  border-radius: 20px;
+  border-radius: var(--radius);
   background: var(--card);
   color: var(--ink);
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-crisp);
 }
 
 dialog.pin-modal {
-  border: 0;
+  border: 1.5px solid var(--line-strong);
   padding: 20px;
   margin: auto;
   width: calc(100% - 24px);
   max-width: 360px;
-  border-radius: 24px;
+  border-radius: 14px;
   background: var(--card);
   color: var(--ink);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--shadow-crisp);
 }
 
 dialog:modal { overscroll-behavior: contain; }
@@ -670,8 +707,7 @@ dialog:modal { overscroll-behavior: contain; }
 dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
-  background: rgba(8, 14, 12, 0.56);
-  backdrop-filter: blur(2px);
+  background: rgba(10, 14, 13, 0.62);
 }
 
 .sheet-shell {
@@ -691,8 +727,8 @@ dialog::backdrop {
   gap: 4px;
   padding: 3px;
   background: var(--card-2);
-  border: 1px solid var(--line);
-  border-radius: 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
   margin-bottom: 12px;
 }
 
@@ -700,24 +736,27 @@ dialog::backdrop {
   flex: 1;
   padding: 9px 8px;
   min-height: 38px;
-  border-radius: 9px;
-  border: 0;
+  border-radius: 7px;
+  border: 1px solid transparent;
   background: transparent;
   color: var(--mut);
-  font: 600 13.5px/1 inherit;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 0.84rem;
+  line-height: 1;
   cursor: pointer;
 }
 
 .seg button.on {
   background: var(--card);
   color: var(--ink);
+  border-color: var(--line-strong);
   font-weight: 700;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
 }
 
-.seg button.on.e { color: var(--sp); }
-.seg button.on.i { color: var(--in); }
-.seg button.on.t { color: var(--tr); }
+.seg button.on.e { color: var(--sp); border-color: var(--sp); }
+.seg button.on.i { color: var(--in); border-color: var(--in); }
+.seg button.on.t { color: var(--tr); border-color: var(--tr); }
 
 .amt-row {
   display: flex;
@@ -727,9 +766,11 @@ dialog::backdrop {
 }
 
 .amt-row input.big {
-  font-size: 28px;
+  font-family: var(--font-display);
+  font-size: 1.75rem;
   font-weight: 800;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
   margin-bottom: 0;
   flex: 1;
 }
@@ -744,11 +785,14 @@ dialog::backdrop {
 .calc-grid button {
   padding: 11px 6px;
   min-height: 44px;
-  border-radius: 10px;
-  border: 1px solid var(--line);
+  border-radius: 8px;
+  border: 1px solid var(--line-strong);
   background: var(--card);
   color: var(--ink);
-  font: 700 16px/1 inherit;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1;
   cursor: pointer;
 }
 
@@ -768,20 +812,21 @@ dialog::backdrop {
   gap: 6px;
   padding: 7px 11px;
   min-height: 36px;
-  border-radius: 999px;
+  border-radius: 8px;
   border: 1px solid var(--line);
   background: var(--card);
   color: var(--ink);
-  font-family: inherit;
-  font-size: 12.5px;
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
   font-weight: 600;
   cursor: pointer;
 }
 
 .chips button.on {
-  background: color-mix(in oklab, var(--acc) 14%, var(--card));
+  background: var(--card-2);
   color: var(--acc);
-  border-color: color-mix(in oklab, var(--acc) 55%, var(--line));
+  border-color: var(--acc);
+  font-weight: 700;
 }
 
 /* PIN Pad */
@@ -797,7 +842,7 @@ dialog::backdrop {
 .pin-dots span {
   width: 14px;
   height: 14px;
-  border-radius: 50%;
+  border-radius: 4px;
   border: 2px solid var(--acc);
   background: transparent;
 }
@@ -814,11 +859,14 @@ dialog::backdrop {
 
 .pin-pad button {
   min-height: 52px;
-  border-radius: 14px;
-  border: 1px solid var(--line);
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
   background: var(--bg);
   color: var(--ink);
-  font: 700 20px/1 inherit;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.25rem;
+  line-height: 1;
   cursor: pointer;
 }
 
@@ -831,13 +879,14 @@ dialog::backdrop {
   background: var(--ink);
   color: var(--bg);
   padding: 10px 14px;
-  border-radius: 12px;
-  font-size: 13px;
+  border-radius: 9px;
+  border: 1px solid var(--line-strong);
+  font-size: 0.82rem;
   font-weight: 600;
   display: flex;
   align-items: center;
   gap: 12px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-crisp);
   z-index: 10;
   max-width: calc(100vw - 28px);
 }
@@ -849,8 +898,10 @@ dialog::backdrop {
   background: var(--acc);
   color: var(--onacc);
   padding: 5px 10px;
-  border-radius: 8px;
-  font: 700 12px/1 inherit;
+  border-radius: 6px;
+  font-weight: 700;
+  font-size: 0.75rem;
+  line-height: 1;
   cursor: pointer;
 }
 

@@ -19,7 +19,7 @@
     } else {
       inner = '<circle cx="16" cy="16" r="8" fill="var(--acc)" fill-opacity="0.22" stroke="var(--acc)" stroke-width="2"/><circle cx="19" cy="13" r="3" fill="var(--acc)"/>';
     }
-    return '<svg width="' + sz + '" height="' + sz + '" viewBox="0 0 32 32" aria-hidden="true" style="border-radius:50%;background:color-mix(in oklab,var(--acc) 12%,var(--card-2));flex:none">' + inner + '</svg>';
+    return '<svg width="' + sz + '" height="' + sz + '" viewBox="0 0 32 32" aria-hidden="true" style="border-radius:7px;border:1px solid var(--line-strong);background:var(--card-2);flex:none">' + inner + '</svg>';
   }
 
   function renderBudgetRing(pct, barColor, size) {

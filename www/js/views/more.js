@@ -36,7 +36,7 @@
       '<div class="chip-scroll">' + C.THEMES.map(function (th) {
         var sw = (set.theme === 'light') ? th.light : th.dark;
         return '<button type="button" class="chip-btn ' + (set.palette === th.id ? 'on' : '') + '" data-action="set-palette" data-val="' + th.id + '">' +
-          '<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:' + sw.accent + '"></span>' +
+          '<span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:' + sw.accent + '"></span>' +
           ST.esc(th.name) + '</button>';
       }).join('') + '</div>' +
       '<div class="grid-2" style="margin-top:8px">' +

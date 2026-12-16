@@ -44,7 +44,7 @@
       '</div>' +
       '<div class="nav">' +
       '<button type="button" class="icon-btn" data-action="move-cal" data-dir="-1" aria-label="Previous month">' + IC.svg('chevLeft', 18) + '</button>' +
-      '<b style="font-size:16px">' + ST.esc(D.formatPeriodLabel('m', firstDay, null, state.set.locale)) + '</b>' +
+      '<b style="font-family:var(--font-display);font-size:1rem;letter-spacing:-0.02em">' + ST.esc(D.formatPeriodLabel('m', firstDay, null, state.set.locale)) + '</b>' +
       '<button type="button" class="icon-btn" data-action="move-cal" data-dir="1" aria-label="Next month">' + IC.svg('chevRight', 18) + '</button>' +
       '</div>' +
       '<div class="grid" style="margin-bottom:10px">' +
