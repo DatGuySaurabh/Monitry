@@ -83,6 +83,7 @@ function bootApp(initialStorage = {}) {
     '#bke': makeElement('bke', 'div'),
     '#cr-start': makeElement('cr-start', 'input'),
     '#cr-end': makeElement('cr-end', 'input'),
+    '#qs': makeElement('qs', 'input'),
     '#cat-q': makeElement('cat-q', 'input'),
     '#cat-dropdown-grid': makeElement('cat-dropdown-grid', 'div'),
     '#tx-list': makeElement('tx-list', 'div'),
@@ -183,8 +184,47 @@ test('Modular UI renders all tabs, collapsible category/account dropdowns, Theme
 
   assert.match(app.innerHTML, /TallyMint/);
   assert.match(app.innerHTML, /Monthly budget/);
+  assert.match(app.innerHTML, /budget-strip/);
+  assert.match(app.innerHTML, /cashflow-bar/);
+  assert.match(app.innerHTML, /Opening:/);
   assert.match(app.innerHTML, /Today/);
   assert.match(app.innerHTML, /This month/);
+
+  // Compact header: search input hidden until topbar magnifying glass tapped
+  assert.equal(app.innerHTML.includes('id="qs"'), false);
+  ctx.clickAction('toggle-search');
+  assert.equal(app.innerHTML.includes('id="qs"'), true);
+  ctx.clickAction('toggle-search');
+  assert.equal(app.innerHTML.includes('id="qs"'), false);
+
+  // Merged period dropdown toggles cleanly and past period hides conflicting live Today/This month pills
+  assert.equal(app.innerHTML.includes('id="period-menu-panel"'), false);
+  ctx.clickAction('toggle-period-menu');
+  assert.equal(app.innerHTML.includes('id="period-menu-panel"'), true);
+  ctx.clickAction('set-mode', { 'data-mode': 'm' });
+  assert.equal(app.innerHTML.includes('id="period-menu-panel"'), false);
+  ctx.clickAction('move-period', { 'data-dir': '-1' });
+  assert.equal(app.innerHTML.includes('class="pulse-strip"'), false);
+  ctx.clickAction('jump-today');
+  assert.match(app.innerHTML, /class="pulse-strip"/);
+
+  // 7-day mini-heatmap strip + compact Transactions filter pills
+  assert.match(app.innerHTML, /mini-heat/);
+  assert.match(app.innerHTML, /Full Calendar/);
+  assert.equal(app.innerHTML.includes('id="tx-filter-panel"'), false);
+  ctx.clickAction('toggle-tx-type-menu');
+  assert.equal(app.innerHTML.includes('id="tx-filter-panel"'), true);
+  ctx.clickAction('set-ftype', { 'data-val': 'e' });
+  assert.equal(app.innerHTML.includes('id="tx-filter-panel"'), false);
+  ctx.clickAction('set-ftype', { 'data-val': '' });
+  const nowLocal = new Date();
+  const todayLocal = `${nowLocal.getFullYear()}-${String(nowLocal.getMonth() + 1).padStart(2, '0')}-${String(nowLocal.getDate()).padStart(2, '0')}`;
+  ctx.clickAction('toggle-day-filter', { 'data-date': todayLocal });
+  assert.match(app.innerHTML, /clear-day-filter/);
+  ctx.clickAction('clear-day-filter');
+  ctx.clickAction('open-full-cal', { 'data-date': todayLocal });
+  assert.match(app.innerHTML, /<h1>Calendar<\/h1>/);
+  ctx.clickAction('nav', { 'data-tab': 'home' });
 
   // Profile customization
   ctx.clickAction('open-profile');
@@ -356,4 +396,33 @@ test('Legacy spendly localStorage keys migrate seamlessly to tallymint on boot',
   assert.equal(migrated.tx.length, 1);
   assert.equal(ctx.lsStore.get('tallymint-palette'), 'midnight-cyan');
   assert.equal(ctx.lsStore.get('tallymint-theme'), 'dark');
+});
+
+test('Over-budget slim bar displays exact percentage >100% and due dates use short format', () => {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(Math.min(28, now.getDate())).padStart(2, '0');
+  const todayYmd = `${y}-${m}-${d}`;
+  const dueSoonDt = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 3);
+  const dueDay = Math.min(28, dueSoonDt.getDate());
+  const dueMonthShort = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][dueSoonDt.getMonth()];
+
+  const overBudgetPayload = JSON.stringify({
+    seeded: true,
+    budget: 42000,
+    acc: [
+      { id: 'a1', name: 'SBI', type: 'bank', open: 100000 },
+      { id: 'c1', name: 'HDFC Card', type: 'credit', open: -5000, limit: 50000, billDay: 1, dueDay }
+    ],
+    tx: [
+      { id: 'tx1', t: 'e', a: 48001, c: 'Bills', n: 'Rent & bills', d: todayYmd, ac: 'a1' }
+    ]
+  });
+  const ctx = bootApp({ tallymint: overBudgetPayload });
+  const app = ctx.elements.get('#app');
+  assert.match(app.innerHTML, /114%/);
+  assert.match(app.innerHTML, /Over budget by/);
+  ctx.clickAction('nav', { 'data-tab': 'acc' });
+  assert.match(app.innerHTML, new RegExp(`Due \\d{1,2} ${dueMonthShort}`));
 });

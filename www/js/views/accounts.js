@@ -93,7 +93,7 @@
       var isPrimary = idx === 0;
       var cc = a.type === 'credit' ? ST.creditCardDueInfo(a, bal, today) : null;
       var subLine = typeInfo.label;
-      if (cc && cc.dueDate) subLine += ' · Due ' + cc.dueDate.slice(5);
+      if (cc && cc.dueDate) subLine += ' · Due ' + D.formatShortDate(cc.dueDate, state.set.locale, cc.dueDate.slice(0, 4) !== today.slice(0, 4));
       else if (cc && cc.owed > 0) subLine += ' · Owed';
 
       html += '<article class="bank-card ' + (isPrimary ? 'primary' : 'secondary') + '">' +

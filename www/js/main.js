@@ -49,8 +49,12 @@
       calSelected: D.todayStr(),
       filterType: '',
       filterAcc: '',
+      dayFilter: '',
       searchQuery: '',
       searchAllDates: false,
+      searchOpen: false,
+      periodMenuOpen: false,
+      txFilterMenu: '',
       insAccount: '',
       newCatIcon: 'tag',
       moreIconsOpen: false,
@@ -214,15 +218,43 @@
   }
 
   document.addEventListener('click', function (e) {
-    var btn = e.target.closest('[data-action]');
-    if (!btn) return;
+    var btn = e.target && typeof e.target.closest === 'function' ? e.target.closest('[data-action]') : null;
+    if (!btn) {
+      if (ctx.ui.periodMenuOpen || ctx.ui.txFilterMenu) {
+        ctx.ui.periodMenuOpen = false;
+        ctx.ui.txFilterMenu = '';
+        render();
+      }
+      return;
+    }
     var act = btn.getAttribute('data-action');
     var state = ctx.state;
     var ui = ctx.ui;
 
-    if (act === 'nav') { ui.tab = btn.getAttribute('data-tab'); render(); return; }
+    if (act === 'nav') { ui.tab = btn.getAttribute('data-tab'); ui.periodMenuOpen = false; ui.txFilterMenu = ''; render(); return; }
+    if (act === 'open-full-cal') {
+      var calDt = btn.getAttribute('data-date');
+      if (calDt && D.isValidYMD(calDt)) {
+        ui.anchor = calDt;
+        ui.calSelected = calDt;
+      }
+      ui.periodMenuOpen = false;
+      ui.txFilterMenu = '';
+      ui.tab = 'cal';
+      render();
+      return;
+    }
+    if (act === 'toggle-period-menu') {
+      ui.periodMenuOpen = !ui.periodMenuOpen;
+      ui.txFilterMenu = '';
+      render();
+      return;
+    }
     if (act === 'set-mode') {
       ui.mode = btn.getAttribute('data-mode');
+      ui.periodMenuOpen = false;
+      ui.txFilterMenu = '';
+      ui.dayFilter = '';
       ui.chartFocus = { cashflow: null, balance: null, weekday: null, year: null };
       if (ui.mode === 'c') dlg.openCustomRangeSheet();
       render();
@@ -230,11 +262,52 @@
     }
     if (act === 'move-period') {
       ui.anchor = D.shiftAnchor(ui.mode, ui.anchor, Number(btn.getAttribute('data-dir')) || 0);
+      ui.dayFilter = '';
+      ui.periodMenuOpen = false;
+      ui.txFilterMenu = '';
       ui.chartFocus = { cashflow: null, balance: null, weekday: null, year: null };
       render();
       return;
     }
-    if (act === 'jump-today') { ui.anchor = D.todayStr(); render(); return; }
+    if (act === 'jump-today') {
+      ui.anchor = D.todayStr();
+      ui.dayFilter = '';
+      ui.periodMenuOpen = false;
+      ui.txFilterMenu = '';
+      render();
+      return;
+    }
+    if (act === 'toggle-search') {
+      var willOpen = !(ui.searchOpen || ui.searchQuery);
+      ui.searchOpen = willOpen;
+      if (!willOpen) ui.searchQuery = '';
+      ui.periodMenuOpen = false;
+      ui.txFilterMenu = '';
+      render();
+      if (willOpen && $('#qs') && typeof $('#qs').focus === 'function') $('#qs').focus();
+      return;
+    }
+    if (act === 'toggle-tx-type-menu') {
+      ui.txFilterMenu = ui.txFilterMenu === 'type' ? '' : 'type';
+      ui.periodMenuOpen = false;
+      render();
+      return;
+    }
+    if (act === 'toggle-tx-acc-menu') {
+      ui.txFilterMenu = ui.txFilterMenu === 'acc' ? '' : 'acc';
+      ui.periodMenuOpen = false;
+      render();
+      return;
+    }
+    if (act === 'toggle-day-filter') {
+      var df = btn.getAttribute('data-date') || '';
+      ui.dayFilter = ui.dayFilter === df ? '' : df;
+      ui.txFilterMenu = '';
+      ui.periodMenuOpen = false;
+      render();
+      return;
+    }
+    if (act === 'clear-day-filter') { ui.dayFilter = ''; render(); return; }
     if (act === 'pick-custom-range') { dlg.openCustomRangeSheet(); return; }
     if (act === 'apply-custom-range') {
       var sVal = $('#cr-start').value;
@@ -246,8 +319,8 @@
       return;
     }
     if (act === 'toggle-search-scope') { ui.searchAllDates = !ui.searchAllDates; render(); return; }
-    if (act === 'set-ftype') { ui.filterType = btn.getAttribute('data-val') || ''; render(); return; }
-    if (act === 'set-facc') { ui.filterAcc = btn.getAttribute('data-val') || ''; render(); return; }
+    if (act === 'set-ftype') { ui.filterType = btn.getAttribute('data-val') || ''; ui.txFilterMenu = ''; render(); return; }
+    if (act === 'set-facc') { ui.filterAcc = btn.getAttribute('data-val') || ''; ui.txFilterMenu = ''; render(); return; }
     if (act === 'set-ins-acc') {
       ui.insAccount = btn.getAttribute('data-val') || '';
       ui.chartFocus = { cashflow: null, balance: null, weekday: null, year: null };

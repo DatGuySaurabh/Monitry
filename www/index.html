@@ -45,11 +45,12 @@
 <body>
   <main id="app" tabindex="-1"></main>
 
-  <button type="button" id="fab" class="fab" aria-label="Add transaction">
-    <span aria-hidden="true">+</span>
-  </button>
-
-  <nav id="nav" class="bottom-nav" aria-label="Primary"></nav>
+  <div class="bottom-dock" id="bottom-dock">
+    <nav id="nav" class="bottom-nav" aria-label="Primary"></nav>
+    <button type="button" id="fab" class="fab" aria-label="Add transaction">
+      <span aria-hidden="true">+</span>
+    </button>
+  </div>
 
   <dialog id="sheet-dialog" class="sheet" closedby="any" aria-labelledby="sheet-title">
     <div class="sheet-shell" id="shin"></div>

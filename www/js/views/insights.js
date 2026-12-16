@@ -227,12 +227,13 @@
         cbKeys.map(function (c) {
           var limit = state.cb[c];
           var spent = ST.sumAmounts(mExp.filter(function (t) { return t.c === c; }));
-          var pct = limit > 0 ? Math.min(100, Math.round((spent / limit) * 100)) : 100;
+          var rawPct = limit > 0 ? Math.round((spent / limit) * 100) : 100;
+          var fillPct = Math.min(100, rawPct);
           var meta = H.catMeta(state, 'e', c);
-          var barCol = spent > limit ? 'var(--sp)' : pct >= 85 ? 'var(--warn)' : 'var(--acc)';
+          var barCol = spent > limit ? 'var(--sp)' : rawPct >= 85 ? 'var(--warn)' : 'var(--acc)';
           return '<div style="margin:9px 0"><div class="leg" style="margin:0"><span class="leg-name" style="display:flex;align-items:center;gap:6px"><span style="color:' + ST.esc(meta[0]) + '">' + IC.renderCategoryIcon(meta[1], c, 15) + '</span> ' + ST.esc(c) + '</span>' +
-            '<b class="' + (spent > limit ? 'sp' : '') + '">' + ST.formatMoney(spent, state.set) + ' / ' + ST.formatMoney(limit, state.set) + '</b></div>' +
-            '<div class="bar" style="margin-top:4px"><i style="width:' + pct + '%;background:' + barCol + '"></i></div></div>';
+            '<b class="' + (spent > limit ? 'sp' : '') + '">' + ST.formatMoney(spent, state.set) + ' / ' + ST.formatMoney(limit, state.set) + ' <small class="k">(' + rawPct + '%)</small></b></div>' +
+            '<div class="bar" style="margin-top:4px"><i style="width:' + fillPct + '%;background:' + barCol + '"></i></div></div>';
         }).join('') + '</div>';
     }
 

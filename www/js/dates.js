@@ -160,6 +160,13 @@
     return String(d.getFullYear());
   }
 
+  function formatShortDate(s, locale, includeYear) {
+    var d = localDateFromYMD(s);
+    var opts = { day: 'numeric', month: 'short' };
+    if (includeYear) opts.year = 'numeric';
+    return d.toLocaleDateString(locale || 'en-IN', opts);
+  }
+
   function daysBetweenInclusive(a, b) {
     var pa = parseYMD(a);
     var pb = parseYMD(b);
@@ -191,6 +198,7 @@
     rangeFor: rangeFor,
     shiftAnchor: shiftAnchor,
     formatPeriodLabel: formatPeriodLabel,
+    formatShortDate: formatShortDate,
     daysBetweenInclusive: daysBetweenInclusive
   };
 })(typeof window !== 'undefined' ? window : globalThis);

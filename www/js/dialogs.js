@@ -294,7 +294,7 @@
         if (info && info.dueSoon) {
           alerts.push('<div class="alert-banner ' + (info.daysLeft > 2 ? 'soon' : '') + '">' +
             '<div><b>' + ST.esc(a.name) + ' bill due ' + (info.daysLeft === 0 ? 'today' : 'in ' + info.daysLeft + 'd') + '</b>' +
-            '<div class="k">Owed ' + ST.formatMoney(info.owed, state.set) + ' · Due ' + ST.esc(info.dueDate) + '</div></div>' +
+            '<div class="k">Owed ' + ST.formatMoney(info.owed, state.set) + ' · Due ' + ST.esc(D.formatShortDate(info.dueDate, state.set.locale, info.dueDate.slice(0, 4) !== today.slice(0, 4))) + '</div></div>' +
             '<button type="button" class="pill-btn primary" data-action="pay-card" data-id="' + ST.esc(a.id) + '" data-amt="' + Math.round(info.owed * 100) / 100 + '">Pay</button>' +
             '</div>');
         }

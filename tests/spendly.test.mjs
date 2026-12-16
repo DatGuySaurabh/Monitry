@@ -172,6 +172,8 @@ test('all 10 themes, minimal SVG icon resolver, graphics, SMS parser, merchant m
   assert.match(S.ICONS.renderCategoryIcon('🍽️', 'Food', 16), /<svg /);
   assert.match(S.ICONS.renderAccountIcon('credit', 16), /<svg /);
   assert.match(S.GRAPHICS.renderBudgetRing(65, 'var(--acc)', 58), /65%/);
+  assert.match(S.GRAPHICS.renderBudgetRing(114, 'var(--sp)', 58), /114%/);
+  assert.equal(S.DATES.formatShortDate('2026-12-19', 'en-IN'), '19 Dec');
   assert.match(S.GRAPHICS.renderAvatar('leaf', 32), /<svg /);
 
   const s = S.STORE.normalizeState({

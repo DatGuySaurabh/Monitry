@@ -26,7 +26,7 @@ body {
   line-height: 1.48;
   -webkit-font-smoothing: antialiased;
   padding-top: env(safe-area-inset-top, 0px);
-  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
 }
 
 .ico {
@@ -66,7 +66,7 @@ body {
 #app {
   max-width: 540px;
   margin: 0 auto;
-  padding: 14px 14px 20px;
+  padding: 14px 14px 28px;
 }
 
 .topbar {
@@ -133,6 +133,12 @@ h2 {
   display: inline-grid;
   place-items: center;
   cursor: pointer;
+}
+
+.icon-btn.on {
+  background: var(--card-2);
+  border-color: var(--acc);
+  color: var(--acc);
 }
 
 .grid {
