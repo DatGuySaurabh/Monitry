@@ -5,6 +5,7 @@
   function renderMore(state) {
     var ST = S.STORE;
     var C = S.CONSTANTS;
+    var IC = S.ICONS;
     var H = S.VIEWS.home;
     var set = state.set;
     var freqName = { d: 'Daily', w: 'Weekly', m: 'Monthly', y: 'Yearly' };
@@ -12,12 +13,12 @@
     var curPalette = C.THEMES.filter(function (t) { return t.id === set.palette; })[0] || C.THEMES[0];
 
     var html = '<div class="topbar"><h1>More</h1>' +
-      (set.pinHash ? '<button type="button" class="pill-btn" data-action="lock-now">🔒 Lock</button>' : '') +
+      (set.pinHash ? '<button type="button" class="pill-btn" data-action="lock-now">' + IC.svg('lock', 13) + ' Lock</button>' : '') +
       '</div>';
 
     // Theme Studio card
     html += '<div class="card">' +
-      '<div class="card-head" style="margin-bottom:4px"><h2>Themes &amp; appearance</h2><button type="button" class="pill-btn" data-action="open-themes">Open Theme Studio</button></div>' +
+      '<div class="card-head" style="margin-bottom:4px"><h2>Themes &amp; appearance</h2><button type="button" class="pill-btn" data-action="open-themes">' + IC.svg('palette', 13) + ' Theme Studio</button></div>' +
       '<p class="k" style="margin:0 0 8px">Active palette: <b>' + ST.esc(curPalette.name) + '</b> (' + ST.esc(curPalette.tagline) + ')</p>' +
       '<div class="seg" style="margin-bottom:10px">' +
       [['system', 'System'], ['dark', 'Dark'], ['light', 'Light']].map(function (th) {
@@ -27,7 +28,7 @@
       '<div class="chip-scroll">' + C.THEMES.map(function (th) {
         var sw = (set.theme === 'light') ? th.light : th.dark;
         return '<button type="button" class="chip-btn ' + (set.palette === th.id ? 'on' : '') + '" data-action="set-palette" data-val="' + th.id + '">' +
-          '<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:' + sw.accent + ';margin-right:6px;vertical-align:middle"></span>' +
+          '<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:' + sw.accent + '"></span>' +
           ST.esc(th.name) + '</button>';
       }).join('') + '</div>' +
       '<div class="grid-2" style="margin-top:8px">' +
@@ -51,7 +52,7 @@
       '<div style="margin-top:10px">' +
       Object.keys(state.cats.e).map(function (c) {
         var meta = H.catMeta(state, 'e', c);
-        return '<label for="cb_' + ST.esc(c) + '">' + ST.esc(meta[1]) + ' ' + ST.esc(c) + '</label>' +
+        return '<label for="cb_' + ST.esc(c) + '" style="display:flex;align-items:center;gap:6px"><span style="color:' + ST.esc(meta[0]) + '">' + IC.renderCategoryIcon(meta[1], c, 14) + '</span> ' + ST.esc(c) + '</label>' +
           '<input type="number" inputmode="decimal" data-cb-cat="' + ST.esc(c) + '" id="cb_' + ST.esc(c) + '" value="' + (state.cb[c] || '') + '" placeholder="No limit">';
       }).join('') +
       '<button type="button" class="btn alt" data-action="save-cat-budgets">Save category budgets</button>' +
@@ -76,26 +77,26 @@
         : '<p class="k" style="margin:0">None yet. Pick a repeat interval when adding an expense or income.</p>') +
       '</div>';
 
-    // Categories
+    // Categories with clean minimal SVG icon picker
     html += '<div class="card"><h2>Categories</h2>' +
       '<p class="k" style="margin-top:0">Tap a category to remove it (past entries keep their label).</p>' +
       [['e', 'Expense categories', state.cats.e], ['i', 'Income categories', state.cats.i]].map(function (grp) {
         return '<div class="k" style="margin:8px 0 5px">' + grp[1] + '</div><div class="chips">' +
           Object.keys(grp[2]).map(function (c) {
             var meta = grp[2][c];
-            return '<button type="button" data-action="del-cat" data-kind="' + grp[0] + '" data-name="' + ST.esc(c) + '" style="border-color:' + ST.esc(meta[0]) + '66">' +
-              ST.esc(meta[1]) + ' ' + ST.esc(c) + ' ✕</button>';
+            return '<button type="button" data-action="del-cat" data-kind="' + grp[0] + '" data-name="' + ST.esc(c) + '">' +
+              '<span style="color:' + ST.esc(meta[0]) + '">' + IC.renderCategoryIcon(meta[1], c, 14) + '</span> ' + ST.esc(c) + ' ' + IC.svg('close', 12) + '</button>';
           }).join('') + '</div>';
       }).join('') +
       '<div style="border-top:1px solid var(--line);padding-top:10px;margin-top:6px">' +
       '<label for="cn">Add custom category</label>' +
-      '<div class="chips" style="margin-bottom:6px">' + C.PRESET_EMOJIS.slice(0, 10).map(function (em) {
-        return '<button type="button" data-action="pick-cat-emoji" data-emoji="' + em + '" style="padding:5px 9px;min-height:32px">' + em + '</button>';
+      '<div class="chips" style="margin-bottom:6px">' + IC.PICKER_ICONS.slice(0, 12).map(function (ik) {
+        return '<button type="button" data-action="pick-cat-icon" data-icon="' + ik + '" aria-label="Icon ' + ik + '" style="padding:6px 9px;min-height:32px">' + IC.svg(ik, 15) + '</button>';
       }).join('') + '</div>' +
       '<div style="display:flex;gap:6px">' +
-      '<input id="ce" aria-label="Category emoji" style="width:66px;text-align:center" maxlength="4" value="🏷️">' +
+      '<input id="ce" aria-label="Category icon key or emoji" style="width:92px;text-align:center;font-size:13px" maxlength="16" value="tag">' +
       '<input id="cn" placeholder="Category name">' +
-      '<input id="cc" aria-label="Category color" type="color" value="#3a5ba0" style="width:56px;padding:3px">' +
+      '<input id="cc" aria-label="Category color" type="color" value="#3a5ba0" style="width:52px;padding:3px">' +
       '</div>' +
       '<div class="seg" style="margin-bottom:0">' +
       '<button type="button" data-action="add-cat" data-kind="e">Add expense</button>' +

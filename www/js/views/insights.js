@@ -66,7 +66,7 @@
   function renderInsights(state, r, L, ui) {
     var ST = S.STORE;
     var D = S.DATES;
-    var C = S.CONSTANTS;
+    var IC = S.ICONS;
     var CH = S.CHARTS;
     var H = S.VIEWS.home;
 
@@ -74,7 +74,7 @@
       '<button type="button" class="chip-btn ' + (!ui.insAccount ? 'on' : '') + '" data-action="set-ins-acc" data-val="">All accounts</button>' +
       state.acc.map(function (a) {
         return '<button type="button" class="chip-btn ' + (ui.insAccount === a.id ? 'on' : '') + '" data-action="set-ins-acc" data-val="' + ST.esc(a.id) + '">' +
-          C.ACCOUNT_TYPES[a.type].icon + ' ' + ST.esc(a.name) + '</button>';
+          IC.renderAccountIcon(a.type, 14) + ' ' + ST.esc(a.name) + '</button>';
       }).join('') +
       '</div>';
 
@@ -178,7 +178,6 @@
       html += '<div class="card"><div class="card-head"><span class="ttl"><i style="background:var(--sp)"></i>Spending by weekday</span></div>' +
         CH.renderSingleBars(wdItems, 'weekday', 'var(--sp)', ui.chartFocus, state.set) + '</div>';
 
-      // Top repeated merchants / notes leaderboard
       var noteTotals = {};
       var noteCounts = {};
       expTx.forEach(function (t) {
@@ -204,7 +203,7 @@
           accKeys.map(function (aid) {
             var a = H.accById(state, aid);
             var amt = accTotals[aid];
-            return '<div style="margin:8px 0"><div class="leg" style="margin:0"><span class="leg-name">' + C.ACCOUNT_TYPES[a.type].icon + ' ' + ST.esc(a.name) + '</span><b>' + ST.formatMoney(amt, state.set) + '</b></div>' +
+            return '<div style="margin:8px 0"><div class="leg" style="margin:0"><span class="leg-name" style="display:flex;align-items:center;gap:6px">' + IC.renderAccountIcon(a.type, 15) + ' ' + ST.esc(a.name) + '</span><b>' + ST.formatMoney(amt, state.set) + '</b></div>' +
               '<div class="bar" style="margin-top:4px"><i style="width:' + Math.round((amt / topAcc) * 100) + '%;background:var(--sp)"></i></div></div>';
           }).join('') + '</div>';
       }
@@ -213,14 +212,14 @@
         expTx.slice().sort(function (a, b) { return b.a - a.a; }).slice(0, 5).map(function (t) {
           var meta = H.catMeta(state, 'e', t.c);
           return '<button type="button" class="leg-btn" data-action="edit-tx" data-id="' + ST.esc(t.id) + '"><div class="leg" style="margin:0">' +
-            '<span class="leg-name">' + ST.esc(meta[1]) + ' ' + ST.esc(t.n || t.c) + '<br><small class="k">' + ST.esc(t.d) + ' · ' + ST.esc(H.accById(state, t.ac).name) + '</small></span>' +
+            '<span class="leg-name" style="display:flex;align-items:center;gap:8px"><span style="color:' + ST.esc(meta[0]) + '">' + IC.renderCategoryIcon(meta[1], t.c, 16) + '</span><span>' + ST.esc(t.n || t.c) + '<br><small class="k">' + ST.esc(t.d) + ' · ' + ST.esc(H.accById(state, t.ac).name) + '</small></span></span>' +
             '<b class="sp">−' + ST.formatMoney(t.a, state.set) + '</b></div></button>';
         }).join('') + '</div>';
     }
 
     var cbKeys = Object.keys(state.cb || {});
     if (cbKeys.length) {
-      var mAnchor = ui.mode === 'all' || ui.mode === 'c' ? todayStrFallback(D) : ui.anchor;
+      var mAnchor = ui.mode === 'all' || ui.mode === 'c' ? today : ui.anchor;
       var mr = D.rangeFor('m', mAnchor, state.set.weekStart);
       var mExp = state.tx.filter(function (t) { return t.t === 'e' && t.d >= mr[0] && t.d <= mr[1]; });
       html += '<div class="card"><div class="card-head"><span class="ttl"><i style="background:var(--acc)"></i>Category budgets · ' + ST.esc(D.formatPeriodLabel('m', mAnchor, null, state.set.locale)) + '</span></div>' +
@@ -230,14 +229,14 @@
           var pct = limit > 0 ? Math.min(100, Math.round((spent / limit) * 100)) : 100;
           var meta = H.catMeta(state, 'e', c);
           var barCol = spent > limit ? 'var(--sp)' : pct >= 85 ? 'var(--warn)' : 'var(--acc)';
-          return '<div style="margin:9px 0"><div class="leg" style="margin:0"><span class="leg-name">' + ST.esc(meta[1]) + ' ' + ST.esc(c) + '</span>' +
+          return '<div style="margin:9px 0"><div class="leg" style="margin:0"><span class="leg-name" style="display:flex;align-items:center;gap:6px"><span style="color:' + ST.esc(meta[0]) + '">' + IC.renderCategoryIcon(meta[1], c, 15) + '</span> ' + ST.esc(c) + '</span>' +
             '<b class="' + (spent > limit ? 'sp' : '') + '">' + ST.formatMoney(spent, state.set) + ' / ' + ST.formatMoney(limit, state.set) + '</b></div>' +
             '<div class="bar" style="margin-top:4px"><i style="width:' + pct + '%;background:' + barCol + '"></i></div></div>';
         }).join('') + '</div>';
     }
 
     if (ui.mode !== 'y') {
-      var yrAnchor = (ui.mode === 'all' || ui.mode === 'c') ? D.todayStr() : ui.anchor;
+      var yrAnchor = (ui.mode === 'all' || ui.mode === 'c') ? today : ui.anchor;
       var yrRange = D.rangeFor('y', yrAnchor, state.set.weekStart);
       var yrBuckets = buildBuckets(state, yrRange, 'y', yrAnchor, ui.insAccount);
       html += '<div class="card"><div class="card-head"><span class="ttl"><i style="background:var(--acc)"></i>' + D.parseYMD(yrAnchor).y + ' at a glance</span></div>' +
@@ -245,10 +244,6 @@
     }
 
     return html;
-  }
-
-  function todayStrFallback(D) {
-    return D.todayStr();
   }
 
   S.VIEWS = S.VIEWS || {};

@@ -16,6 +16,7 @@ function loadSpendlyModules() {
   ctx.globalThis = ctx;
   const files = [
     'www/js/constants.js',
+    'www/js/icons.js',
     'www/js/dates.js',
     'www/js/store.js',
     'www/js/csv.js'
@@ -160,12 +161,15 @@ test('actual user MyMoney export file parses cleanly with zero skipped rows if p
   assert.equal(parsed.items.length, 973);
 });
 
-test('all 7 themes, PIN hashing, and demo seeding validate cleanly', async () => {
+test('all 7 themes, minimal SVG icon resolver, PIN hashing, and demo seeding validate cleanly', async () => {
   assert.equal(S.CONSTANTS.THEMES.length, 7);
   for (const th of S.CONSTANTS.THEMES) {
     assert.ok(th.dark.bg && th.dark.surface && th.dark.accent);
     assert.ok(th.light.bg && th.light.surface && th.light.accent);
   }
+  assert.match(S.ICONS.renderCategoryIcon('utensils', 'Food', 16), /<svg /);
+  assert.match(S.ICONS.renderCategoryIcon('🍽️', 'Food', 16), /<svg /);
+  assert.match(S.ICONS.renderAccountIcon('credit', 16), /<svg /);
 
   const h1 = await S.STORE.hashPinAsync('2580', 'abc123');
   const h2 = await S.STORE.hashPinAsync('2580', 'abc123');

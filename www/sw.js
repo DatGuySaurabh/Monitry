@@ -1,4 +1,4 @@
-const CACHE_NAME = 'spendly-v3.0.0';
+const CACHE_NAME = 'spendly-v3.1.0';
 const ASSETS = [
   './',
   './index.html',
@@ -10,6 +10,7 @@ const ASSETS = [
   './css/base.css',
   './css/components.css',
   './js/constants.js',
+  './js/icons.js',
   './js/dates.js',
   './js/store.js',
   './js/csv.js',

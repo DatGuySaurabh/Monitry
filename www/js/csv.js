@@ -270,7 +270,7 @@
   function styleForCategory(name, idx) {
     var key = String(name || '').trim().toLowerCase();
     if (C.IMPORT_CATEGORY_STYLE[key]) return C.IMPORT_CATEGORY_STYLE[key].slice();
-    return [C.PRESET_COLORS[idx % C.PRESET_COLORS.length], '🏷️'];
+    return [C.PRESET_COLORS[idx % C.PRESET_COLORS.length], 'tag'];
   }
 
   function applyImportedItems(state, items, opts) {

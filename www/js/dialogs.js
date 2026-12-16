@@ -6,6 +6,7 @@
     var ST = S.STORE;
     var D = S.DATES;
     var C = S.CONSTANTS;
+    var IC = S.ICONS;
     var H = S.VIEWS.home;
 
     function $(sel, root) {
@@ -85,7 +86,7 @@
         return '<div class="field"><label>' + title + '</label><div class="chips">' +
           state.acc.map(function (a) {
             return '<button type="button" class="' + (s[field] === a.id ? 'on' : '') + '" data-action="tx-acc" data-field="' + field + '" data-val="' + ST.esc(a.id) + '">' +
-              C.ACCOUNT_TYPES[a.type].icon + ' ' + ST.esc(a.name) + '</button>';
+              IC.renderAccountIcon(a.type, 14) + ' ' + ST.esc(a.name) + '</button>';
           }).join('') + '</div></div>';
       };
 
@@ -125,7 +126,7 @@
 
       $('#shin').innerHTML =
         '<div class="sheet-head"><h1 id="sheet-title" style="font-size:18px">' + (s.id ? 'Edit transaction' : 'New transaction') + '</h1>' +
-        '<button type="button" class="pill-btn" data-action="close-sheet">Close</button></div>' +
+        '<button type="button" class="pill-btn" data-action="close-sheet">' + IC.svg('close', 14) + ' Close</button></div>' +
         '<div class="seg">' +
         [['e', 'Expense'], ['i', 'Income'], ['t', 'Transfer']].map(function (x) {
           return '<button type="button" class="' + (s.t === x[0] ? 'on ' + x[0] : '') + '" data-action="tx-type" data-val="' + x[0] + '">' + x[1] + '</button>';
@@ -134,13 +135,13 @@
         '<label for="amt">Amount (' + ST.esc(state.set.currency) + ' · supports 120+45)</label>' +
         '<div class="amt-row">' +
         '<input class="big" id="amt" type="text" inputmode="decimal" placeholder="0" value="' + ST.esc(s.a) + '" autocomplete="off">' +
-        '<button type="button" class="scope-btn ' + (s.calcOpen ? 'on' : '') + '" data-action="toggle-calc" aria-label="Toggle calculator">🧮</button>' +
+        '<button type="button" class="scope-btn ' + (s.calcOpen ? 'on' : '') + '" data-action="toggle-calc" aria-label="Toggle calculator">' + IC.svg('calc', 17) + '</button>' +
         '</div>' +
         calcPad +
         (isTr ? '' : '<label>Category</label><div class="chips">' + Object.keys(catsMap).map(function (c) {
           var meta = catsMap[c];
           return '<button type="button" class="' + (s.c === c ? 'on' : '') + '" data-action="tx-cat" data-val="' + ST.esc(c) + '">' +
-            ST.esc(meta[1]) + ' ' + ST.esc(c) + '</button>';
+            '<span style="color:' + ST.esc(meta[0]) + '">' + IC.renderCategoryIcon(meta[1], c, 14) + '</span> ' + ST.esc(c) + '</button>';
         }).join('') + '</div>') +
         accChips('ac', isTr ? 'From account' : 'Account') +
         (isTr ? accChips('to', 'To account') : '') +
@@ -154,7 +155,7 @@
         '<div style="display:flex;gap:8px;margin-top:8px">' +
         '<button type="button" class="pill-btn ' + (s.d === today ? 'on' : '') + '" data-action="tx-date-quick" data-val="' + today + '">Today</button>' +
         '<button type="button" class="pill-btn ' + (s.d === yest ? 'on' : '') + '" data-action="tx-date-quick" data-val="' + yest + '">Yesterday</button>' +
-        (!s.id && s.t === 'e' ? '<button type="button" class="pill-btn" data-action="toggle-split">' + (s.splitOpen ? 'Cancel split' : '✂️ Split bill') + '</button>' : '') +
+        (!s.id && s.t === 'e' ? '<button type="button" class="pill-btn" data-action="toggle-split">' + IC.svg('split', 13) + ' ' + (s.splitOpen ? 'Cancel split' : 'Split bill') + '</button>' : '') +
         '</div>' +
         splitBox +
         (!s.id && !isTr
@@ -227,7 +228,7 @@
         .sort(ST.sortTxDesc);
 
       $('#shin').innerHTML =
-        '<div class="sheet-head"><h1 id="sheet-title" style="font-size:18px">' + C.ACCOUNT_TYPES[acc.type].icon + ' ' + ST.esc(acc.name) + '</h1>' +
+        '<div class="sheet-head"><h1 id="sheet-title" style="font-size:18px;display:flex;align-items:center;gap:8px">' + IC.renderAccountIcon(acc.type, 18) + ' ' + ST.esc(acc.name) + '</h1>' +
         '<button type="button" class="pill-btn" data-action="close-sheet">Close</button></div>' +
         '<div class="card"><div class="k">Current balance · ' + ST.esc(C.ACCOUNT_TYPES[acc.type].label) + '</div>' +
         '<div class="v ' + (bal < 0 ? 'sp' : '') + '" style="font-size:24px">' + ST.formatSigned(bal, state.set) + '</div>' +
@@ -237,7 +238,7 @@
         '<button type="button" class="btn alt" data-action="add-for-acc" data-id="' + ST.esc(acc.id) + '">+ Add entry</button>' +
         '<button type="button" class="btn alt" data-action="edit-acc" data-id="' + ST.esc(acc.id) + '">Edit account</button>' +
         '</div>' +
-        (tx.length ? tx.slice(0, 60).map(function (t) { return H.txRowHTML(state, t, true); }).join('') : '<div class="empty">No transactions in this account yet.</div>');
+        (tx.length ? '<div class="tx-group">' + tx.slice(0, 60).map(function (t) { return H.txRowHTML(state, t, true); }).join('') + '</div>' : '<div class="empty">No transactions in this account yet.</div>');
       openSheetDialog();
     }
 
@@ -263,7 +264,7 @@
         '<label>Account type</label>' +
         '<div class="chips">' + Object.keys(C.ACCOUNT_TYPES).map(function (k) {
           return '<button type="button" class="' + (a.type === k ? 'on' : '') + '" data-action="acc-type" data-val="' + k + '">' +
-            C.ACCOUNT_TYPES[k].icon + ' ' + C.ACCOUNT_TYPES[k].label + '</button>';
+            IC.renderAccountIcon(k, 14) + ' ' + C.ACCOUNT_TYPES[k].label + '</button>';
         }).join('') + '</div>' +
         '<label for="acc-open">Opening balance (use negative e.g. -5000 for existing card dues)</label>' +
         '<input id="acc-open" type="number" inputmode="decimal" value="' + ST.esc(a.open === 0 ? '' : a.open) + '" placeholder="0">' +
@@ -285,7 +286,7 @@
       var existing = id && (state.goals || []).filter(function (g) { return g.id === id; })[0];
       ctx.sheetState = existing
         ? ST.cloneObj(existing)
-        : { id: null, name: '', emoji: '🎯', target: '', saved: '', accId: '' };
+        : { id: null, name: '', emoji: 'target', target: '', saved: '', accId: '' };
       ctx.sheetState.kind = 'goal';
       drawGoalEditor();
       openSheetDialog();
@@ -298,16 +299,19 @@
         '<div class="sheet-head"><h1 id="sheet-title" style="font-size:18px">' + (g.id ? 'Edit savings goal' : 'New savings goal') + '</h1>' +
         '<button type="button" class="pill-btn" data-action="close-sheet">Close</button></div>' +
         '<div style="display:flex;gap:8px">' +
-        '<div style="width:76px"><label for="gl-emoji">Icon</label><input id="gl-emoji" maxlength="4" style="text-align:center" value="' + ST.esc(g.emoji || '🎯') + '"></div>' +
+        '<div style="width:92px"><label for="gl-emoji">Icon</label><input id="gl-emoji" maxlength="16" style="text-align:center;font-size:13px" value="' + ST.esc(g.emoji || 'target') + '"></div>' +
         '<div style="flex:1"><label for="gl-name">Goal name</label><input id="gl-name" placeholder="e.g. Emergency fund" value="' + ST.esc(g.name) + '"></div>' +
         '</div>' +
+        '<div class="chips" style="margin-bottom:8px">' + ['target', 'shield', 'plane', 'home', 'laptop', 'car', 'briefcase', 'coins'].map(function (ik) {
+          return '<button type="button" data-action="pick-goal-icon" data-icon="' + ik + '" aria-label="Goal icon ' + ik + '" style="padding:5px 9px;min-height:32px">' + IC.svg(ik, 14) + '</button>';
+        }).join('') + '</div>' +
         '<label for="gl-target">Target amount (' + ST.esc(state.set.currency) + ')</label>' +
         '<input id="gl-target" type="number" inputmode="decimal" placeholder="e.g. 100000" value="' + ST.esc(g.target || '') + '">' +
         '<label for="gl-acc">Track balance from account (optional)</label>' +
         '<select id="gl-acc">' +
         '<option value="">Manual progress</option>' +
         state.acc.filter(function (a) { return a.type !== 'credit'; }).map(function (a) {
-          return '<option value="' + ST.esc(a.id) + '" ' + (g.accId === a.id ? 'selected' : '') + '>' + C.ACCOUNT_TYPES[a.type].icon + ' ' + ST.esc(a.name) + '</option>';
+          return '<option value="' + ST.esc(a.id) + '" ' + (g.accId === a.id ? 'selected' : '') + '>' + ST.esc(a.name) + ' (' + C.ACCOUNT_TYPES[a.type].label + ')</option>';
         }).join('') +
         '</select>' +
         (!g.accId
@@ -323,7 +327,7 @@
       if (!g) return;
       ctx.sheetState = { kind: 'goal-add', id: g.id };
       $('#shin').innerHTML =
-        '<div class="sheet-head"><h1 id="sheet-title" style="font-size:18px">Add to ' + ST.esc(g.emoji + ' ' + g.name) + '</h1>' +
+        '<div class="sheet-head"><h1 id="sheet-title" style="font-size:18px;display:flex;align-items:center;gap:8px">' + IC.renderCategoryIcon(g.emoji, g.name, 18) + ' Add to ' + ST.esc(g.name) + '</h1>' +
         '<button type="button" class="pill-btn" data-action="close-sheet">Close</button></div>' +
         '<label for="gl-add-amt">Amount to add (' + ST.esc(ctx.state.set.currency) + ')</label>' +
         '<input id="gl-add-amt" class="big" type="number" inputmode="decimal" placeholder="0">' +
@@ -342,11 +346,11 @@
       var meta = H.catMeta(state, type, catName);
 
       $('#shin').innerHTML =
-        '<div class="sheet-head"><h1 id="sheet-title" style="font-size:18px">' + ST.esc(meta[1]) + ' ' + ST.esc(catName) + '</h1>' +
+        '<div class="sheet-head"><h1 id="sheet-title" style="font-size:18px;display:flex;align-items:center;gap:8px"><span style="color:' + ST.esc(meta[0]) + '">' + IC.renderCategoryIcon(meta[1], catName, 18) + '</span> ' + ST.esc(catName) + '</h1>' +
         '<button type="button" class="pill-btn" data-action="close-sheet">Close</button></div>' +
         '<div class="card"><div class="k">' + ST.esc(D.formatPeriodLabel(ctx.ui.mode, ctx.ui.anchor, r, state.set.locale)) + ' · ' + list.length + ' entries</div>' +
         '<div class="v ' + (type === 'e' ? 'sp' : 'in') + '">' + (type === 'e' ? '−' : '+') + ST.formatMoney(total, state.set) + '</div></div>' +
-        list.map(function (t) { return H.txRowHTML(state, t, true); }).join('');
+        '<div class="tx-group">' + list.map(function (t) { return H.txRowHTML(state, t, true); }).join('') + '</div>';
       openSheetDialog();
     }
 
@@ -413,8 +417,8 @@
       var keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', modeName === 'setup' ? 'Cancel' : '', '0', '⌫'];
 
       $('#pin-body').innerHTML =
-        '<div style="font-size:32px;margin-bottom:6px">🔒</div>' +
-        '<h1 id="pin-title" style="font-size:19px">' + ST.esc(title) + '</h1>' +
+        '<div style="color:var(--acc);margin-bottom:8px">' + IC.svg('lock', 28) + '</div>' +
+        '<h1 id="pin-title" style="font-size:18px">' + ST.esc(title) + '</h1>' +
         '<div class="pin-dots" aria-label="' + ctx.pinBuffer.length + ' of 4 digits entered">' + dots + '</div>' +
         '<div class="err" role="alert" style="min-height:20px">' + ST.esc(errText) + '</div>' +
         '<div class="pin-pad">' +

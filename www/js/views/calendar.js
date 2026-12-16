@@ -5,6 +5,7 @@
   function renderCalendar(state, ui) {
     var ST = S.STORE;
     var D = S.DATES;
+    var IC = S.ICONS;
     var H = S.VIEWS.home;
     var today = D.todayStr();
     var p = D.parseYMD(ui.anchor);
@@ -42,14 +43,14 @@
       (pre !== today.slice(0, 7) ? '<button type="button" class="pill-btn" data-action="cal-today">Today</button>' : '') +
       '</div>' +
       '<div class="nav">' +
-      '<button type="button" class="icon-btn" data-action="move-cal" data-dir="-1" aria-label="Previous month">‹</button>' +
+      '<button type="button" class="icon-btn" data-action="move-cal" data-dir="-1" aria-label="Previous month">' + IC.svg('chevLeft', 18) + '</button>' +
       '<b style="font-size:16px">' + ST.esc(D.formatPeriodLabel('m', firstDay, null, state.set.locale)) + '</b>' +
-      '<button type="button" class="icon-btn" data-action="move-cal" data-dir="1" aria-label="Next month">›</button>' +
+      '<button type="button" class="icon-btn" data-action="move-cal" data-dir="1" aria-label="Next month">' + IC.svg('chevRight', 18) + '</button>' +
       '</div>' +
       '<div class="grid" style="margin-bottom:10px">' +
-      '<div class="card sum-e"><div class="k">Spent</div><div class="v sp">−' + ST.formatMoney(totExp, state.set) + '</div></div>' +
-      '<div class="card sum-i"><div class="k">Income</div><div class="v in">+' + ST.formatMoney(totInc, state.set) + '</div></div>' +
-      '<div class="card sum-b"><div class="k">Net</div><div class="v ' + (totInc < totExp ? 'sp' : 'in') + '">' + ST.formatSigned(totInc - totExp, state.set) + '</div></div>' +
+      '<div class="card"><div class="k">Spent</div><div class="v sp">−' + ST.formatMoney(totExp, state.set) + '</div></div>' +
+      '<div class="card"><div class="k">Income</div><div class="v in">+' + ST.formatMoney(totInc, state.set) + '</div></div>' +
+      '<div class="card"><div class="k">Net</div><div class="v ' + (totInc < totExp ? 'sp' : 'in') + '">' + ST.formatSigned(totInc - totExp, state.set) + '</div></div>' +
       '</div>';
 
     var dayHeaders = ws === 1 ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -60,7 +61,7 @@
       var ds = D.ymd(y, mo, day);
       var ev = expMap[ds] || 0;
       var iv = incMap[ds] || 0;
-      var heatPct = ev > 0 ? Math.round(12 + (ev / maxExp) * 34) : 0;
+      var heatPct = ev > 0 ? Math.round(10 + (ev / maxExp) * 28) : 0;
       var bgStyle = heatPct ? 'background:color-mix(in oklab,var(--sp) ' + heatPct + '%,var(--card))' : '';
       var cls = 'cal-cell' + (ds === today ? ' today' : '') + (ds === ui.calSelected ? ' sel' : '');
       html += '<button type="button" class="' + cls + '" style="' + bgStyle + '" data-action="select-cal-day" data-date="' + ds + '">' +
@@ -74,7 +75,7 @@
 
     html += '<div class="cal-legend">' +
       '<span class="lg"><i style="background:var(--in)"></i>Income</span>' +
-      '<span class="lg"><i style="background:var(--sp)"></i>Expense (darker = higher spend)</span>' +
+      '<span class="lg"><i style="background:var(--sp)"></i>Expense</span>' +
       '</div>';
 
     var dayTx = state.tx.filter(function (t) { return t.d === ui.calSelected; }).sort(ST.sortTxDesc);
@@ -90,9 +91,11 @@
       '</div></div>' +
       '<div style="display:flex;gap:6px">' +
       '<button type="button" class="pill-btn" data-action="open-day-home" data-date="' + ui.calSelected + '">Day view</button>' +
-      '<button type="button" class="pill-btn" style="background:var(--acc);color:var(--onacc);border-color:var(--acc)" data-action="add-on-date" data-date="' + ui.calSelected + '">+ Add</button>' +
+      '<button type="button" class="pill-btn primary" data-action="add-on-date" data-date="' + ui.calSelected + '">' + IC.svg('plus', 13) + ' Add</button>' +
       '</div></div>' +
-      (dayTx.length ? dayTx.map(function (t) { return H.txRowHTML(state, t, false); }).join('') : '<div class="k">No entries on this date. Tap + Add to log one.</div>') +
+      (dayTx.length
+        ? '<div class="tx-group">' + dayTx.map(function (t) { return H.txRowHTML(state, t, false); }).join('') + '</div>'
+        : '<div class="k">No entries on this date. Tap Add to log one.</div>') +
       '</div>';
 
     return html;

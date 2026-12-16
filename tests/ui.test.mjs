@@ -133,6 +133,7 @@ function bootApp() {
 
   const scripts = [
     'www/js/constants.js',
+    'www/js/icons.js',
     'www/js/dates.js',
     'www/js/store.js',
     'www/js/csv.js',

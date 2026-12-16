@@ -17,10 +17,17 @@ body {
   background: var(--bg);
   color: var(--ink);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  font-size: 15px;
+  font-size: 14.5px;
   line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
   padding-top: env(safe-area-inset-top, 0px);
   padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+}
+
+.ico {
+  display: inline-block;
+  vertical-align: middle;
+  flex: none;
 }
 
 .num,
@@ -33,7 +40,7 @@ body {
 }
 
 :where(button, a, input, select, textarea):focus-visible {
-  outline: 3px solid var(--acc);
+  outline: 2.5px solid var(--acc);
   outline-offset: 2px;
 }
 
@@ -50,7 +57,7 @@ body {
 }
 
 #app {
-  max-width: 560px;
+  max-width: 540px;
   margin: 0 auto;
   padding: 14px 14px 20px;
 }
@@ -64,38 +71,46 @@ body {
 }
 
 h1 {
-  font-size: 23px;
+  font-size: 22px;
   font-weight: 800;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
   margin: 0;
 }
 
 h2 {
-  font-size: 16px;
-  font-weight: 800;
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
   margin: 0 0 8px;
 }
 
 .pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   border: 1px solid var(--line);
   background: var(--card);
   color: var(--ink);
-  font: 700 13px/1 inherit;
-  padding: 8px 12px;
-  min-height: 36px;
+  font: 600 12.5px/1 inherit;
+  padding: 7px 12px;
+  min-height: 34px;
   border-radius: 999px;
   cursor: pointer;
+}
+
+.pill-btn.primary {
+  background: var(--acc);
+  color: var(--onacc);
+  border-color: var(--acc);
 }
 
 .icon-btn {
   border: 1px solid var(--line);
   background: var(--card);
   color: var(--ink);
-  min-width: 42px;
-  min-height: 42px;
+  min-width: 38px;
+  min-height: 38px;
   border-radius: 50%;
-  font-size: 20px;
-  line-height: 1;
   display: inline-grid;
   place-items: center;
   cursor: pointer;
@@ -117,7 +132,7 @@ h2 {
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  padding: 13px 14px;
+  padding: 14px 15px;
   margin-bottom: 10px;
   box-shadow: var(--shadow);
 }
@@ -127,20 +142,64 @@ h2 {
   margin-bottom: 0;
 }
 
-.card.sum-e { border-top: 3px solid var(--sp); }
-.card.sum-i { border-top: 3px solid var(--in); }
-.card.sum-b { border-top: 3px solid var(--acc); }
+/* Minimal unified Balance hero card */
+.hero-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 15px 16px;
+  margin-bottom: 10px;
+  box-shadow: var(--shadow);
+}
+
+.hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.hero-bal {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  margin-top: 2px;
+}
+
+.hero-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 12px;
+  padding-top: 11px;
+  border-top: 1px solid var(--line);
+}
+
+.stat-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stat-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
 
 .k {
   color: var(--mut);
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
 }
 
 .v {
   font-weight: 800;
-  font-size: 17px;
-  margin-top: 3px;
+  font-size: 16.5px;
+  letter-spacing: -0.015em;
+  margin-top: 2px;
   word-break: break-word;
 }
 
@@ -152,7 +211,7 @@ h2 {
 .field { margin-bottom: 10px; }
 
 label {
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--mut);
   display: block;
@@ -163,8 +222,8 @@ input,
 select,
 textarea {
   width: 100%;
-  padding: 11px 12px;
-  min-height: 46px;
+  padding: 10px 12px;
+  min-height: 44px;
   border-radius: 11px;
   border: 1px solid var(--line);
   background: var(--card);
@@ -185,19 +244,19 @@ input[type="radio"] {
 
 .btn {
   width: 100%;
-  padding: 13px 16px;
-  min-height: 48px;
-  border-radius: 13px;
+  padding: 12px 16px;
+  min-height: 46px;
+  border-radius: 12px;
   border: 0;
   background: var(--acc);
   color: var(--onacc);
-  font: 800 15.5px/1.1 inherit;
+  font: 700 15px/1.1 inherit;
   margin-top: 4px;
   cursor: pointer;
 }
 
 .btn.alt {
-  background: var(--card);
+  background: var(--card-2);
   color: var(--ink);
   border: 1px solid var(--line);
   margin-top: 8px;
@@ -206,7 +265,7 @@ input[type="radio"] {
 .btn.del {
   background: transparent;
   color: var(--sp);
-  border: 1px solid var(--sp);
+  border: 1px solid color-mix(in oklab, var(--sp) 45%, var(--line));
   margin-top: 8px;
 }
 
@@ -244,7 +303,7 @@ input[type="radio"] {
 .empty {
   text-align: center;
   color: var(--mut);
-  padding: 34px 14px;
+  padding: 32px 16px;
   background: var(--card);
   border: 1px dashed var(--line);
   border-radius: var(--radius);
@@ -253,16 +312,12 @@ input[type="radio"] {
 
 @media (forced-colors: active) {
   .card,
-  .row,
+  .hero-card,
+  .tx-group,
   .cal-cell,
   .tabs,
   .btn,
   dialog {
     border: 1px solid CanvasText;
-  }
-  .row.e,
-  .row.i,
-  .row.t {
-    border-left: 4px solid CanvasText;
   }
 }

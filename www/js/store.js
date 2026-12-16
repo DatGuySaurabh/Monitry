@@ -234,7 +234,7 @@
         return {
           id: String(g.id || ('g' + i)),
           name: String(g.name),
-          emoji: String(g.emoji || '🎯'),
+          emoji: String(g.emoji || 'target'),
           target: Math.round(Number(g.target) * 100) / 100,
           saved: Math.max(0, Math.round((Number(g.saved) || 0) * 100) / 100),
           accId: g.accId ? String(g.accId) : ''
@@ -513,8 +513,8 @@
     state.budget = 42000;
     state.cb = { Food: 9000, Shopping: 6000, Fun: 3500 };
     state.goals = [
-      { id: 'g1', name: 'Emergency fund', emoji: '🛡️', target: 200000, saved: 120000, accId: 'a3' },
-      { id: 'g2', name: 'Goa trip', emoji: '✈️', target: 35000, saved: 12000, accId: '' }
+      { id: 'g1', name: 'Emergency fund', emoji: 'shield', target: 200000, saved: 120000, accId: 'a3' },
+      { id: 'g2', name: 'Goa trip', emoji: 'plane', target: 35000, saved: 12000, accId: '' }
     ];
     var startYM = D.addMonths(today, -4, 1).slice(0, 7);
     state.rec = [

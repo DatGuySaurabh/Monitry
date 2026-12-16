@@ -118,19 +118,20 @@
     $('#app').innerHTML = html;
 
     var navItems = [
-      ['home', '🏠', 'Home'],
-      ['cal', '📅', 'Calendar'],
-      ['ins', '📊', 'Insights'],
-      ['acc', '💳', 'Accounts'],
-      ['more', '⚙️', 'More']
+      ['home', 'home', 'Home'],
+      ['cal', 'calendar', 'Calendar'],
+      ['ins', 'insights', 'Insights'],
+      ['acc', 'accounts', 'Accounts'],
+      ['more', 'more', 'More']
     ];
     $('#nav').innerHTML = navItems.map(function (item) {
       var active = ui.tab === item[0];
       return '<button type="button" class="' + (active ? 'on' : '') + '"' + (active ? ' aria-current="page"' : '') +
         ' data-action="nav" data-tab="' + item[0] + '">' +
-        '<span aria-hidden="true">' + item[1] + '</span>' + item[2] + '</button>';
+        S.ICONS.svg(item[1], 20) + '<span>' + item[2] + '</span></button>';
     }).join('');
 
+    $('#fab').innerHTML = S.ICONS.svg('plus', 24);
     $('#fab').style.display = ui.tab === 'more' || ui.tab === 'acc' ? 'none' : 'grid';
   }
 
@@ -511,7 +512,7 @@
       var goalObj = {
         id: ctx.sheetState.id || ('g' + Date.now()),
         name: gName,
-        emoji: ($('#gl-emoji').value || '').trim() || '🎯',
+        emoji: ($('#gl-emoji').value || '').trim() || 'target',
         target: Math.round(gTarget * 100) / 100,
         saved: Math.round(gSaved * 100) / 100,
         accId: gAcc
@@ -573,11 +574,13 @@
       showToast('Repeating rule removed');
       return;
     }
+    if (act === 'pick-goal-icon') { if ($('#gl-emoji')) $('#gl-emoji').value = btn.getAttribute('data-icon'); return; }
+    if (act === 'pick-cat-icon') { if ($('#ce')) $('#ce').value = btn.getAttribute('data-icon'); return; }
     if (act === 'pick-cat-emoji') { if ($('#ce')) $('#ce').value = btn.getAttribute('data-emoji'); return; }
     if (act === 'add-cat') {
       var kind = btn.getAttribute('data-kind');
       var cname = ($('#cn').value || '').trim();
-      var cemoji = ($('#ce').value || '').trim() || '🏷️';
+      var cemoji = ($('#ce').value || '').trim() || 'tag';
       var ccolor = $('#cc').value || '#3a5ba0';
       var cmap = kind === 'e' ? state.cats.e : state.cats.i;
       if (!cname) { showToast('Enter a category name'); return; }

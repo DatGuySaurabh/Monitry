@@ -7,9 +7,9 @@
   }
 
   function catMeta(state, type, name) {
-    if (type === 't') return ['#2563eb', '🔁'];
+    if (type === 't') return ['#2563eb', 'transfer'];
     var map = type === 'i' ? state.cats.i : state.cats.e;
-    return map[name] || ['#6d7f7c', '•'];
+    return map[name] || ['#6d7f7c', 'tag'];
   }
 
   function txInScope(t, r, accFilter) {
@@ -42,6 +42,7 @@
   function txRowHTML(state, t, showDateBadge) {
     var ST = S.STORE;
     var D = S.DATES;
+    var IC = S.ICONS;
     var isTr = t.t === 't';
     var meta = catMeta(state, t.t, t.c);
     var acc = accById(state, t.ac);
@@ -54,9 +55,11 @@
 
     var sign = t.t === 'e' ? '−' : t.t === 'i' ? '+' : '⇄ ';
     var cls = t.t === 'e' ? 'sp' : t.t === 'i' ? 'in' : 'tr';
-    var recBadge = t.recId ? '<span class="badge" title="Repeating">↻</span>' : '';
+    var recBadge = t.recId ? '<span class="badge" title="Repeating">' + IC.svg('repeat', 11) + '</span>' : '';
+    var iconHTML = isTr ? IC.svg('transfer', 17) : IC.renderCategoryIcon(meta[1], t.c, 17);
+
     return '<button type="button" class="row ' + t.t + '" data-action="edit-tx" data-id="' + ST.esc(t.id) + '">' +
-      '<span class="dot" style="background:' + ST.esc(meta[0]) + '26" aria-hidden="true">' + ST.esc(meta[1]) + '</span>' +
+      '<span class="dot" style="background:' + ST.esc(meta[0]) + '1a;color:' + ST.esc(meta[0]) + '" aria-hidden="true">' + iconHTML + '</span>' +
       '<span class="row-main">' +
       '<span class="row-title"><span>' + (isTr ? 'Transfer' : ST.esc(t.c)) + '</span>' + recBadge + '</span>' +
       '<span class="row-sub">' + sub + '</span>' +
@@ -97,9 +100,9 @@
         (iv ? '<span class="in">+' + ST.formatMoney(iv, state.set) + '</span> ' : '') +
         (ev ? '<span class="sp">−' + ST.formatMoney(ev, state.set) + '</span>' : '') +
         '</span></div>';
-      grouped[d].forEach(function (t) {
-        html += txRowHTML(state, t, false);
-      });
+      html += '<div class="tx-group">' + grouped[d].map(function (t) {
+        return txRowHTML(state, t, false);
+      }).join('') + '</div>';
     });
     return html;
   }
@@ -107,6 +110,7 @@
   function renderHeader(state, title, r, ui) {
     var ST = S.STORE;
     var D = S.DATES;
+    var IC = S.ICONS;
     var modes = [['d', 'Day'], ['w', 'Week'], ['m', 'Month'], ['y', 'Year'], ['all', 'All'], ['c', 'Custom']];
     var tabs = modes.map(function (x) {
       return '<button type="button" class="' + (ui.mode === x[0] ? 'on' : '') + '" data-action="set-mode" data-mode="' + x[0] + '">' + x[1] + '</button>';
@@ -118,9 +122,9 @@
       : ui.mode === 'c'
       ? '<div class="nav"><button type="button" class="pill-btn" data-action="pick-custom-range">Change dates</button><button type="button" class="nav-label" data-action="pick-custom-range">' + ST.esc(D.formatPeriodLabel(ui.mode, ui.anchor, r, state.set.locale)) + '</button><span></span></div>'
       : '<div class="nav">' +
-          '<button type="button" class="icon-btn" data-action="move-period" data-dir="-1" aria-label="Previous period">‹</button>' +
+          '<button type="button" class="icon-btn" data-action="move-period" data-dir="-1" aria-label="Previous period">' + IC.svg('chevLeft', 18) + '</button>' +
           '<button type="button" class="nav-label" data-action="jump-today" title="Jump to today">' + ST.esc(D.formatPeriodLabel(ui.mode, ui.anchor, r, state.set.locale)) + '</button>' +
-          '<button type="button" class="icon-btn" data-action="move-period" data-dir="1" aria-label="Next period">›</button>' +
+          '<button type="button" class="icon-btn" data-action="move-period" data-dir="1" aria-label="Next period">' + IC.svg('chevRight', 18) + '</button>' +
         '</div>';
     return '<div class="topbar"><h1>' + ST.esc(title) + '</h1>' +
       (showTodayJump ? '<button type="button" class="pill-btn" data-action="jump-today">Today</button>' : '') +
@@ -134,21 +138,26 @@
     var periodNet = I - E;
     var bal = carried + periodNet;
     var unit = ({ d: 'day', w: 'week', m: 'month', y: 'year', c: 'range' })[mode] || 'period';
-    return '<div class="grid">' +
-      '<div class="card sum-e"><div class="k">Spent</div><div class="v sp">−' + ST.formatMoney(E, state.set) + '</div></div>' +
-      '<div class="card sum-i"><div class="k">Income</div><div class="v in">+' + ST.formatMoney(I, state.set) + '</div></div>' +
-      '<div class="card sum-b"><div class="k">Balance</div><div class="v ' + (bal < 0 ? 'sp' : '') + '">' + ST.formatSigned(bal, state.set) + '</div></div>' +
-      '</div>' +
+
+    return '<div class="hero-card">' +
+      '<div class="hero-top">' +
+      '<div><div class="k">' + (useCarry ? 'Balance (incl. carry over)' : 'Period balance') + '</div>' +
+      '<div class="hero-bal num ' + (bal < 0 ? 'sp' : '') + '">' + ST.formatSigned(bal, state.set) + '</div></div>' +
       (useCarry
-        ? '<div class="carry-note"><span>Carried over: <b>' + ST.formatSigned(carried, state.set) + '</b> (before this ' + unit + ')</span>' +
-          '<span>Period net: <b class="' + (periodNet < 0 ? 'sp' : 'in') + '">' + (periodNet >= 0 ? '+' : '−') + ST.formatMoney(Math.abs(periodNet), state.set) + '</b></span></div>'
-        : '');
+        ? '<div style="text-align:right"><div class="k">Period net</div><b class="num ' + (periodNet < 0 ? 'sp' : 'in') + '">' + (periodNet >= 0 ? '+' : '−') + ST.formatMoney(Math.abs(periodNet), state.set) + '</b></div>'
+        : '') +
+      '</div>' +
+      (useCarry ? '<div class="k" style="margin-top:4px">Carried ' + ST.formatSigned(carried, state.set) + ' from before this ' + unit + '</div>' : '') +
+      '<div class="hero-split">' +
+      '<div class="stat-pill"><span class="stat-dot" style="background:var(--sp)"></span><div><div class="k">Spent</div><div class="v sp">−' + ST.formatMoney(E, state.set) + '</div></div></div>' +
+      '<div class="stat-pill"><span class="stat-dot" style="background:var(--in)"></span><div><div class="k">Income</div><div class="v in">+' + ST.formatMoney(I, state.set) + '</div></div></div>' +
+      '</div></div>';
   }
 
   function renderHome(state, r, L, E, I, ui) {
     var ST = S.STORE;
     var D = S.DATES;
-    var C = S.CONSTANTS;
+    var IC = S.ICONS;
     var html = summaryCardsHTML(state, E, I, r, ui.filterAcc, ui.mode);
     var today = D.todayStr();
 
@@ -159,8 +168,9 @@
       if (info && info.dueSoon) {
         var whenText = info.daysLeft === 0 ? 'due today' : ('due in ' + info.daysLeft + ' day' + (info.daysLeft === 1 ? '' : 's'));
         html += '<div class="alert-banner ' + (info.daysLeft > 2 ? 'soon' : '') + '">' +
-          '<div><b>💳 ' + ST.esc(a.name) + ' bill ' + whenText + '</b><div class="k">Owed: ' + ST.formatMoney(info.owed, state.set) + ' · Due ' + ST.esc(info.dueDate) + '</div></div>' +
-          '<button type="button" class="pill-btn" data-action="pay-card" data-id="' + ST.esc(a.id) + '" data-amt="' + Math.round(info.owed * 100) / 100 + '">Pay</button>' +
+          '<div style="display:flex;align-items:center;gap:10px">' + IC.svg('credit', 18) +
+          '<div><b>' + ST.esc(a.name) + ' bill ' + whenText + '</b><div class="k">Owed ' + ST.formatMoney(info.owed, state.set) + ' · Due ' + ST.esc(info.dueDate) + '</div></div></div>' +
+          '<button type="button" class="pill-btn primary" data-action="pay-card" data-id="' + ST.esc(a.id) + '" data-amt="' + Math.round(info.owed * 100) / 100 + '">Pay</button>' +
           '</div>';
       }
     });
@@ -177,11 +187,11 @@
       var dailyLeftText = '';
       if (mAnchor.slice(0, 7) === today.slice(0, 7) && effB > mSpent) {
         var remDays = Math.max(1, D.daysBetweenInclusive(today, mr[1]));
-        dailyLeftText = ' · ' + ST.formatMoney((effB - mSpent) / remDays, state.set) + '/day safe';
+        dailyLeftText = ' · ' + ST.formatMoney((effB - mSpent) / remDays, state.set) + '/day left';
       }
-      html += '<div class="card" style="margin-top:8px">' +
+      html += '<div class="card">' +
         '<div class="card-head" style="margin-bottom:2px"><span class="k">Monthly budget · ' + ST.formatMoney(mSpent, state.set) + ' of ' + ST.formatMoney(effB, state.set) +
-        (carryAmt ? ' (incl. ' + ST.formatSigned(carryAmt, state.set) + ' carry)' : '') + '</span><b>' + pct + '%</b></div>' +
+        (carryAmt ? ' (incl. ' + ST.formatSigned(carryAmt, state.set) + ' carry)' : '') + '</span><b class="num">' + pct + '%</b></div>' +
         '<div class="bar"><i style="width:' + pct + '%;background:' + barColor + '"></i></div>' +
         '<div class="k" style="margin-top:6px">' + (mSpent > effB
           ? '<span class="sp">Over budget by ' + ST.formatMoney(mSpent - effB, state.set) + '</span>'
@@ -190,8 +200,9 @@
     }
 
     html += '<search><div class="search-wrap">' +
+      '<div class="search-box"><span class="search-ico">' + IC.svg('search', 16) + '</span>' +
       '<label for="qs" class="visually-hidden">Search transactions</label>' +
-      '<input id="qs" type="search" placeholder="Search notes, categories, or >500…" value="' + ST.esc(ui.searchQuery) + '" autocomplete="off">' +
+      '<input id="qs" type="search" placeholder="Search notes, categories, or >500…" value="' + ST.esc(ui.searchQuery) + '" autocomplete="off"></div>' +
       '<button type="button" class="scope-btn ' + (ui.searchAllDates ? 'on' : '') + '" data-action="toggle-search-scope" title="Search across all dates">' +
       (ui.searchAllDates ? 'All dates' : 'This period') + '</button>' +
       '</div></search>';
@@ -204,7 +215,7 @@
       '<button type="button" class="chip-btn ' + (!ui.filterAcc ? 'on' : '') + '" data-action="set-facc" data-val="">All accounts</button>' +
       state.acc.map(function (a) {
         return '<button type="button" class="chip-btn ' + (ui.filterAcc === a.id ? 'on' : '') + '" data-action="set-facc" data-val="' + ST.esc(a.id) + '">' +
-          C.ACCOUNT_TYPES[a.type].icon + ' ' + ST.esc(a.name) + '</button>';
+          IC.renderAccountIcon(a.type, 14) + ' ' + ST.esc(a.name) + '</button>';
       }).join('') +
       '</div>';
 

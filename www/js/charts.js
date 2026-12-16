@@ -123,9 +123,10 @@
       svg += '<text x="' + (padL - 4) + '" y="' + (+y + 3) + '" font-size="9" text-anchor="end">' + ST.esc((v < 0 ? '−' : '') + ST.formatCompact(v, set)) + '</text>';
     });
 
-    svg += '<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + zY + '" y2="' + zY + '" stroke="var(--mut)" stroke-opacity="0.45"/>';
-    svg += '<polygon points="' + xOf(0).toFixed(1) + ',' + zY + ' ' + coords.join(' ') + ' ' + xOf(n - 1).toFixed(1) + ',' + zY + '" fill="var(--acc)" opacity="0.16"/>';
-    svg += '<polyline points="' + coords.join(' ') + '" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>';
+    svg += '<defs><linearGradient id="balFill_' + chartId + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--acc)" stop-opacity="0.24"/><stop offset="100%" stop-color="var(--acc)" stop-opacity="0.02"/></linearGradient></defs>';
+    svg += '<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + zY + '" y2="' + zY + '" stroke="var(--mut)" stroke-opacity="0.35"/>';
+    svg += '<polygon points="' + xOf(0).toFixed(1) + ',' + zY + ' ' + coords.join(' ') + ' ' + xOf(n - 1).toFixed(1) + ',' + zY + '" fill="url(#balFill_' + chartId + ')"/>';
+    svg += '<polyline points="' + coords.join(' ') + '" fill="none" stroke="var(--acc)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>';
 
     var selIdx = chartFocus[chartId];
     var stepW = plotW / Math.max(1, n);
@@ -170,9 +171,9 @@
       var pct = total > 0 ? Math.round((val / total) * 100) : 0;
       legend += '<button type="button" class="leg-btn" data-action="drill-cat" data-type="' + type + '" data-cat="' + ST.esc(cat) + '">' +
         '<div class="leg" style="margin:0"><i style="background:' + ST.esc(meta[0]) + '"></i>' +
-        '<span class="leg-name">' + ST.esc(meta[1]) + ' ' + ST.esc(cat) + ' <small class="k">(' + cntCat[cat] + ')</small></span>' +
+        '<span class="leg-name" style="display:flex;align-items:center;gap:6px"><span style="color:' + ST.esc(meta[0]) + '">' + S.ICONS.renderCategoryIcon(meta[1], cat, 14) + '</span><span>' + ST.esc(cat) + '</span> <small class="k">(' + cntCat[cat] + ')</small></span>' +
         '<b>' + pct + '%</b>' +
-        '<span class="num" style="min-width:74px;text-align:right;color:var(--mut)">' + ST.formatMoney(val, set) + '</span>' +
+        '<span class="num" style="min-width:70px;text-align:right;color:var(--mut)">' + ST.formatMoney(val, set) + '</span>' +
         '</div></button>';
     });
 
