@@ -584,7 +584,7 @@ svg .hit { cursor: pointer; }
   margin-bottom: 4px;
 }
 
-/* Bounded Bottom Dock & Inline Add Button */
+/* Bounded Bottom Dock & Centered Raised Add Button */
 .bottom-dock {
   position: fixed;
   left: 50%;
@@ -596,17 +596,15 @@ svg .hit { cursor: pointer; }
   border-top: 1.5px solid var(--line);
   display: flex;
   align-items: center;
-  gap: 4px;
+  justify-content: space-around;
+  gap: 2px;
   padding: 5px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+  overflow: visible;
   z-index: 4;
 }
 
 .bottom-nav {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  justify-content: space-around;
-  align-items: center;
+  display: contents;
 }
 
 .bottom-nav button {
@@ -629,6 +627,11 @@ svg .hit { cursor: pointer; }
   border-radius: 8px;
   cursor: pointer;
 }
+
+.bottom-nav button:nth-child(1) { order: 1; }
+.bottom-nav button:nth-child(2) { order: 2; }
+.bottom-nav button:nth-child(3) { order: 4; }
+.bottom-nav button:nth-child(4) { order: 5; }
 
 .bottom-nav button span {
   white-space: nowrap;
@@ -653,16 +656,18 @@ svg .hit { cursor: pointer; }
 }
 
 .fab {
+  order: 3;
   flex: none;
-  width: 46px;
-  height: 46px;
-  border-radius: 11px;
-  border: 1.5px solid var(--ink);
+  width: 52px;
+  height: 52px;
+  margin: -22px 4px 2px;
+  border-radius: 16px;
+  border: 2px solid var(--ink);
   background: var(--acc);
   color: var(--onacc);
   display: grid;
   place-items: center;
-  box-shadow: var(--shadow-crisp);
+  box-shadow: 0 3px 0 var(--hard-shadow), 0 0 0 4px var(--bg);
   cursor: pointer;
 }
 
@@ -1106,6 +1111,47 @@ dialog::backdrop {
   color: var(--onacc);
   border-color: var(--ink);
   box-shadow: var(--shadow-crisp);
+}
+
+/* Currency-driven account card look (INR ₹, USD $, EUR €) */
+.bank-card.secondary.cur-usd {
+  background: linear-gradient(135deg, color-mix(in oklab, #15803d 20%, var(--card)) 0%, color-mix(in oklab, #0f172a 8%, var(--card)) 100%);
+  border-color: color-mix(in oklab, #15803d 42%, var(--line-strong));
+}
+
+.bank-card.secondary.cur-eur {
+  background: linear-gradient(135deg, color-mix(in oklab, #1d4ed8 22%, var(--card)) 0%, color-mix(in oklab, #eab308 10%, var(--card)) 100%);
+  border-color: color-mix(in oklab, #2563eb 45%, var(--line-strong));
+}
+
+.bank-card.secondary.cur-inr {
+  background: linear-gradient(135deg, color-mix(in oklab, #d97706 16%, var(--card)) 0%, color-mix(in oklab, var(--acc) 14%, var(--card)) 100%);
+  border-color: color-mix(in oklab, var(--acc) 40%, var(--line-strong));
+}
+
+.bank-card.primary.cur-usd {
+  background: linear-gradient(135deg, color-mix(in oklab, var(--acc) 75%, #065f46) 0%, #0f291e 100%);
+  color: #f0fdf4;
+}
+
+.bank-card.primary.cur-eur {
+  background: linear-gradient(135deg, #1d4ed8 0%, #0f1e4a 100%);
+  color: #fefce8;
+}
+
+.bank-card.primary.cur-inr {
+  background: linear-gradient(135deg, var(--acc) 0%, color-mix(in oklab, var(--acc) 70%, #b45309) 100%);
+}
+
+.bank-cur-pill {
+  font-family: var(--font-display);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: color-mix(in oklab, currentColor 14%, transparent);
+  border: 1px solid color-mix(in oklab, currentColor 22%, transparent);
 }
 
 .bank-card-art,
@@ -2053,6 +2099,90 @@ button.pot-stat-line.active {
   .pot-stats-panel {
     animation: none;
   }
+}
+
+/* Home Top-Right Overflow Menu & Divided Settings */
+.topbar-wrap {
+  position: relative;
+}
+
+.home-overflow-menu {
+  position: absolute;
+  top: 44px;
+  right: 0;
+  width: min(260px, calc(100vw - 28px));
+  padding: 6px;
+  border-radius: 12px;
+  background: var(--card);
+  border: 1.5px solid var(--line-strong);
+  box-shadow: var(--shadow-crisp);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  z-index: 8;
+}
+
+.home-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+
+.home-menu-item:hover {
+  background: var(--card-2);
+}
+
+.home-menu-ico {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  background: var(--card-2);
+  border: 1px solid var(--line);
+  color: var(--acc);
+  flex: none;
+}
+
+.home-menu-txt {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.home-menu-txt b {
+  font-size: 0.85rem;
+  line-height: 1.2;
+}
+
+.home-menu-txt small {
+  font-size: 0.72rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.settings-tabs {
+  margin-bottom: 10px;
+}
+
+.settings-sec-label {
+  font-family: var(--font-display);
+  font-size: 0.76rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--acc);
+  margin: 14px 4px 6px;
 }
 
 

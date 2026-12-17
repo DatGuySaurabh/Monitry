@@ -124,8 +124,16 @@
       '</svg>';
   }
 
-  function renderAccountCardArt(accType) {
+  function renderAccountCardArt(accType, currency) {
     var art = '';
+    var cur = currency || '₹';
+    var esc = S.STORE ? S.STORE.esc : function (v) { return String(v || ''); };
+    var curMotif = cur === '$'
+      ? '<path d="M16 24h28M16 32h18" stroke="currentColor" stroke-opacity="0.16" stroke-width="1.5" stroke-linecap="round"/><text x="252" y="142" text-anchor="middle" font-size="38" font-weight="800" fill="currentColor" fill-opacity="0.09" style="font-family:var(--font-display)">$</text>'
+      : cur === '€'
+      ? '<circle cx="240" cy="40" r="32" stroke="currentColor" stroke-opacity="0.16" stroke-width="1.3" stroke-dasharray="2 7"/><text x="252" y="142" text-anchor="middle" font-size="38" font-weight="800" fill="currentColor" fill-opacity="0.09" style="font-family:var(--font-display)">€</text>'
+      : '<path d="M220 132c14-14 34-14 48 0M228 122c9-9 23-9 32 0" stroke="currentColor" stroke-opacity="0.16" stroke-width="1.4" fill="none"/><text x="252" y="142" text-anchor="middle" font-size="38" font-weight="800" fill="currentColor" fill-opacity="0.09" style="font-family:var(--font-display)">' + esc(cur) + '</text>';
+
     if (accType === 'cash') {
       art = '<circle cx="242" cy="36" r="46" fill="currentColor" fill-opacity="0.08"/>' +
         '<circle cx="242" cy="36" r="28" stroke="currentColor" stroke-opacity="0.2" stroke-width="1.5" stroke-dasharray="4 4"/>' +
@@ -133,10 +141,16 @@
         '<circle cx="224" cy="117" r="14" stroke="currentColor" stroke-opacity="0.24" stroke-width="1.5"/>' +
         '<path d="M16 144 Q 80 118 148 138 T 288 124" stroke="currentColor" stroke-opacity="0.14" stroke-width="1.6" fill="none"/>';
     } else if (accType === 'savings') {
-      art = '<circle cx="236" cy="48" r="54" fill="currentColor" fill-opacity="0.07"/>' +
-        '<circle cx="236" cy="48" r="36" stroke="currentColor" stroke-opacity="0.18" stroke-width="1.5"/>' +
-        '<path d="M18 150 L 82 104 L 128 126 L 194 74 L 284 128 L 284 166 L 18 166 Z" fill="currentColor" fill-opacity="0.11"/>' +
-        '<path d="M18 150 L 82 104 L 128 126 L 194 74 L 284 128" stroke="currentColor" stroke-opacity="0.26" stroke-width="1.8" stroke-linejoin="round" fill="none"/>';
+      art = '<circle cx="226" cy="84" r="48" fill="currentColor" fill-opacity="0.07"/>' +
+        '<ellipse cx="224" cy="92" rx="34" ry="23" fill="currentColor" fill-opacity="0.13" stroke="currentColor" stroke-opacity="0.28" stroke-width="1.8"/>' +
+        '<path d="M256 84 h11 v13 h-10" fill="currentColor" fill-opacity="0.13" stroke="currentColor" stroke-opacity="0.28" stroke-width="1.6" stroke-linejoin="round"/>' +
+        '<path d="M196 76 c-5 -8 1 -15 9 -11" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-opacity="0.26" stroke-width="1.5"/>' +
+        '<path d="M204 112 v10 h9 v-8 M234 112 v10 h9 v-8" stroke="currentColor" stroke-opacity="0.26" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>' +
+        '<path d="M190 88 c-8 -2 -10 -10 -4 -13" stroke="currentColor" stroke-opacity="0.25" stroke-width="1.5" stroke-linecap="round" fill="none"/>' +
+        '<path d="M214 74 h18" stroke="currentColor" stroke-opacity="0.34" stroke-width="2" stroke-linecap="round"/>' +
+        '<circle cx="223" cy="56" r="8" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-opacity="0.34" stroke-width="1.5"/>' +
+        '<text x="223" y="59.5" text-anchor="middle" font-size="9" font-weight="800" fill="currentColor" fill-opacity="0.45" style="font-family:var(--font-display)">' + esc(cur) + '</text>' +
+        '<circle cx="242" cy="84" r="2.2" fill="currentColor" fill-opacity="0.4"/>';
     } else if (accType === 'credit') {
       art = '<circle cx="236" cy="36" r="58" fill="currentColor" fill-opacity="0.08"/>' +
         '<circle cx="264" cy="112" r="48" fill="currentColor" fill-opacity="0.1"/>' +
@@ -153,7 +167,7 @@
         '<circle cx="242" cy="40" r="44" fill="currentColor" fill-opacity="0.08"/>' +
         '<circle cx="242" cy="40" r="24" stroke="currentColor" stroke-opacity="0.2" stroke-width="1.4"/>';
     }
-    return '<svg class="bank-card-art" viewBox="0 0 280 160" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + art + '</svg>';
+    return '<svg class="bank-card-art" viewBox="0 0 280 160" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + art + curMotif + '</svg>';
   }
 
   function renderCardChipSVG() {

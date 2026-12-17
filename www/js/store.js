@@ -259,7 +259,7 @@
       set: {
         carry: s.set && typeof s.set.carry === 'boolean' ? s.set.carry : true,
         bcarry: s.set && typeof s.set.bcarry === 'boolean' ? s.set.bcarry : false,
-        currency: (s.set && s.set.currency) || '₹',
+        currency: (s.set && ['₹', '$', '€'].indexOf(s.set.currency) > -1) ? s.set.currency : '₹',
         locale: (s.set && s.set.locale) || 'en-IN',
         theme: (s.set && (s.set.theme === 'light' || s.set.theme === 'dark')) ? s.set.theme : 'system',
         palette: validPaletteId(s.set && s.set.palette),
@@ -268,6 +268,9 @@
         appTitle: (s.set && s.set.appTitle && s.set.appTitle !== 'Spendly') ? String(s.set.appTitle).slice(0, 24) : C.APP_NAME,
         hideBalances: Boolean(s.set && s.set.hideBalances),
         weekStart: s.set && s.set.weekStart === 0 ? 0 : 1,
+        notifBillDue: s.set && typeof s.set.notifBillDue === 'boolean' ? s.set.notifBillDue : true,
+        notifBudget: s.set && typeof s.set.notifBudget === 'boolean' ? s.set.notifBudget : true,
+        notifRecurring: s.set && typeof s.set.notifRecurring === 'boolean' ? s.set.notifRecurring : true,
         pinHash: (s.set && s.set.pinHash) || '',
         pinSalt: (s.set && s.set.pinSalt) || '',
         lockOnOpen: Boolean(s.set && s.set.lockOnOpen)

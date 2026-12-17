@@ -53,8 +53,10 @@
       searchQuery: '',
       searchAllDates: false,
       searchOpen: false,
+      homeMenuOpen: false,
       periodMenuOpen: false,
       txFilterMenu: '',
+      settingsSection: 'all',
       insAccount: '',
       newCatIcon: 'tag',
       moreIconsOpen: false,
@@ -141,8 +143,7 @@
       ['home', 'home', 'Home'],
       ['cal', 'calendar', 'Calendar'],
       ['ins', 'insights', 'Insights'],
-      ['acc', 'accounts', 'Accounts'],
-      ['more', 'more', 'More']
+      ['acc', 'accounts', 'Accounts']
     ];
     $('#nav').innerHTML = navItems.map(function (item) {
       var active = ui.tab === item[0];
@@ -152,7 +153,7 @@
     }).join('');
 
     $('#fab').innerHTML = S.ICONS.svg('plus', 24);
-    $('#fab').style.display = ui.tab === 'more' || ui.tab === 'acc' ? 'none' : 'grid';
+    $('#fab').style.display = 'grid';
   }
 
   ctx.saveState = saveState;
@@ -223,8 +224,9 @@
   document.addEventListener('click', function (e) {
     var btn = e.target && typeof e.target.closest === 'function' ? e.target.closest('[data-action]') : null;
     if (!btn) {
-      if (ctx.ui.periodMenuOpen || ctx.ui.txFilterMenu) {
+      if (ctx.ui.periodMenuOpen || ctx.ui.txFilterMenu || ctx.ui.homeMenuOpen) {
         ctx.ui.periodMenuOpen = false;
+        ctx.ui.homeMenuOpen = false;
         ctx.ui.txFilterMenu = '';
         render();
       }
@@ -234,7 +236,19 @@
     var state = ctx.state;
     var ui = ctx.ui;
 
-    if (act === 'nav') { ui.tab = btn.getAttribute('data-tab'); ui.periodMenuOpen = false; ui.txFilterMenu = ''; render(); return; }
+    if (act === 'nav') { ui.tab = btn.getAttribute('data-tab'); ui.periodMenuOpen = false; ui.homeMenuOpen = false; ui.txFilterMenu = ''; render(); return; }
+    if (act === 'toggle-home-menu') {
+      ui.homeMenuOpen = !ui.homeMenuOpen;
+      ui.periodMenuOpen = false;
+      ui.txFilterMenu = '';
+      render();
+      return;
+    }
+    if (act === 'set-settings-sec') {
+      ui.settingsSection = btn.getAttribute('data-val') || 'all';
+      render();
+      return;
+    }
     if (act === 'open-full-cal') {
       var calDt = btn.getAttribute('data-date');
       if (calDt && D.isValidYMD(calDt)) {
@@ -372,7 +386,7 @@
     if (act === 'close-sheet') { dlg.closeSheetDialog(); return; }
 
     // Profile & Theme Studio actions
-    if (act === 'open-profile') { dlg.openProfileSheet(); return; }
+    if (act === 'open-profile') { ui.homeMenuOpen = false; render(); dlg.openProfileSheet(); return; }
     if (act === 'open-alerts') { dlg.openAlertsSheet(); return; }
     if (act === 'open-tour') { dlg.openTourSheet(); return; }
     if (act === 'toggle-privacy') {
@@ -394,7 +408,7 @@
       showToast('Profile saved');
       return;
     }
-    if (act === 'open-themes') { dlg.openThemeStudio(); return; }
+    if (act === 'open-themes') { ui.homeMenuOpen = false; render(); dlg.openThemeStudio(); return; }
     if (act === 'set-theme') {
       state.set.theme = btn.getAttribute('data-val');
       applyTheme(state.set.theme, state.set.palette);
@@ -1014,9 +1028,12 @@
     else if (t.id === 'set-carry') { ctx.state.set.carry = t.checked; saveState(); render(); }
     else if (t.id === 'set-bcarry') { ctx.state.set.bcarry = t.checked; saveState(); render(); }
     else if (t.id === 'set-lock-open') { ctx.state.set.lockOnOpen = t.checked; saveState(); }
+    else if (t.id === 'set-notif-bill') { ctx.state.set.notifBillDue = t.checked; saveState(); render(); }
+    else if (t.id === 'set-notif-budget') { ctx.state.set.notifBudget = t.checked; saveState(); render(); }
+    else if (t.id === 'set-notif-rec') { ctx.state.set.notifRecurring = t.checked; saveState(); }
     else if (t.id === 'cur-sel') {
       ctx.state.set.currency = t.value;
-      ctx.state.set.locale = t.value === '₹' ? 'en-IN' : 'en-US';
+      ctx.state.set.locale = t.value === '₹' ? 'en-IN' : t.value === '€' ? 'en-IE' : 'en-US';
       saveState();
       render();
     } else if (t.id === 'ws-sel') {

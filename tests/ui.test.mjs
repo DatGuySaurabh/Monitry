@@ -241,14 +241,24 @@ test('Modular UI renders all tabs, collapsible category/account dropdowns, Theme
   assert.equal(app.innerHTML.includes('id="tx-filter-panel"'), false);
   ctx.clickAction('set-ftype', { 'data-val': '' });
 
-  // Profile customization
+  // Home top-right 3-line menu -> Profile & Themes & Settings
+  assert.equal(app.innerHTML.includes('id="home-overflow-menu"'), false);
+  ctx.clickAction('toggle-home-menu');
+  assert.equal(app.innerHTML.includes('id="home-overflow-menu"'), true);
+  assert.match(app.innerHTML, /open-profile/);
+  assert.match(app.innerHTML, /open-themes/);
+  assert.match(app.innerHTML, /Settings/);
+
+  // Profile customization from Home menu
   ctx.clickAction('open-profile');
   assert.equal(ctx.elements.get('#sheet-dialog').open, true);
   ctx.clickAction('pick-avatar', { 'data-val': 'leaf' });
   ctx.dynamicInputs['#pf-name'].value = 'Saurabh';
   ctx.dynamicInputs['#pf-title'].value = 'TallyMint';
   ctx.clickAction('save-profile');
+  ctx.clickAction('toggle-home-menu');
   assert.match(app.innerHTML, /Saurabh/);
+  ctx.clickAction('toggle-home-menu');
 
   // Open FAB -> category & account lists are collapsed inside dropdowns until clicked open
   ctx.elements.get('#fab').listeners.click.forEach((fn) => fn());
@@ -340,6 +350,8 @@ test('Modular UI renders all tabs, collapsible category/account dropdowns, Theme
   assert.match(app.innerHTML, /type-cash/);
   assert.match(app.innerHTML, /type-bank/);
   assert.match(app.innerHTML, /type-credit/);
+  assert.match(app.innerHTML, /cur-inr/);
+  assert.match(app.innerHTML, /INR ₹/);
   assert.match(app.innerHTML, /Add money/);
   assert.match(app.innerHTML, /Savings goals/);
   assert.match(app.innerHTML, /Emergency fund/);
@@ -360,8 +372,30 @@ test('Modular UI renders all tabs, collapsible category/account dropdowns, Theme
   assert.match(shin.innerHTML, /is always nearby/);
   ctx.clickAction('close-sheet');
 
-  // More -> custom category visual icon picker & Theme Studio
+  // Settings (formerly More) -> divided sections, 3 currencies, notifications, categories, & Theme Studio
   ctx.clickAction('nav', { 'data-tab': 'more' });
+  assert.match(app.innerHTML, /<h1>Settings<\/h1>/);
+  assert.match(app.innerHTML, /Notifications/);
+  assert.match(app.innerHTML, /Rupee \(INR\)/);
+  assert.match(app.innerHTML, /Dollar \(USD\)/);
+  assert.match(app.innerHTML, /Euro \(EUR\)/);
+  assert.equal(app.innerHTML.includes('GBP'), false);
+  assert.equal(app.innerHTML.includes('JPY'), false);
+
+  // Switch currency to USD and verify account cards reflect USD look
+  ctx.docListeners.change.forEach((fn) => fn({ target: { id: 'cur-sel', value: '$' } }));
+  ctx.clickAction('nav', { 'data-tab': 'acc' });
+  assert.match(app.innerHTML, /cur-usd/);
+  assert.match(app.innerHTML, /USD \$/);
+  ctx.clickAction('nav', { 'data-tab': 'more' });
+  ctx.docListeners.change.forEach((fn) => fn({ target: { id: 'cur-sel', value: '₹' } }));
+
+  // Settings section tabs filter cleanly
+  ctx.clickAction('set-settings-sec', { 'data-val': 'alerts' });
+  assert.match(app.innerHTML, /set-notif-bill/);
+  assert.equal(app.innerHTML.includes('open-import'), false);
+  ctx.clickAction('set-settings-sec', { 'data-val': 'all' });
+
   assert.equal(app.innerHTML.includes('icon-picker-grid'), false);
   ctx.clickAction('toggle-more-icons');
   assert.match(app.innerHTML, /icon-picker-grid/);
@@ -374,6 +408,9 @@ test('Modular UI renders all tabs, collapsible category/account dropdowns, Theme
   ctx.clickAction('add-cat', { 'data-kind': 'e' });
   assert.match(app.innerHTML, /Tea Time/);
 
+  // Theme Studio from Home menu
+  ctx.clickAction('nav', { 'data-tab': 'home' });
+  ctx.clickAction('toggle-home-menu');
   ctx.clickAction('open-themes');
   assert.equal(ctx.elements.get('#sheet-dialog').open, true);
   assert.match(shin.innerHTML, /Midnight cyan/);

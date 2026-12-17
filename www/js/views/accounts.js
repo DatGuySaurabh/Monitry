@@ -54,13 +54,15 @@
     var today = D.todayStr();
     var hide = Boolean(state.set.hideBalances);
 
-    // Check active credit card due alerts or budget alert for bell dot
+    // Check active credit card due alerts for bell dot
     var dueAlerts = [];
-    state.acc.forEach(function (a) {
-      if (a.type !== 'credit') return;
-      var info = ST.creditCardDueInfo(a, nw.balances[a.id], today);
-      if (info && info.dueSoon) dueAlerts.push({ acc: a, info: info });
-    });
+    if (state.set.notifBillDue !== false) {
+      state.acc.forEach(function (a) {
+        if (a.type !== 'credit') return;
+        var info = ST.creditCardDueInfo(a, nw.balances[a.id], today);
+        if (info && info.dueSoon) dueAlerts.push({ acc: a, info: info });
+      });
+    }
 
     var greetName = state.set.userName ? (', ' + state.set.userName) : '';
     var html = '<div class="neo-header">' +
@@ -96,6 +98,10 @@
     html += '<div class="sec-row"><h2>Your cards &amp; accounts</h2>' +
       '<button type="button" class="ghost-link" data-action="new-acc">+ New account</button></div>';
 
+    var cur = state.set.currency || '₹';
+    var curCls = cur === '$' ? 'cur-usd' : cur === '€' ? 'cur-eur' : 'cur-inr';
+    var curCode = cur === '$' ? 'USD $' : cur === '€' ? 'EUR €' : 'INR ₹';
+
     html += '<div class="card-carousel" role="region" aria-label="Accounts carousel">';
     state.acc.forEach(function (a, idx) {
       var bal = nw.balances[a.id] || 0;
@@ -107,15 +113,16 @@
       else if (cc && cc.owed > 0) subLine += ' · Owed';
       var showChip = a.type === 'bank' || a.type === 'credit';
 
-      html += '<article class="bank-card ' + (isPrimary ? 'primary' : 'secondary') + ' type-' + ST.esc(a.type) + '">' +
-        S.GRAPHICS.renderAccountCardArt(a.type) +
+      html += '<article class="bank-card ' + (isPrimary ? 'primary' : 'secondary') + ' type-' + ST.esc(a.type) + ' ' + curCls + '">' +
+        S.GRAPHICS.renderAccountCardArt(a.type, cur) +
         (isPrimary ? cardWatermarkSVG() : '') +
         '<div class="bank-card-top">' +
         '<span class="bank-card-top-left">' +
         '<span class="bank-brand">' + ST.esc((state.set.appTitle || C.APP_NAME).slice(0, 1).toUpperCase()) + '.</span>' +
-        (showChip ? S.GRAPHICS.renderCardChipSVG() + S.GRAPHICS.renderContactlessSVG() : '') +
+        (showChip ? S.GRAPHICS.renderCardChipSVG() + S.GRAPHICS.renderContactlessSVG() : '<span class="bank-cur-pill">' + curCode + '</span>') +
         '</span>' +
         '<span class="bank-card-top-right">' +
+        (showChip ? '<span class="bank-cur-pill">' + curCode + '</span>' : '') +
         '<span class="bank-serial num">' + ST.esc(cardSerialLabel(a)) + '</span>' +
         cardNetworkMark(a.type) +
         '</span>' +

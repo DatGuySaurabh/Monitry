@@ -111,16 +111,32 @@
     var modeLabels = { d: 'Day', w: 'Week', m: 'Month', y: 'Year', all: 'All', c: 'Custom' };
     var today = D.todayStr();
     var showTodayJump = ui.mode !== 'all' && ui.mode !== 'c' && (today < r[0] || today > r[1]);
-    var isHome = title === 'TallyMint' || title === 'Spendly';
+    var isHome = title === (state.set.appTitle || C.APP_NAME) || title === 'TallyMint' || title === 'Spendly';
     var displayTitle = isHome ? (state.set.appTitle || C.APP_NAME) : title;
     var searchBtn = isHome
       ? '<button type="button" class="icon-btn' + (ui.searchOpen || ui.searchQuery ? ' on' : '') + '" data-action="toggle-search" aria-expanded="' + (ui.searchOpen || ui.searchQuery ? 'true' : 'false') + '" aria-label="Search transactions">' +
         IC.svg('search', 17) + '</button>'
       : '';
-    var profileBtn = isHome
-      ? '<button type="button" class="avatar-btn" data-action="open-profile" aria-label="Profile and theme">' +
-        G.renderAvatar(state.set.avatar, 24) +
-        '<span>' + ST.esc(state.set.userName || 'Profile') + '</span></button>'
+    var menuBtn = isHome
+      ? '<button type="button" class="icon-btn' + (ui.homeMenuOpen ? ' on' : '') + '" data-action="toggle-home-menu" aria-expanded="' + (ui.homeMenuOpen ? 'true' : 'false') + '" aria-controls="home-overflow-menu" aria-label="Profile, themes, and settings menu">' +
+        IC.svg('menu', 18) + '</button>'
+      : '';
+    var curPal = C.THEMES.filter(function (t) { return t.id === state.set.palette; })[0] || C.THEMES[0];
+    var homeMenuPopover = isHome && ui.homeMenuOpen
+      ? '<div class="home-overflow-menu" id="home-overflow-menu" role="menu" aria-label="Quick menu">' +
+        '<button type="button" class="home-menu-item" role="menuitem" data-action="open-profile">' +
+        G.renderAvatar(state.set.avatar, 26) +
+        '<span class="home-menu-txt"><b>' + ST.esc(state.set.userName || 'Profile') + '</b><small class="k">Edit profile &amp; title</small></span>' +
+        '</button>' +
+        '<button type="button" class="home-menu-item" role="menuitem" data-action="open-themes">' +
+        '<span class="home-menu-ico">' + IC.svg('palette', 17) + '</span>' +
+        '<span class="home-menu-txt"><b>Themes</b><small class="k">' + ST.esc(curPal.name) + '</small></span>' +
+        '</button>' +
+        '<button type="button" class="home-menu-item" role="menuitem" data-action="nav" data-tab="more">' +
+        '<span class="home-menu-ico">' + IC.svg('more', 17) + '</span>' +
+        '<span class="home-menu-txt"><b>Settings</b><small class="k">Notifications, lock, import &amp; export</small></span>' +
+        '</button>' +
+        '</div>'
       : '';
 
     var navPager = ui.mode === 'all'
@@ -151,12 +167,12 @@
         '</div></search>'
       : '';
 
-    return '<div class="topbar"><h1>' + ST.esc(displayTitle) + '</h1>' +
+    return '<div class="topbar-wrap"><div class="topbar"><h1>' + ST.esc(displayTitle) + '</h1>' +
       '<div style="display:flex;align-items:center;gap:6px">' +
       (showTodayJump ? '<button type="button" class="pill-btn" data-action="jump-today">Today</button>' : '') +
       searchBtn +
-      profileBtn +
-      '</div></div>' +
+      menuBtn +
+      '</div></div>' + homeMenuPopover + '</div>' +
       '<div class="nav-strip-wrap"><div class="nav-strip">' +
       navPager +
       '<button type="button" class="pill-dropdown' + (ui.periodMenuOpen ? ' open' : '') + '" data-action="toggle-period-menu" aria-expanded="' + (ui.periodMenuOpen ? 'true' : 'false') + '">' +
@@ -340,19 +356,21 @@
     ui.potAnim = '';
     ui.potAnimAmt = 0;
     var today = D.todayStr();
-    state.acc.forEach(function (a) {
-      if (a.type !== 'credit') return;
-      var info = ST.creditCardDueInfo(a, nw.balances[a.id], today);
-      if (info && info.dueSoon) {
-        var whenText = info.daysLeft === 0 ? 'due today' : ('due in ' + info.daysLeft + ' day' + (info.daysLeft === 1 ? '' : 's'));
-        var dueShort = D.formatShortDate(info.dueDate, state.set.locale, info.dueDate.slice(0, 4) !== today.slice(0, 4));
-        html += '<div class="alert-banner ' + (info.daysLeft > 2 ? 'soon' : '') + '">' +
-          '<div style="display:flex;align-items:center;gap:10px">' + IC.svg('credit', 18) +
-          '<div><b>' + ST.esc(a.name) + ' bill ' + whenText + '</b><div class="k">Owed ' + ST.formatMoney(info.owed, state.set) + ' · Due ' + ST.esc(dueShort) + '</div></div></div>' +
-          '<button type="button" class="pill-btn primary" data-action="pay-card" data-id="' + ST.esc(a.id) + '" data-amt="' + Math.round(info.owed * 100) / 100 + '">Pay</button>' +
-          '</div>';
-      }
-    });
+    if (state.set.notifBillDue !== false) {
+      state.acc.forEach(function (a) {
+        if (a.type !== 'credit') return;
+        var info = ST.creditCardDueInfo(a, nw.balances[a.id], today);
+        if (info && info.dueSoon) {
+          var whenText = info.daysLeft === 0 ? 'due today' : ('due in ' + info.daysLeft + ' day' + (info.daysLeft === 1 ? '' : 's'));
+          var dueShort = D.formatShortDate(info.dueDate, state.set.locale, info.dueDate.slice(0, 4) !== today.slice(0, 4));
+          html += '<div class="alert-banner ' + (info.daysLeft > 2 ? 'soon' : '') + '">' +
+            '<div style="display:flex;align-items:center;gap:10px">' + IC.svg('credit', 18) +
+            '<div><b>' + ST.esc(a.name) + ' bill ' + whenText + '</b><div class="k">Owed ' + ST.formatMoney(info.owed, state.set) + ' · Due ' + ST.esc(dueShort) + '</div></div></div>' +
+            '<button type="button" class="pill-btn primary" data-action="pay-card" data-id="' + ST.esc(a.id) + '" data-amt="' + Math.round(info.owed * 100) / 100 + '">Pay</button>' +
+            '</div>';
+        }
+      });
+    }
 
     if (state.budget > 0) {
       var mAnchor = ui.mode === 'all' || ui.mode === 'c' ? today : ui.anchor;
