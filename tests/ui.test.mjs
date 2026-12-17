@@ -185,10 +185,29 @@ test('Modular UI renders all tabs, collapsible category/account dropdowns, Theme
   assert.match(app.innerHTML, /TallyMint/);
   assert.match(app.innerHTML, /Monthly budget/);
   assert.match(app.innerHTML, /budget-strip/);
+  assert.match(app.innerHTML, /pot-hero/);
+  assert.match(app.innerHTML, /pot-svg/);
+  assert.match(app.innerHTML, /pot-coin-ambient-in/);
+  assert.match(app.innerHTML, /pot-coin-ambient-out/);
+  assert.match(app.innerHTML, /Period net/);
+  assert.equal(app.innerHTML.includes('Opening:'), false);
+  assert.equal(app.innerHTML.includes('incl. opening'), false);
+  assert.equal(app.innerHTML.includes('pot-stats-panel'), false);
+
+  // Clicking the pot expands interactive stats (without account cards), clicking again collapses
+  ctx.clickAction('toggle-pot-cards');
+  assert.match(app.innerHTML, /pot-stats-panel/);
+  assert.match(app.innerHTML, /pot-gauge-svg/);
+  assert.match(app.innerHTML, /Deposited/);
+  assert.match(app.innerHTML, /Withdrawn/);
+  assert.match(app.innerHTML, /Net flow/);
+  assert.match(app.innerHTML, /Daily avg/);
   assert.match(app.innerHTML, /cashflow-bar/);
-  assert.match(app.innerHTML, /Opening:/);
-  assert.match(app.innerHTML, /Today/);
-  assert.match(app.innerHTML, /This month/);
+  assert.match(app.innerHTML, /pot-deposit/);
+  assert.match(app.innerHTML, /pot-withdraw/);
+  assert.equal(app.innerHTML.includes('pot-acc-strip'), false);
+  ctx.clickAction('toggle-pot-cards');
+  assert.equal(app.innerHTML.includes('pot-stats-panel'), false);
 
   // Compact header: search input hidden until topbar magnifying glass tapped
   assert.equal(app.innerHTML.includes('id="qs"'), false);
@@ -197,34 +216,30 @@ test('Modular UI renders all tabs, collapsible category/account dropdowns, Theme
   ctx.clickAction('toggle-search');
   assert.equal(app.innerHTML.includes('id="qs"'), false);
 
-  // Merged period dropdown toggles cleanly and past period hides conflicting live Today/This month pills
+  // Merged period dropdown toggles cleanly
   assert.equal(app.innerHTML.includes('id="period-menu-panel"'), false);
   ctx.clickAction('toggle-period-menu');
   assert.equal(app.innerHTML.includes('id="period-menu-panel"'), true);
   ctx.clickAction('set-mode', { 'data-mode': 'm' });
   assert.equal(app.innerHTML.includes('id="period-menu-panel"'), false);
   ctx.clickAction('move-period', { 'data-dir': '-1' });
-  assert.equal(app.innerHTML.includes('class="pulse-strip"'), false);
   ctx.clickAction('jump-today');
-  assert.match(app.innerHTML, /class="pulse-strip"/);
 
-  // 7-day mini-heatmap strip + compact Transactions filter pills
-  assert.match(app.innerHTML, /mini-heat/);
-  assert.match(app.innerHTML, /Full Calendar/);
+  // No calendar strip on Home + day headers omit daily spend/income totals + compact filter pills
+  assert.equal(app.innerHTML.includes('mini-heat'), false);
+  assert.equal(app.innerHTML.includes('Full Calendar'), false);
+  const dayHeads = app.innerHTML.match(/<div class="day-head">.*?<\/div>/g) || [];
+  assert.ok(dayHeads.length > 0);
+  for (const dh of dayHeads) {
+    assert.equal(dh.includes('class="sp"'), false);
+    assert.equal(dh.includes('class="in"'), false);
+  }
   assert.equal(app.innerHTML.includes('id="tx-filter-panel"'), false);
   ctx.clickAction('toggle-tx-type-menu');
   assert.equal(app.innerHTML.includes('id="tx-filter-panel"'), true);
   ctx.clickAction('set-ftype', { 'data-val': 'e' });
   assert.equal(app.innerHTML.includes('id="tx-filter-panel"'), false);
   ctx.clickAction('set-ftype', { 'data-val': '' });
-  const nowLocal = new Date();
-  const todayLocal = `${nowLocal.getFullYear()}-${String(nowLocal.getMonth() + 1).padStart(2, '0')}-${String(nowLocal.getDate()).padStart(2, '0')}`;
-  ctx.clickAction('toggle-day-filter', { 'data-date': todayLocal });
-  assert.match(app.innerHTML, /clear-day-filter/);
-  ctx.clickAction('clear-day-filter');
-  ctx.clickAction('open-full-cal', { 'data-date': todayLocal });
-  assert.match(app.innerHTML, /<h1>Calendar<\/h1>/);
-  ctx.clickAction('nav', { 'data-tab': 'home' });
 
   // Profile customization
   ctx.clickAction('open-profile');
@@ -284,8 +299,20 @@ test('Modular UI renders all tabs, collapsible category/account dropdowns, Theme
   ctx.dynamicInputs['#sp-note'].value = 'Detergent';
   ctx.clickAction('save-tx');
   assert.equal(ctx.elements.get('#sheet-dialog').open, false);
+  assert.match(app.innerHTML, /pot-anim-out/);
   assert.match(app.innerHTML, /Supermarket/);
   assert.match(app.innerHTML, /Detergent/);
+
+  // Deposit via pot quick action triggers deposit burst animation
+  ctx.clickAction('pot-deposit');
+  assert.equal(ctx.elements.get('#sheet-dialog').open, true);
+  ctx.dynamicInputs['#amt'].value = '1200';
+  ctx.dynamicInputs['#nt'].value = 'Bonus';
+  ctx.dynamicInputs['#dt'].value = '2026-12-16';
+  ctx.dynamicInputs['#tm'].value = '12:00';
+  ctx.clickAction('save-tx');
+  assert.match(app.innerHTML, /pot-anim-in/);
+  assert.match(app.innerHTML, /Bonus/);
 
   // Search operator >400
   ctx.docListeners.input.forEach((fn) => fn({ target: { id: 'qs', value: '>10000' } }));
@@ -302,11 +329,17 @@ test('Modular UI renders all tabs, collapsible category/account dropdowns, Theme
   ctx.clickAction('chart-hit', { 'data-chart': 'cashflow', 'data-idx': '0' });
   assert.match(app.innerHTML, /chart-tip/);
 
-  // Accounts carousel, privacy eye toggle, alerts, and savings goals
+  // Accounts carousel, visual card graphics, privacy eye toggle, alerts, and savings goals
   ctx.clickAction('nav', { 'data-tab': 'acc' });
   assert.match(app.innerHTML, /Your balance/);
   assert.match(app.innerHTML, /card-carousel/);
   assert.match(app.innerHTML, /bank-card primary/);
+  assert.match(app.innerHTML, /bank-card-art/);
+  assert.match(app.innerHTML, /bank-chip/);
+  assert.match(app.innerHTML, /bank-serial/);
+  assert.match(app.innerHTML, /type-cash/);
+  assert.match(app.innerHTML, /type-bank/);
+  assert.match(app.innerHTML, /type-credit/);
   assert.match(app.innerHTML, /Add money/);
   assert.match(app.innerHTML, /Savings goals/);
   assert.match(app.innerHTML, /Emergency fund/);

@@ -24,6 +24,16 @@
       '</g></svg>';
   }
 
+  function cardSerialLabel(acc) {
+    if (acc.type === 'cash') return 'CASH WALLET';
+    if (acc.type === 'savings') return 'SAVINGS VAULT';
+    if (acc.type === 'wallet') return 'UPI · DIGITAL';
+    var sum = 0;
+    var s = String(acc.id || acc.name || '0');
+    for (var i = 0; i < s.length; i++) sum = (sum * 31 + s.charCodeAt(i)) % 9000;
+    return '•••• ' + String(1000 + sum);
+  }
+
   function cardNetworkMark(accType) {
     if (accType === 'credit' || accType === 'bank') {
       return '<svg width="34" height="22" viewBox="0 0 34 22" aria-hidden="true">' +
@@ -31,7 +41,7 @@
         '<circle cx="22" cy="11" r="8" fill="#fbbc04" fill-opacity="0.88"/>' +
         '</svg>';
     }
-    return S.ICONS.renderAccountIcon(accType, 18);
+    return '<span class="bank-type-emblem">' + S.ICONS.renderAccountIcon(accType, 17) + '</span>';
   }
 
   function renderAccounts(state) {
@@ -95,18 +105,29 @@
       var subLine = typeInfo.label;
       if (cc && cc.dueDate) subLine += ' · Due ' + D.formatShortDate(cc.dueDate, state.set.locale, cc.dueDate.slice(0, 4) !== today.slice(0, 4));
       else if (cc && cc.owed > 0) subLine += ' · Owed';
+      var showChip = a.type === 'bank' || a.type === 'credit';
 
-      html += '<article class="bank-card ' + (isPrimary ? 'primary' : 'secondary') + '">' +
+      html += '<article class="bank-card ' + (isPrimary ? 'primary' : 'secondary') + ' type-' + ST.esc(a.type) + '">' +
+        S.GRAPHICS.renderAccountCardArt(a.type) +
         (isPrimary ? cardWatermarkSVG() : '') +
         '<div class="bank-card-top">' +
+        '<span class="bank-card-top-left">' +
         '<span class="bank-brand">' + ST.esc((state.set.appTitle || C.APP_NAME).slice(0, 1).toUpperCase()) + '.</span>' +
-        '<span>' + cardNetworkMark(a.type) + '</span>' +
+        (showChip ? S.GRAPHICS.renderCardChipSVG() + S.GRAPHICS.renderContactlessSVG() : '') +
+        '</span>' +
+        '<span class="bank-card-top-right">' +
+        '<span class="bank-serial num">' + ST.esc(cardSerialLabel(a)) + '</span>' +
+        cardNetworkMark(a.type) +
+        '</span>' +
         '</div>' +
         '<div class="bank-card-mid">' +
-        '<div style="font-size:0.75rem;font-weight:700;opacity:0.8">' + ST.esc(a.name) + '</div>' +
+        '<div class="bank-card-name">' + ST.esc(a.name) + '</div>' +
         '<div class="bank-card-bal num">' + maskVal(ST.formatSigned(bal, state.set), hide) + '</div>' +
         (cc && cc.utilization !== null && !hide
-          ? '<div style="font-size:0.68rem;opacity:0.82;margin-top:2px">' + cc.utilization + '% of ' + ST.formatMoney(a.limit, state.set) + '</div>'
+          ? '<div class="bank-util-wrap">' +
+            '<div class="bank-util-txt">' + cc.utilization + '% of ' + ST.formatMoney(a.limit, state.set) + '</div>' +
+            '<div class="bank-util-bar"><i style="width:' + Math.min(100, cc.utilization) + '%"></i></div>' +
+            '</div>'
           : '') +
         '</div>' +
         '<div class="bank-card-bot">' +

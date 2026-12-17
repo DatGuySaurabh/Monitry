@@ -267,6 +267,26 @@ h2 {
   border-top: 1px solid var(--line);
 }
 
+.hero-card.hero-compact {
+  padding: 11px 14px;
+}
+
+.hero-card.hero-compact .hero-bal {
+  font-size: clamp(1.38rem, 1.18rem + 0.8vw, 1.65rem);
+  margin-top: 1px;
+}
+
+.hero-card.hero-compact .hero-split {
+  gap: 10px;
+  margin-top: 8px;
+  padding-top: 8px;
+}
+
+.hero-card.hero-compact .v {
+  font-size: 0.94rem;
+  margin-top: 1px;
+}
+
 .stat-pill {
   display: flex;
   align-items: center;

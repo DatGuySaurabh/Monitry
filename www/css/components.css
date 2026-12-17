@@ -1064,11 +1064,11 @@ dialog::backdrop {
 
 .bank-card {
   position: relative;
-  flex: 0 0 78%;
-  max-width: 296px;
-  min-width: 236px;
-  min-height: 158px;
-  border-radius: 14px;
+  flex: 0 0 80%;
+  max-width: 304px;
+  min-width: 244px;
+  min-height: 168px;
+  border-radius: 15px;
   padding: 14px 15px;
   display: flex;
   flex-direction: column;
@@ -1078,20 +1078,47 @@ dialog::backdrop {
   background: var(--card);
   color: var(--ink);
   overflow: hidden;
+  box-shadow: var(--shadow-crisp);
+}
+
+.bank-card.secondary.type-cash {
+  background: linear-gradient(135deg, color-mix(in oklab, var(--in) 18%, var(--card)) 0%, var(--card) 100%);
+}
+
+.bank-card.secondary.type-bank {
+  background: linear-gradient(135deg, color-mix(in oklab, var(--acc) 18%, var(--card)) 0%, var(--card) 100%);
+}
+
+.bank-card.secondary.type-savings {
+  background: linear-gradient(135deg, color-mix(in oklab, #4f46e5 18%, var(--card)) 0%, var(--card) 100%);
+}
+
+.bank-card.secondary.type-credit {
+  background: linear-gradient(135deg, color-mix(in oklab, var(--sp) 18%, var(--card)) 0%, var(--card) 100%);
+}
+
+.bank-card.secondary.type-wallet {
+  background: linear-gradient(135deg, color-mix(in oklab, #0891b2 20%, var(--card)) 0%, var(--card) 100%);
 }
 
 .bank-card.primary {
-  background: var(--acc);
+  background: linear-gradient(135deg, var(--acc) 0%, color-mix(in oklab, var(--acc) 78%, #061310) 100%);
   color: var(--onacc);
   border-color: var(--ink);
   box-shadow: var(--shadow-crisp);
 }
 
+.bank-card-art,
 .bank-card-wm {
   position: absolute;
   inset: 0;
-  opacity: 0.13;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
+}
+
+.bank-card-wm {
+  opacity: 0.11;
 }
 
 .bank-card-top {
@@ -1099,7 +1126,42 @@ dialog::backdrop {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   z-index: 1;
+}
+
+.bank-card-top-left,
+.bank-card-top-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.bank-chip {
+  display: block;
+  opacity: 0.9;
+}
+
+.bank-nfc {
+  display: block;
+  opacity: 0.68;
+}
+
+.bank-serial {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  opacity: 0.78;
+}
+
+.bank-type-emblem {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: color-mix(in oklab, currentColor 12%, transparent);
+  border: 1px solid color-mix(in oklab, currentColor 20%, transparent);
 }
 
 .bank-brand {
@@ -1115,12 +1177,44 @@ dialog::backdrop {
   margin: 10px 0 8px;
 }
 
+.bank-card-name {
+  font-size: 0.76rem;
+  font-weight: 700;
+  opacity: 0.85;
+}
+
 .bank-card-bal {
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 1.3rem;
+  font-size: 1.35rem;
   letter-spacing: -0.025em;
   line-height: 1.15;
+}
+
+.bank-util-wrap {
+  margin-top: 5px;
+  max-width: 170px;
+}
+
+.bank-util-txt {
+  font-size: 0.67rem;
+  font-weight: 600;
+  opacity: 0.84;
+}
+
+.bank-util-bar {
+  height: 4px;
+  border-radius: 999px;
+  background: color-mix(in oklab, currentColor 18%, transparent);
+  margin-top: 3px;
+  overflow: hidden;
+}
+
+.bank-util-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: currentColor;
 }
 
 .bank-card-bot {
@@ -1599,6 +1693,366 @@ dialog::backdrop {
 
 .tx-sec-bar .popover-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Interactive Money Pot Hero & Expanded Info Cards */
+.pot-hero {
+  padding: 10px 12px;
+}
+
+.pot-stage {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pot-trigger {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 2px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pot-trigger:active .pot-svg {
+  transform: scale(0.95);
+}
+
+.pot-visual {
+  position: relative;
+  flex: none;
+  width: 82px;
+  height: 82px;
+  display: grid;
+  place-items: center;
+}
+
+.pot-svg {
+  display: block;
+  overflow: visible;
+  transition: transform 0.16s ease;
+}
+
+.pot-trigger:hover .pot-svg {
+  transform: translateY(-1px) scale(1.03);
+}
+
+.pot-summary {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.pot-hero .hero-bal {
+  font-size: clamp(1.38rem, 1.18rem + 0.8vw, 1.68rem);
+  margin-top: 1px;
+}
+
+.pot-subline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 3px;
+  font-size: 0.74rem;
+  color: var(--mut);
+}
+
+.pot-tap-hint {
+  font-weight: 700;
+  font-size: 0.71rem;
+  color: var(--acc);
+}
+
+.pot-burst-tag {
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 800;
+  background: var(--card);
+  border: 1.5px solid var(--line-strong);
+  box-shadow: var(--shadow-crisp);
+  white-space: nowrap;
+  pointer-events: none;
+  animation: potTagFloat 1.15s ease-out forwards;
+}
+
+.pot-liquid-shift {
+  animation: potWaveShift 4.2s ease-in-out infinite alternate;
+}
+
+.pot-coin-ambient-in {
+  animation: potCoinDrop 4.4s ease-in-out infinite;
+}
+
+.pot-coin-ambient-out {
+  animation: potCoinLift 4.4s ease-in-out infinite;
+}
+
+.pot-mouth-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: potRipple 4.4s ease-out infinite;
+}
+
+.pot-svg.pot-anim-in {
+  animation: potSquashIn 0.7s ease;
+}
+
+.pot-svg.pot-anim-out {
+  animation: potSquashOut 0.7s ease;
+}
+
+.pot-burst-in-1 { animation: potBurstDrop 0.78s cubic-bezier(0.3, 0.8, 0.4, 1) forwards; }
+.pot-burst-in-2 { animation: potBurstDrop 0.86s 0.1s cubic-bezier(0.3, 0.8, 0.4, 1) both; }
+.pot-burst-in-3 { animation: potBurstDrop 0.84s 0.18s cubic-bezier(0.3, 0.8, 0.4, 1) both; }
+
+.pot-burst-out-1 { animation: potBurstLift 0.78s cubic-bezier(0.2, 0.8, 0.3, 1) forwards; }
+.pot-burst-out-2 { animation: potBurstLift 0.88s 0.08s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+.pot-burst-out-3 { animation: potBurstLift 0.84s 0.16s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+
+@keyframes potWaveShift {
+  0% { transform: translateX(-14px); }
+  100% { transform: translateX(4px); }
+}
+
+@keyframes potCoinDrop {
+  0% { opacity: 0; transform: translate(3px, -10px) scale(0.7); }
+  12% { opacity: 1; transform: translate(6px, -2px) scale(1); }
+  36% { opacity: 1; transform: translate(14px, 19px) scale(0.85); }
+  44%, 100% { opacity: 0; transform: translate(15px, 24px) scale(0.5); }
+}
+
+@keyframes potCoinLift {
+  0%, 48% { opacity: 0; transform: translate(-12px, 8px) scale(0.55); }
+  60% { opacity: 1; transform: translate(-6px, -2px) scale(1); }
+  84% { opacity: 1; transform: translate(5px, -19px) scale(0.92); }
+  95%, 100% { opacity: 0; transform: translate(9px, -25px) scale(0.65); }
+}
+
+@keyframes potRipple {
+  0%, 32% { stroke-opacity: 0; transform: scale(0.65); }
+  38% { stroke-opacity: 0.75; transform: scale(0.95); }
+  48% { stroke-opacity: 0; transform: scale(1.22); }
+  58% { stroke-opacity: 0; transform: scale(0.7); }
+  64% { stroke-opacity: 0.65; transform: scale(1); }
+  76%, 100% { stroke-opacity: 0; transform: scale(1.22); }
+}
+
+@keyframes potBurstDrop {
+  0% { opacity: 0; transform: translateY(-14px) scale(0.7); }
+  25% { opacity: 1; transform: translateY(0) scale(1.05); }
+  82% { opacity: 1; transform: translateY(23px) scale(0.88); }
+  100% { opacity: 0; transform: translateY(29px) scale(0.5); }
+}
+
+@keyframes potBurstLift {
+  0% { opacity: 0; transform: translateY(8px) scale(0.6); }
+  24% { opacity: 1; transform: translateY(-4px) scale(1.05); }
+  82% { opacity: 1; transform: translateY(-26px) scale(0.92); }
+  100% { opacity: 0; transform: translateY(-34px) scale(0.6); }
+}
+
+@keyframes potSquashIn {
+  0%, 100% { transform: scale(1, 1); }
+  45% { transform: scale(1.05, 0.94); }
+  72% { transform: scale(0.98, 1.03); }
+}
+
+@keyframes potSquashOut {
+  0%, 100% { transform: scale(1, 1); }
+  40% { transform: scale(0.96, 1.05); }
+  75% { transform: scale(1.02, 0.98); }
+}
+
+@keyframes potTagFloat {
+  0% { opacity: 0; transform: translate(-50%, 8px) scale(0.88); }
+  18% { opacity: 1; transform: translate(-50%, -2px) scale(1); }
+  78% { opacity: 1; transform: translate(-50%, -10px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -18px) scale(0.94); }
+}
+
+@keyframes potCardsIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.pot-stats-panel {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  animation: potCardsIn 0.18s ease-out;
+}
+
+.pot-action-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.pot-act-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  border: 1px solid var(--line-strong);
+  background: var(--card-2);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 0.77rem;
+  cursor: pointer;
+}
+
+.pot-act-btn.in {
+  color: var(--in);
+  border-color: color-mix(in oklab, var(--in) 45%, var(--line-strong));
+  background: color-mix(in oklab, var(--in) 10%, var(--card));
+}
+
+.pot-act-btn.sp {
+  color: var(--sp);
+  border-color: color-mix(in oklab, var(--sp) 45%, var(--line-strong));
+  background: color-mix(in oklab, var(--sp) 10%, var(--card));
+}
+
+.pot-act-btn.tr {
+  color: var(--tr);
+  border-color: color-mix(in oklab, var(--tr) 45%, var(--line-strong));
+  background: color-mix(in oklab, var(--tr) 10%, var(--card));
+}
+
+.pot-flow-stats {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.pot-gauge-svg {
+  flex: none;
+}
+
+.pot-flow-lines {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pot-stat-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  text-align: left;
+}
+
+button.pot-stat-line {
+  cursor: pointer;
+}
+
+button.pot-stat-line:hover,
+button.pot-stat-line.active {
+  background: var(--card-2);
+}
+
+button.pot-stat-line.active {
+  outline: 1px solid var(--acc);
+}
+
+.pot-stat-k {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--mut);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.pot-flow-bar-wrap {
+  margin-top: 8px;
+}
+
+.pot-flow-bar-wrap .cashflow-bar {
+  margin-top: 0;
+}
+
+.pot-pulse-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 12px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+}
+
+.pot-pulse-item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  font-size: 0.76rem;
+}
+
+.pot-pulse-item .k {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pot-pulse-item b {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--font-display);
+  font-size: 0.76rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pot-liquid-shift,
+  .pot-coin-ambient-in,
+  .pot-coin-ambient-out,
+  .pot-mouth-ring,
+  .pot-svg.pot-anim-in,
+  .pot-svg.pot-anim-out,
+  .pot-burst-in-1,
+  .pot-burst-in-2,
+  .pot-burst-in-3,
+  .pot-burst-out-1,
+  .pot-burst-out-2,
+  .pot-burst-out-3,
+  .pot-burst-tag,
+  .pot-stats-panel {
+    animation: none;
+  }
 }
 
 

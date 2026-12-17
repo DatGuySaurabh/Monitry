@@ -58,6 +58,9 @@
       insAccount: '',
       newCatIcon: 'tag',
       moreIconsOpen: false,
+      potExpanded: false,
+      potAnim: '',
+      potAnimAmt: 0,
       chartFocus: { cashflow: null, balance: null, weekday: null, year: null }
     },
     sheetState: null,
@@ -287,6 +290,16 @@
       if (willOpen && $('#qs') && typeof $('#qs').focus === 'function') $('#qs').focus();
       return;
     }
+    if (act === 'toggle-pot-cards') {
+      ui.potExpanded = !ui.potExpanded;
+      ui.periodMenuOpen = false;
+      ui.txFilterMenu = '';
+      render();
+      return;
+    }
+    if (act === 'pot-deposit') { dlg.openTxSheet(null, { t: 'i' }); return; }
+    if (act === 'pot-withdraw') { dlg.openTxSheet(null, { t: 'e' }); return; }
+    if (act === 'pot-transfer') { dlg.openTxSheet(null, { t: 't' }); return; }
     if (act === 'toggle-tx-type-menu') {
       ui.txFilterMenu = ui.txFilterMenu === 'type' ? '' : 'type';
       ui.periodMenuOpen = false;
@@ -586,6 +599,8 @@
       saveState();
       ui.anchor = obj.d;
       ui.calSelected = obj.d;
+      ui.potAnim = obj.t === 'i' ? 'in' : obj.t === 'e' ? 'out' : '';
+      ui.potAnimAmt = obj.a;
       dlg.closeSheetDialog();
       render();
       showToast(splitAmt > 0 ? 'Saved split bill (2 entries)' : (wasEdit ? 'Transaction updated' : 'Transaction saved'));
@@ -606,6 +621,8 @@
       state.tx.push(dup);
       saveState();
       ui.anchor = dup.d;
+      ui.potAnim = dup.t === 'i' ? 'in' : dup.t === 'e' ? 'out' : '';
+      ui.potAnimAmt = dup.a;
       dlg.closeSheetDialog();
       render();
       showToast('Duplicated for today');

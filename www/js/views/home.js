@@ -86,22 +86,14 @@
     var curYear = D.todayStr().slice(0, 4);
 
     Object.keys(grouped).sort().reverse().forEach(function (d) {
-      var ev = 0;
-      var iv = 0;
-      grouped[d].sort(ST.sortTxDesc).forEach(function (t) {
-        if (t.t === 'e') ev += t.a;
-        else if (t.t === 'i') iv += t.a;
-      });
+      grouped[d].sort(ST.sortTxDesc);
       var dLabel = D.localDateFromYMD(d).toLocaleDateString(loc, {
         weekday: 'short',
         day: 'numeric',
         month: 'short',
         year: d.slice(0, 4) !== curYear ? 'numeric' : undefined
       });
-      html += '<div class="day-head"><span>' + ST.esc(dLabel) + '</span><span>' +
-        (iv ? '<span class="in">+' + ST.formatMoney(iv, state.set) + '</span> ' : '') +
-        (ev ? '<span class="sp">−' + ST.formatMoney(ev, state.set) + '</span>' : '') +
-        '</span></div>';
+      html += '<div class="day-head"><span>' + ST.esc(dLabel) + '</span></div>';
       html += '<div class="tx-group">' + grouped[d].map(function (t) {
         return txRowHTML(state, t, false);
       }).join('') + '</div>';
@@ -175,19 +167,55 @@
 
   function summaryCardsHTML(state, E, I, r, accFilter, mode) {
     var ST = S.STORE;
-    var D = S.DATES;
     var IC = S.ICONS;
     var useCarry = state.set.carry && mode !== 'all';
     var carried = useCarry ? ST.carryBalanceBefore(state, r[0], accFilter) : 0;
     var periodNet = I - E;
     var bal = carried + periodNet;
-    var today = D.todayStr();
-    var monthPre = today.slice(0, 7);
-    var isLivePeriod = mode !== 'all' && mode !== 'c' && r && today >= r[0] && today <= r[1];
-    var todaySpend = isLivePeriod ? ST.sumAmounts(state.tx.filter(function (t) { return t.t === 'e' && t.d === today && (!accFilter || t.ac === accFilter); })) : 0;
-    var monthSpend = isLivePeriod ? ST.sumAmounts(state.tx.filter(function (t) { return t.t === 'e' && t.d.slice(0, 7) === monthPre && (!accFilter || t.ac === accFilter); })) : 0;
     var hide = Boolean(state.set.hideBalances);
     var msk = function (txt) { return hide ? '••••••' : txt; };
+
+    return '<div class="hero-card hero-compact">' +
+      '<div class="hero-top">' +
+      '<div><div class="k">' + (useCarry ? 'Balance' : 'Period balance') + '</div>' +
+      '<div class="hero-bal num ' + (!hide && bal < 0 ? 'sp' : '') + '">' + msk(ST.formatSigned(bal, state.set)) + '</div></div>' +
+      '<div style="display:flex;align-items:center;gap:8px">' +
+      (useCarry
+        ? '<div style="text-align:right"><div class="k">Period net</div><b class="num ' + (!hide && periodNet < 0 ? 'sp' : 'in') + '">' + msk((periodNet >= 0 ? '+' : '−') + ST.formatMoney(Math.abs(periodNet), state.set)) + '</b></div>'
+        : '') +
+      '<button type="button" class="neo-eye-btn" data-action="toggle-privacy" aria-pressed="' + (hide ? 'true' : 'false') + '" aria-label="' + (hide ? 'Show balances' : 'Hide balances') + '">' +
+      IC.svg(hide ? 'eyeOff' : 'eye', 15) + '</button>' +
+      '</div></div>' +
+      '<div class="hero-split">' +
+      '<div class="stat-pill"><span class="stat-dot" style="background:var(--sp)"></span><div><div class="k">Spent</div><div class="v sp">' + msk('−' + ST.formatMoney(E, state.set)) + '</div></div></div>' +
+      '<div class="stat-pill"><span class="stat-dot" style="background:var(--in)"></span><div><div class="k">Income</div><div class="v in">' + msk('+' + ST.formatMoney(I, state.set)) + '</div></div></div>' +
+      '</div></div>';
+  }
+
+  function potHeroHTML(state, E, I, r, L, ui) {
+    var ST = S.STORE;
+    var D = S.DATES;
+    var IC = S.ICONS;
+    var G = S.GRAPHICS;
+    var accFilter = ui.filterAcc;
+    var mode = ui.mode;
+    var useCarry = state.set.carry && mode !== 'all';
+    var carried = useCarry ? ST.carryBalanceBefore(state, r[0], accFilter) : 0;
+    var periodNet = I - E;
+    var bal = carried + periodNet;
+    var hide = Boolean(state.set.hideBalances);
+    var msk = function (txt) { return hide ? '••••••' : txt; };
+    var expanded = Boolean(ui.potExpanded);
+    var animDir = ui.potAnim || '';
+    var animAmt = Number(ui.potAnimAmt) || 0;
+
+    var fillPct = bal <= 0
+      ? 16
+      : Math.max(22, Math.min(88, Math.round((bal / Math.max(bal + E, 1)) * 88)));
+
+    var today = D.todayStr();
+    var isLivePeriod = mode !== 'all' && mode !== 'c' && r && today >= r[0] && today <= r[1];
+    var todaySpend = isLivePeriod ? ST.sumAmounts(state.tx.filter(function (t) { return t.t === 'e' && t.d === today && (!accFilter || t.ac === accFilter); })) : 0;
 
     var cfTot = I + E;
     var incShare = cfTot > 0 ? Math.round((I / cfTot) * 100) : 0;
@@ -198,103 +226,120 @@
       : 'Outflow only';
     var savCls = savRate !== null && savRate >= 0 ? 'in' : 'sp';
 
-    return '<div class="hero-card">' +
-      '<div class="hero-top">' +
-      '<div><div class="k">' + (useCarry ? 'Balance (incl. opening)' : 'Period balance') + '</div>' +
-      '<div class="hero-bal num ' + (!hide && bal < 0 ? 'sp' : '') + '">' + msk(ST.formatSigned(bal, state.set)) + '</div></div>' +
-      '<div style="display:flex;align-items:center;gap:8px">' +
+    var burstTag = (animDir && animAmt > 0 && !hide)
+      ? '<span class="pot-burst-tag ' + (animDir === 'in' ? 'in' : 'sp') + '">' +
+        (animDir === 'in' ? '+' : '−') + ST.formatMoney(animAmt, state.set) + '</span>'
+      : '';
+
+    var html = '<div class="hero-card pot-hero' + (expanded ? ' is-expanded' : '') + '">' +
+      '<div class="pot-stage">' +
+      '<button type="button" class="pot-trigger" data-action="toggle-pot-cards" aria-expanded="' + (expanded ? 'true' : 'false') + '" aria-controls="pot-stats-panel">' +
+      '<span class="pot-visual">' +
+      G.renderMoneyPotSVG({
+        size: 82,
+        fillPct: fillPct,
+        anim: animDir,
+        expanded: expanded,
+        negative: !hide && bal < 0,
+        currency: state.set.currency || '₹'
+      }) +
+      burstTag +
+      '</span>' +
+      '<span class="pot-summary">' +
+      '<span class="k">' + (useCarry ? 'Balance' : 'Period balance') + '</span>' +
+      '<span class="hero-bal num ' + (!hide && bal < 0 ? 'sp' : '') + '">' + msk(ST.formatSigned(bal, state.set)) + '</span>' +
+      '<span class="pot-subline">' +
       (useCarry
-        ? '<div style="text-align:right"><div class="k">Period net</div><b class="num ' + (!hide && periodNet < 0 ? 'sp' : 'in') + '">' + msk((periodNet >= 0 ? '+' : '−') + ST.formatMoney(Math.abs(periodNet), state.set)) + '</b></div>'
-        : '') +
+        ? '<span>Period net <b class="num ' + (!hide && periodNet < 0 ? 'sp' : 'in') + '">' + msk((periodNet >= 0 ? '+' : '−') + ST.formatMoney(Math.abs(periodNet), state.set)) + '</b></span>'
+        : '<span>' + L.length + ' entries</span>') +
+      '<span class="pot-tap-hint">' + (expanded ? 'Hide stats ▴' : 'Tap pot for stats ▾') + '</span>' +
+      '</span>' +
+      '</span>' +
+      '</button>' +
       '<button type="button" class="neo-eye-btn" data-action="toggle-privacy" aria-pressed="' + (hide ? 'true' : 'false') + '" aria-label="' + (hide ? 'Show balances' : 'Hide balances') + '">' +
       IC.svg(hide ? 'eyeOff' : 'eye', 15) + '</button>' +
-      '</div></div>' +
-      (useCarry ? '<div class="k" style="margin-top:4px">Opening: ' + msk(ST.formatSigned(carried, state.set)) + '</div>' : '') +
-      '<div class="hero-split">' +
-      '<div class="stat-pill"><span class="stat-dot" style="background:var(--sp)"></span><div><div class="k">Spent</div><div class="v sp">' + msk('−' + ST.formatMoney(E, state.set)) + '</div></div></div>' +
-      '<div class="stat-pill"><span class="stat-dot" style="background:var(--in)"></span><div><div class="k">Income</div><div class="v in">' + msk('+' + ST.formatMoney(I, state.set)) + '</div></div></div>' +
-      '</div>' +
-      (!hide && cfTot > 0
-        ? '<div class="cashflow-bar-wrap">' +
+      '</div>';
+
+    if (expanded) {
+      var expTx = L.filter(function (t) { return t.t === 'e' && (!accFilter || t.ac === accFilter); });
+      var incTx = L.filter(function (t) { return t.t === 'i' && (!accFilter || t.ac === accFilter); });
+      var startSpan = mode === 'all' ? (L.length ? L.reduce(function (m, t) { return t.d < m ? t.d : m; }, today) : today) : r[0];
+      var endSpan = mode === 'all' ? (L.length ? L.reduce(function (m, t) { return t.d > m ? t.d : m; }, startSpan) : today) : (r[1] < today ? r[1] : today);
+      if (endSpan < startSpan) endSpan = startSpan;
+      var elapsedDays = D.daysBetweenInclusive(startSpan, endSpan);
+      var dailyAvg = E / elapsedDays;
+
+      var catMap = {};
+      expTx.forEach(function (t) { catMap[t.c] = (catMap[t.c] || 0) + t.a; });
+      var topCat = Object.keys(catMap).sort(function (a, b) { return catMap[b] - catMap[a]; })[0] || '';
+      var topCatAmt = topCat ? catMap[topCat] : 0;
+      var topCatPct = E > 0 && topCatAmt > 0 ? Math.round((topCatAmt / E) * 100) : 0;
+      var topCatMeta = topCat ? catMeta(state, 'e', topCat) : null;
+      var biggest = expTx.slice().sort(function (a, b) { return b.a - a.a; })[0] || null;
+
+      html += '<div class="pot-stats-panel" id="pot-stats-panel">' +
+        '<div class="pot-action-row">' +
+        '<button type="button" class="pot-act-btn in" data-action="pot-deposit">' + IC.svg('plus', 13) + ' Deposit</button>' +
+        '<button type="button" class="pot-act-btn sp" data-action="pot-withdraw">− Withdraw</button>' +
+        '<button type="button" class="pot-act-btn tr" data-action="pot-transfer">' + IC.svg('transfer', 13) + ' Transfer</button>' +
+        '</div>' +
+        '<div class="pot-flow-stats">' +
+        G.renderPotFlowGauge(hide ? null : savRate, I > 0, E > 0) +
+        '<div class="pot-flow-lines">' +
+        '<button type="button" class="pot-stat-line' + (ui.filterType === 'i' ? ' active' : '') + '" data-action="set-ftype" data-val="' + (ui.filterType === 'i' ? '' : 'i') + '">' +
+        '<span class="pot-stat-k"><span class="stat-dot" style="background:var(--in)"></span>Deposited <small class="k">(' + incTx.length + ')</small></span>' +
+        '<b class="num in">' + msk('+' + ST.formatMoney(I, state.set)) + '</b>' +
+        '</button>' +
+        '<button type="button" class="pot-stat-line' + (ui.filterType === 'e' ? ' active' : '') + '" data-action="set-ftype" data-val="' + (ui.filterType === 'e' ? '' : 'e') + '">' +
+        '<span class="pot-stat-k"><span class="stat-dot" style="background:var(--sp)"></span>Withdrawn <small class="k">(' + expTx.length + ')</small></span>' +
+        '<b class="num sp">' + msk('−' + ST.formatMoney(E, state.set)) + '</b>' +
+        '</button>' +
+        '<div class="pot-stat-line static">' +
+        '<span class="pot-stat-k"><span class="stat-dot" style="background:var(--acc)"></span>Net flow</span>' +
+        '<b class="num ' + (!hide && periodNet < 0 ? 'sp' : 'in') + '">' + msk((periodNet >= 0 ? '+' : '−') + ST.formatMoney(Math.abs(periodNet), state.set)) + '</b>' +
+        '</div>' +
+        '</div>' +
+        '</div>';
+
+      if (!hide && cfTot > 0) {
+        html += '<div class="pot-flow-bar-wrap">' +
           '<div class="cashflow-bar" role="img" aria-label="Income vs spent ratio">' +
           (I > 0 ? '<i class="in" style="width:' + incShare + '%"></i>' : '') +
           (E > 0 ? '<i class="sp" style="width:' + spShare + '%"></i>' : '') +
           '</div>' +
-          '<div class="cashflow-bar-meta"><span>Income vs Spent</span><b class="' + savCls + '">' + ST.esc(savLabel) + '</b></div>' +
-          '</div>'
-        : '') +
-      (isLivePeriod
-        ? '<div class="pulse-strip">' +
-          '<span class="pulse-chip">Today <b class="num sp">' + msk('−' + ST.formatMoney(todaySpend, state.set)) + '</b></span>' +
-          '<span class="pulse-chip">This month <b class="num sp">' + msk('−' + ST.formatMoney(monthSpend, state.set)) + '</b></span>' +
-          '</div>'
-        : '') +
-      '</div>';
-  }
-
-  function miniHeatmapHTML(state, r, L, ui, today) {
-    var ST = S.STORE;
-    var D = S.DATES;
-    var loc = state.set.locale || 'en-IN';
-    var stripAnchor = ui.anchor;
-    if (ui.mode !== 'w') {
-      if (ui.dayFilter && ui.dayFilter >= r[0] && ui.dayFilter <= r[1]) stripAnchor = ui.dayFilter;
-      else if (today >= r[0] && today <= r[1]) stripAnchor = today;
-      else if (L && L.length) {
-        stripAnchor = L.reduce(function (m, t) { return t.d > m ? t.d : m; }, r[0]);
-      } else {
-        stripAnchor = r[1];
+          '<div class="cashflow-bar-meta"><span>Inflow vs Outflow</span><b class="' + savCls + '">' + ST.esc(savLabel) + '</b></div>' +
+          '</div>';
       }
-    }
-    var wr = D.rangeFor('w', stripAnchor, state.set.weekStart);
-    var expMap = {};
-    var maxE = 1;
-    state.tx.forEach(function (t) {
-      if (t.t !== 'e' || t.d < wr[0] || t.d > wr[1]) return;
-      if (ui.filterAcc && t.ac !== ui.filterAcc) return;
-      expMap[t.d] = (expMap[t.d] || 0) + t.a;
-      if (expMap[t.d] > maxE) maxE = expMap[t.d];
-    });
 
-    var weekTitle = (today >= wr[0] && today <= wr[1])
-      ? 'This week'
-      : ('Week · ' + D.formatShortDate(wr[0], loc) + ' – ' + D.formatShortDate(wr[1], loc));
+      html += '<div class="pot-pulse-list">' +
+        (isLivePeriod
+          ? '<div class="pot-pulse-item"><span class="k">Today</span><b class="num sp">' + msk('−' + ST.formatMoney(todaySpend, state.set)) + '</b></div>'
+          : '<div class="pot-pulse-item"><span class="k">Entries</span><b class="num">' + L.length + '</b></div>') +
+        '<div class="pot-pulse-item"><span class="k">Daily avg</span><b class="num">' + msk(ST.formatMoney(dailyAvg, state.set)) + '/d</b></div>' +
+        (topCat
+          ? '<div class="pot-pulse-item"><span class="k" style="display:inline-flex;align-items:center;gap:4px"><span style="color:' + ST.esc(topCatMeta[0]) + '">' + IC.renderCategoryIcon(topCatMeta[1], topCat, 12) + '</span>Top · ' + ST.esc(topCat) + '</span><b class="num">' + msk(ST.formatMoney(topCatAmt, state.set)) + ' <small class="k">(' + topCatPct + '%)</small></b></div>'
+          : '<div class="pot-pulse-item"><span class="k">Top spend</span><b class="k">None</b></div>') +
+        (biggest
+          ? '<div class="pot-pulse-item"><span class="k">Biggest</span><b class="num sp">' + ST.esc(biggest.n || biggest.c) + ' · ' + msk('−' + ST.formatMoney(biggest.a, state.set)) + '</b></div>'
+          : '<div class="pot-pulse-item"><span class="k">Span</span><b class="num">' + elapsedDays + 'd</b></div>') +
+        '</div>';
 
-    var tiles = '';
-    for (var i = 0; i < 7; i++) {
-      var ds = D.addDays(wr[0], i);
-      var ev = expMap[ds] || 0;
-      var heatPct = ev > 0 ? Math.round(10 + (ev / maxE) * 28) : 0;
-      var bgStyle = heatPct ? 'background:color-mix(in oklab,var(--sp) ' + heatPct + '%,var(--card))' : '';
-      var dtObj = D.localDateFromYMD(ds);
-      var wd = dtObj.toLocaleDateString(loc, { weekday: 'short' }).slice(0, 2);
-      var dayNum = D.parseYMD(ds).d;
-      var cls = 'mini-day' + (ds === today ? ' today' : '') + (ui.dayFilter === ds ? ' sel' : '');
-      tiles += '<button type="button" class="' + cls + '" style="' + bgStyle + '" data-action="toggle-day-filter" data-date="' + ds + '" aria-pressed="' + (ui.dayFilter === ds ? 'true' : 'false') + '" aria-label="Filter ' + ds + '">' +
-        '<span class="mini-wd">' + ST.esc(wd) + '</span>' +
-        '<b class="mini-num">' + dayNum + '</b>' +
-        '<small class="mini-amt num">' + (ev > 0 ? ST.formatCompact(ev, state.set) : '·') + '</small>' +
-        '</button>';
+      html += '</div>';
     }
 
-    return '<div class="mini-heat-wrap">' +
-      '<div class="mini-heat-head">' +
-      '<span class="k" style="font-weight:600">' + ST.esc(weekTitle) +
-      (ui.dayFilter ? ' · <button type="button" class="inline-clear" data-action="clear-day-filter">Clear day</button>' : '') +
-      '</span>' +
-      '<button type="button" class="ghost-link" data-action="open-full-cal" data-date="' + ST.esc(stripAnchor) + '">Full Calendar →</button>' +
-      '</div>' +
-      '<div class="mini-heat">' + tiles + '</div></div>';
+    html += '</div>';
+    return html;
   }
 
   function renderHome(state, r, L, E, I, ui) {
     var ST = S.STORE;
     var D = S.DATES;
     var IC = S.ICONS;
-    var html = summaryCardsHTML(state, E, I, r, ui.filterAcc, ui.mode);
-    var today = D.todayStr();
-
     var nw = ST.netWorthSummary(state);
+    var html = potHeroHTML(state, E, I, r, L, ui);
+    ui.potAnim = '';
+    ui.potAnimAmt = 0;
+    var today = D.todayStr();
     state.acc.forEach(function (a) {
       if (a.type !== 'credit') return;
       var info = ST.creditCardDueInfo(a, nw.balances[a.id], today);
@@ -339,8 +384,6 @@
         '<div class="budget-strip-sub">' + statusText + ST.esc(carryNote) + '</div>' +
         '</div>';
     }
-
-    html += miniHeatmapHTML(state, r, L, ui, today);
 
     var typeNames = { '': 'All types', e: 'Expense', i: 'Income', t: 'Transfer' };
     var selAcc = ui.filterAcc ? accById(state, ui.filterAcc) : null;

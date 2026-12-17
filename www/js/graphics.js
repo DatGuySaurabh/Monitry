@@ -47,9 +47,138 @@
     return '<svg width="72" height="72" viewBox="0 0 72 72" fill="none" aria-hidden="true">' + art + '</svg>';
   }
 
+  function renderMoneyPotSVG(opts) {
+    var o = opts || {};
+    var sz = o.size || 88;
+    var fillPct = Math.max(14, Math.min(92, Number(o.fillPct) || 45));
+    var fillY = Math.round(104 - (fillPct / 100) * 60);
+    var anim = o.anim || '';
+    var expanded = Boolean(o.expanded);
+    var isNeg = Boolean(o.negative);
+    var esc = S.STORE ? S.STORE.esc : function (v) {
+      return String(v || '').replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    };
+    var sym = esc(o.currency || '₹');
+    var liquidColor = isNeg ? 'var(--sp)' : 'var(--acc)';
+    var potCls = 'pot-svg' + (anim ? ' pot-anim-' + anim : '') + (expanded ? ' is-open' : '');
+    var bellyPath = 'M44 38 C44 43 24 50 24 75 C24 98 38 108 60 108 C82 108 96 98 96 75 C96 50 76 43 76 38 Z';
+
+    return '<svg class="' + potCls + '" width="' + sz + '" height="' + sz + '" viewBox="0 0 120 120" fill="none" aria-hidden="true">' +
+      '<defs>' +
+      '<clipPath id="pot-belly-clip"><path d="' + bellyPath + '"/></clipPath>' +
+      '</defs>' +
+      '<ellipse cx="60" cy="112" rx="30" ry="4.5" fill="var(--hard-shadow)"/>' +
+      '<path d="' + bellyPath + '" fill="var(--card-2)"/>' +
+      '<g clip-path="url(#pot-belly-clip)">' +
+      '<g class="pot-liquid-shift">' +
+      '<path class="pot-wave-back" d="M-20 ' + (fillY + 2) + ' Q 10 ' + (fillY - 5) + ' 40 ' + (fillY + 2) + ' T 100 ' + (fillY + 2) + ' T 160 ' + (fillY + 2) + ' V 114 H -20 Z" fill="' + liquidColor + '" fill-opacity="0.28"/>' +
+      '<path class="pot-wave-front" d="M-20 ' + fillY + ' Q 15 ' + (fillY + 6) + ' 50 ' + fillY + ' T 120 ' + fillY + ' T 180 ' + fillY + ' V 114 H -20 Z" fill="' + liquidColor + '" fill-opacity="0.55"/>' +
+      '</g>' +
+      '<ellipse cx="47" cy="100" rx="8" ry="3.2" fill="var(--warn)" fill-opacity="0.65" stroke="var(--ink)" stroke-opacity="0.25" stroke-width="1"/>' +
+      '<ellipse cx="62" cy="101.5" rx="9" ry="3.5" fill="var(--warn)" fill-opacity="0.82" stroke="var(--ink)" stroke-opacity="0.25" stroke-width="1"/>' +
+      '<ellipse cx="73" cy="99" rx="7.5" ry="3" fill="var(--warn)" fill-opacity="0.6" stroke="var(--ink)" stroke-opacity="0.25" stroke-width="1"/>' +
+      '</g>' +
+      '<path d="' + bellyPath + '" stroke="var(--ink)" stroke-width="2.4" stroke-linejoin="round"/>' +
+      '<path d="M33 66 C31 76 34 88 40 95" stroke="#ffffff" stroke-opacity="0.48" stroke-width="2.6" stroke-linecap="round"/>' +
+      '<rect x="38" y="30" width="44" height="8.5" rx="4.25" fill="var(--card)" stroke="var(--ink)" stroke-width="2.4"/>' +
+      '<ellipse class="pot-mouth-ring" cx="60" cy="34" rx="14" ry="2.6" stroke="var(--acc)" stroke-width="1.6" stroke-opacity="0"/>' +
+      '<text x="60" y="79" text-anchor="middle" font-size="18" font-weight="800" fill="var(--ink)" fill-opacity="0.82" style="font-family:var(--font-display)">' + sym + '</text>' +
+      '<g class="pot-coin pot-coin-ambient-in">' +
+      '<circle cx="44" cy="14" r="7.5" fill="var(--in)" stroke="var(--ink)" stroke-width="1.6"/>' +
+      '<path d="M44 10.6v6.8M40.6 14h6.8" stroke="var(--onacc)" stroke-width="1.8" stroke-linecap="round"/>' +
+      '</g>' +
+      '<g class="pot-coin pot-coin-ambient-out">' +
+      '<circle cx="76" cy="26" r="7" fill="var(--sp)" stroke="var(--ink)" stroke-width="1.6"/>' +
+      '<path d="M72.8 26h6.4" stroke="var(--onacc)" stroke-width="1.8" stroke-linecap="round"/>' +
+      '</g>' +
+      (anim === 'in'
+        ? '<g class="pot-burst pot-burst-in-1"><circle cx="52" cy="10" r="7.5" fill="var(--in)" stroke="var(--ink)" stroke-width="1.6"/><path d="M52 6.8v6.4M48.8 10h6.4" stroke="var(--onacc)" stroke-width="1.8" stroke-linecap="round"/></g>' +
+          '<g class="pot-burst pot-burst-in-2"><circle cx="62" cy="6" r="8" fill="var(--warn)" stroke="var(--ink)" stroke-width="1.6"/><text x="62" y="9" text-anchor="middle" font-size="9" font-weight="800" fill="var(--ink)">' + sym + '</text></g>' +
+          '<g class="pot-burst pot-burst-in-3"><circle cx="70" cy="12" r="6.8" fill="var(--in)" stroke="var(--ink)" stroke-width="1.6"/><path d="M70 9.2v5.6M67.2 12h5.6" stroke="var(--onacc)" stroke-width="1.6" stroke-linecap="round"/></g>'
+        : '') +
+      (anim === 'out'
+        ? '<g class="pot-burst pot-burst-out-1"><circle cx="52" cy="30" r="7.2" fill="var(--sp)" stroke="var(--ink)" stroke-width="1.6"/><path d="M49 30h6" stroke="var(--onacc)" stroke-width="1.8" stroke-linecap="round"/></g>' +
+          '<g class="pot-burst pot-burst-out-2"><circle cx="62" cy="28" r="7.8" fill="var(--sp)" stroke="var(--ink)" stroke-width="1.6"/><text x="62" y="31" text-anchor="middle" font-size="9" font-weight="800" fill="var(--onacc)">' + sym + '</text></g>' +
+          '<g class="pot-burst pot-burst-out-3"><circle cx="71" cy="31" r="6.5" fill="var(--warn)" stroke="var(--ink)" stroke-width="1.6"/><path d="M68.4 31h5.2" stroke="var(--ink)" stroke-width="1.6" stroke-linecap="round"/></g>'
+        : '') +
+      '</svg>';
+  }
+
+  function renderPotFlowGauge(savRate, hasIncome, hasExpense) {
+    var sz = 66;
+    var r = 25;
+    var c = 2 * Math.PI * r;
+    var pct = savRate !== null ? Math.max(0, Math.min(100, savRate)) : (hasIncome ? 100 : 0);
+    var offset = c - (pct / 100) * c;
+    var ringColor = savRate !== null && savRate < 0 ? 'var(--sp)' : (!hasIncome && hasExpense ? 'var(--sp)' : 'var(--in)');
+    var centerTxt = savRate !== null ? (savRate + '%') : (hasExpense ? '−' : '0%');
+    var subLbl = savRate !== null ? (savRate >= 0 ? 'saved' : 'over') : (hasExpense ? 'out' : 'idle');
+
+    return '<svg class="pot-gauge-svg" width="' + sz + '" height="' + sz + '" viewBox="0 0 66 66" role="img" aria-label="Savings rate ' + centerTxt + '">' +
+      '<circle cx="33" cy="33" r="' + r + '" fill="none" stroke="var(--card)" stroke-width="6"/>' +
+      '<circle cx="33" cy="33" r="' + r + '" fill="none" stroke="' + ringColor + '" stroke-width="6" stroke-linecap="round" stroke-dasharray="' + c.toFixed(1) + '" stroke-dashoffset="' + offset.toFixed(1) + '" transform="rotate(-90 33 33)"/>' +
+      '<text x="33" y="32" font-size="13" font-weight="800" text-anchor="middle" style="fill:var(--ink);font-family:var(--font-display)">' + centerTxt + '</text>' +
+      '<text x="33" y="43" font-size="8.5" font-weight="700" text-anchor="middle" style="fill:var(--mut);text-transform:uppercase;letter-spacing:0.04em">' + subLbl + '</text>' +
+      '</svg>';
+  }
+
+  function renderAccountCardArt(accType) {
+    var art = '';
+    if (accType === 'cash') {
+      art = '<circle cx="242" cy="36" r="46" fill="currentColor" fill-opacity="0.08"/>' +
+        '<circle cx="242" cy="36" r="28" stroke="currentColor" stroke-opacity="0.2" stroke-width="1.5" stroke-dasharray="4 4"/>' +
+        '<rect x="176" y="88" width="96" height="58" rx="9" transform="rotate(-10 224 117)" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.5"/>' +
+        '<circle cx="224" cy="117" r="14" stroke="currentColor" stroke-opacity="0.24" stroke-width="1.5"/>' +
+        '<path d="M16 144 Q 80 118 148 138 T 288 124" stroke="currentColor" stroke-opacity="0.14" stroke-width="1.6" fill="none"/>';
+    } else if (accType === 'savings') {
+      art = '<circle cx="236" cy="48" r="54" fill="currentColor" fill-opacity="0.07"/>' +
+        '<circle cx="236" cy="48" r="36" stroke="currentColor" stroke-opacity="0.18" stroke-width="1.5"/>' +
+        '<path d="M18 150 L 82 104 L 128 126 L 194 74 L 284 128 L 284 166 L 18 166 Z" fill="currentColor" fill-opacity="0.11"/>' +
+        '<path d="M18 150 L 82 104 L 128 126 L 194 74 L 284 128" stroke="currentColor" stroke-opacity="0.26" stroke-width="1.8" stroke-linejoin="round" fill="none"/>';
+    } else if (accType === 'credit') {
+      art = '<circle cx="236" cy="36" r="58" fill="currentColor" fill-opacity="0.08"/>' +
+        '<circle cx="264" cy="112" r="48" fill="currentColor" fill-opacity="0.1"/>' +
+        '<path d="M-10 128 C 60 88, 130 148, 210 102 C 250 80, 275 94, 300 76" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.8" fill="none"/>' +
+        '<path d="M-10 144 C 70 104, 140 162, 224 118 C 256 100, 278 112, 300 96" stroke="currentColor" stroke-opacity="0.14" stroke-width="1.4" fill="none"/>';
+    } else if (accType === 'wallet') {
+      art = '<circle cx="238" cy="80" r="62" stroke="currentColor" stroke-opacity="0.14" stroke-width="1.5"/>' +
+        '<circle cx="238" cy="80" r="40" stroke="currentColor" stroke-opacity="0.2" stroke-width="1.5" stroke-dasharray="6 4"/>' +
+        '<circle cx="238" cy="80" r="20" fill="currentColor" fill-opacity="0.1"/>' +
+        '<path d="M238 66 L 229 82 H 238 L 235 94 L 247 77 H 238 Z" fill="currentColor" fill-opacity="0.34"/>';
+    } else {
+      art = '<path d="M-10 112 Q 70 68 150 104 T 300 84" stroke="currentColor" stroke-opacity="0.2" stroke-width="2" fill="none"/>' +
+        '<path d="M-10 132 Q 78 90 158 122 T 300 106 L 300 166 L -10 166 Z" fill="currentColor" fill-opacity="0.1"/>' +
+        '<circle cx="242" cy="40" r="44" fill="currentColor" fill-opacity="0.08"/>' +
+        '<circle cx="242" cy="40" r="24" stroke="currentColor" stroke-opacity="0.2" stroke-width="1.4"/>';
+    }
+    return '<svg class="bank-card-art" viewBox="0 0 280 160" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + art + '</svg>';
+  }
+
+  function renderCardChipSVG() {
+    return '<svg class="bank-chip" width="32" height="24" viewBox="0 0 32 24" aria-hidden="true">' +
+      '<rect x="1" y="1" width="30" height="22" rx="5" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4"/>' +
+      '<path d="M1 9h10M21 9h10M1 15h10M21 15h10M11 1v22M21 1v22" stroke="currentColor" stroke-opacity="0.38" stroke-width="1.1"/>' +
+      '</svg>';
+  }
+
+  function renderContactlessSVG() {
+    return '<svg class="bank-nfc" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
+      '<path d="M7.5 15.5a5 5 0 0 0 0-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' +
+      '<path d="M11 18a8.5 8.5 0 0 0 0-12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' +
+      '<path d="M14.5 20.5a12 12 0 0 0 0-17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' +
+      '</svg>';
+  }
+
   S.GRAPHICS = {
     renderAvatar: renderAvatar,
     renderBudgetRing: renderBudgetRing,
-    renderEmptyArt: renderEmptyArt
+    renderEmptyArt: renderEmptyArt,
+    renderMoneyPotSVG: renderMoneyPotSVG,
+    renderPotFlowGauge: renderPotFlowGauge,
+    renderAccountCardArt: renderAccountCardArt,
+    renderCardChipSVG: renderCardChipSVG,
+    renderContactlessSVG: renderContactlessSVG
   };
 })(typeof window !== 'undefined' ? window : globalThis);
