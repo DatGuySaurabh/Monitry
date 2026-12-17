@@ -5,7 +5,7 @@
   var THEMES = [
     {
       id: 'emerald',
-      name: 'TallyMint emerald',
+      name: 'Monitry emerald',
       tagline: 'Balanced, fresh, focused',
       dark: { bg: '#0c1513', surface: '#15221f', text: '#edf4f1', muted: '#9db2ac', accent: '#52d1ae', onAccent: '#08201a' },
       light: { bg: '#f1f5f3', surface: '#ffffff', text: '#112622', muted: '#4f635e', accent: '#176654', onAccent: '#ffffff' }
@@ -187,14 +187,17 @@
   var AVATARS = ['orb', 'waves', 'prism', 'leaf', 'peak', 'grid'];
 
   S.CONSTANTS = {
-    APP_NAME: 'TallyMint',
-    STORAGE_KEY: 'tallymint',
-    LEGACY_STORAGE_KEY: 'spendly',
-    THEME_KEY: 'tallymint-theme',
-    LEGACY_THEME_KEY: 'spendly-theme',
-    PALETTE_KEY: 'tallymint-palette',
-    LEGACY_PALETTE_KEY: 'spendly-palette',
-    UNLOCK_SESSION_KEY: 'tallymint-unlocked',
+    APP_NAME: 'Monitry',
+    STORAGE_KEY: 'monitry',
+    LEGACY_STORAGE_KEY: 'tallymint',
+    LEGACY_SPENDLY_STORAGE_KEY: 'spendly',
+    THEME_KEY: 'monitry-theme',
+    LEGACY_THEME_KEY: 'tallymint-theme',
+    LEGACY_SPENDLY_THEME_KEY: 'spendly-theme',
+    PALETTE_KEY: 'monitry-palette',
+    LEGACY_PALETTE_KEY: 'tallymint-palette',
+    LEGACY_SPENDLY_PALETTE_KEY: 'spendly-palette',
+    UNLOCK_SESSION_KEY: 'monitry-unlocked',
     THEMES: THEMES,
     DEFAULT_CAT_E: DEFAULT_CAT_E,
     DEFAULT_CAT_I: DEFAULT_CAT_I,

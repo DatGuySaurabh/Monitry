@@ -10,34 +10,104 @@
     var set = state.set;
     var freqName = { d: 'Daily', w: 'Weekly', m: 'Monthly', y: 'Yearly' };
     var catBudTotal = Object.keys(state.cb || {}).reduce(function (s, k) { return s + (Number(state.cb[k]) || 0); }, 0);
+    var curPalette = C.THEMES.filter(function (t) { return t.id === set.palette; })[0] || C.THEMES[0];
     var pickedIcon = (ui && ui.newCatIcon) || 'tag';
     var iconsOpen = Boolean(ui && ui.moreIconsOpen);
-    var sec = (ui && ui.settingsSection) || 'all';
-    var showSec = function (id) { return sec === 'all' || sec === id; };
+    var sec = (ui && ui.settingsSection) || 'hub';
 
-    var html = '<div class="topbar"><h1>Settings</h1>' +
+    var secTitles = {
+      hub: 'Settings',
+      profile: 'Profile & identity',
+      themes: 'Themes & appearance',
+      prefs: 'Currency & calendar',
+      budgets: 'Budgets & carry over',
+      notifs: 'Notifications',
+      security: 'Security & PIN lock',
+      cats: 'Categories & repeat',
+      data: 'Import, export & backup'
+    };
+
+    var html = '<div class="topbar">' +
+      (sec !== 'hub'
+        ? '<button type="button" class="pill-btn" data-action="set-settings-sec" data-val="hub">' + IC.svg('chevLeft', 14) + ' Settings</button>'
+        : '<h1>Settings</h1>') +
+      (sec !== 'hub' ? '<h1 style="font-size:1.1rem">' + ST.esc(secTitles[sec] || 'Settings') + '</h1>' : '') +
       '<div style="display:flex;align-items:center;gap:6px">' +
-      (set.pinHash ? '<button type="button" class="pill-btn" data-action="lock-now">' + IC.svg('lock', 13) + ' Lock</button>' : '') +
+      (set.pinHash && sec === 'hub' ? '<button type="button" class="pill-btn" data-action="lock-now">' + IC.svg('lock', 13) + ' Lock</button>' : '') +
       '<button type="button" class="pill-btn" data-action="nav" data-tab="home">Done</button>' +
       '</div></div>';
 
-    // Section tabs to divide settings cleanly
-    var sections = [
-      ['all', 'All'],
-      ['general', 'General & Budgets'],
-      ['alerts', 'Notifications & Lock'],
-      ['cats', 'Categories'],
-      ['data', 'Import & Backup']
-    ];
-    html += '<div class="chip-scroll settings-tabs" role="tablist" aria-label="Settings sections">' +
-      sections.map(function (s) {
-        var on = sec === s[0];
-        return '<button type="button" role="tab" aria-selected="' + (on ? 'true' : 'false') + '" class="chip-btn ' + (on ? 'on' : '') + '" data-action="set-settings-sec" data-val="' + s[0] + '">' + s[1] + '</button>';
-      }).join('') +
-      '</div>';
+    if (sec === 'hub') {
+      var curLabel = set.currency === '$' ? '$ Dollar (USD)' : set.currency === '€' ? '€ Euro (EUR)' : '₹ Rupee (INR)';
+      var groups = [
+        {
+          label: 'Account & Look',
+          items: [
+            ['profile', 'users', 'Profile & identity', (set.userName || 'Your Profile') + ' · ' + (set.appTitle || C.APP_NAME)],
+            ['themes', 'palette', 'Themes & appearance', curPalette.name + ' · ' + set.theme],
+            ['prefs', 'coins', 'Currency & calendar', curLabel + ' · ' + (set.weekStart === 0 ? 'Sunday' : 'Monday')]
+          ]
+        },
+        {
+          label: 'Money & Alerts',
+          items: [
+            ['budgets', 'target', 'Budgets & carry over', state.budget > 0 ? (ST.formatMoney(state.budget, set) + '/month') : 'No monthly limit'],
+            ['notifs', 'bell', 'Notifications', (set.notifBillDue !== false || set.notifBudget !== false) ? 'Alerts active' : 'Muted'],
+            ['security', 'lock', 'Security & PIN lock', set.pinHash ? '4-digit PIN enabled' : 'Unlocked']
+          ]
+        },
+        {
+          label: 'Ledger & Data',
+          items: [
+            ['cats', 'tag', 'Categories & repeating', Object.keys(state.cats.e).length + ' expense · ' + state.rec.length + ' repeating'],
+            ['data', 'receipt', 'Import, export & backup', 'CSV, .monitry, sample & wipe']
+          ]
+        }
+      ];
 
-    if (showSec('general')) {
-      html += '<div class="settings-sec-label">General &amp; Budgets</div>';
+      groups.forEach(function (g) {
+        html += '<div class="settings-sec-label">' + g.label + '</div><div class="settings-menu-group">';
+        g.items.forEach(function (it) {
+          html += '<button type="button" class="settings-menu-row" data-action="set-settings-sec" data-val="' + it[0] + '">' +
+            '<span class="settings-row-ico">' + (it[0] === 'profile' ? S.GRAPHICS.renderAvatar(set.avatar, 26) : IC.svg(it[1], 17)) + '</span>' +
+            '<span class="settings-row-txt"><b>' + it[2] + '</b><small class="k">' + ST.esc(it[3]) + '</small></span>' +
+            '<span class="settings-row-chev">' + IC.svg('chevRight', 16) + '</span>' +
+            '</button>';
+        });
+        html += '</div>';
+      });
+      return html;
+    }
+
+    if (sec === 'profile') {
+      html += '<div class="card"><h2>Edit profile &amp; identity</h2>' +
+        '<label>Choose geometric avatar</label>' +
+        '<div class="chips">' + C.AVATARS.map(function (av) {
+          return '<button type="button" class="' + (set.avatar === av ? 'on' : '') + '" data-action="pick-avatar" data-val="' + av + '" style="padding:5px">' +
+            S.GRAPHICS.renderAvatar(av, 34) + '</button>';
+        }).join('') + '</div>' +
+        '<label for="pf-name">Display name (optional)</label>' +
+        '<input id="pf-name" placeholder="e.g. Saurabh" value="' + ST.esc(set.userName) + '">' +
+        '<label for="pf-title">App / ledger title</label>' +
+        '<input id="pf-title" placeholder="' + ST.esc(C.APP_NAME) + '" value="' + ST.esc(set.appTitle) + '">' +
+        '<button type="button" class="btn" data-action="save-profile">Save profile</button>' +
+        '</div>';
+    } else if (sec === 'themes') {
+      html += '<div class="card">' +
+        '<div class="card-head" style="margin-bottom:4px"><h2>Themes &amp; appearance</h2><button type="button" class="pill-btn" data-action="open-themes">' + IC.svg('palette', 13) + ' Theme Studio</button></div>' +
+        '<p class="k" style="margin:0 0 8px">Active palette: <b>' + ST.esc(curPalette.name) + '</b> (' + ST.esc(curPalette.tagline) + ')</p>' +
+        '<div class="seg" style="margin-bottom:10px">' +
+        [['system', 'System'], ['dark', 'Dark'], ['light', 'Light']].map(function (th) {
+          return '<button type="button" class="' + (set.theme === th[0] ? 'on' : '') + '" data-action="set-theme" data-val="' + th[0] + '">' + th[1] + '</button>';
+        }).join('') +
+        '</div>' +
+        '<div class="chip-scroll">' + C.THEMES.map(function (th) {
+          var sw = (set.theme === 'light') ? th.light : th.dark;
+          return '<button type="button" class="chip-btn ' + (set.palette === th.id ? 'on' : '') + '" data-action="set-palette" data-val="' + th.id + '">' +
+            '<span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:' + sw.accent + '"></span>' +
+            ST.esc(th.name) + '</button>';
+        }).join('') + '</div></div>';
+    } else if (sec === 'prefs') {
       html += '<div class="card"><h2>Currency &amp; calendar</h2>' +
         '<div class="grid-2">' +
         '<div><label for="cur-sel">Currency</label><select id="cur-sel" style="margin-bottom:0">' +
@@ -49,7 +119,7 @@
         '<option value="1" ' + (set.weekStart === 1 ? 'selected' : '') + '>Monday</option>' +
         '<option value="0" ' + (set.weekStart === 0 ? 'selected' : '') + '>Sunday</option>' +
         '</select></div></div></div>';
-
+    } else if (sec === 'budgets') {
       html += '<div class="card"><h2>Budgets</h2>' +
         '<label for="bud">Monthly overall budget (' + ST.esc(set.currency) + ')</label>' +
         '<input id="bud" type="number" inputmode="decimal" value="' + (state.budget || '') + '" placeholder="e.g. 40000">' +
@@ -69,16 +139,13 @@
         '<label class="check-row"><input type="checkbox" id="set-carry" ' + (set.carry ? 'checked' : '') + '><span><b>Carry over balance</b><br><span class="k">Every day, week, month and year starts with the balance left from before (including opening balances).</span></span></label>' +
         '<label class="check-row"><input type="checkbox" id="set-bcarry" ' + (set.bcarry ? 'checked' : '') + '><span><b>Carry over monthly budget</b><br><span class="k">Unspent monthly budget rolls into next month; overspending reduces it.</span></span></label>' +
         '</div>';
-    }
-
-    if (showSec('alerts')) {
-      html += '<div class="settings-sec-label">Notifications &amp; Security</div>';
+    } else if (sec === 'notifs') {
       html += '<div class="card"><h2>Notifications</h2>' +
         '<label class="check-row"><input type="checkbox" id="set-notif-bill" ' + (set.notifBillDue !== false ? 'checked' : '') + '><span><b>Credit card bill due alerts</b><br><span class="k">Show reminders on Home and Accounts when a card bill is due within 7 days.</span></span></label>' +
         '<label class="check-row"><input type="checkbox" id="set-notif-budget" ' + (set.notifBudget !== false ? 'checked' : '') + '><span><b>Monthly budget warnings</b><br><span class="k">Highlight alerts when spending reaches 85% or exceeds your monthly budget.</span></span></label>' +
         '<label class="check-row"><input type="checkbox" id="set-notif-rec" ' + (set.notifRecurring !== false ? 'checked' : '') + '><span><b>Repeating transaction updates</b><br><span class="k">Keep automatic repeating bill and income alerts active.</span></span></label>' +
         '</div>';
-
+    } else if (sec === 'security') {
       html += '<div class="card"><h2>App PIN lock</h2>' +
         '<p class="k" style="margin-top:0">Protect your balances on this device with a 4-digit PIN.</p>' +
         (set.pinHash
@@ -87,10 +154,7 @@
             '<button type="button" class="btn del" data-action="remove-pin">Remove PIN</button></div>'
           : '<button type="button" class="btn alt" data-action="setup-pin">Set 4-digit PIN</button>') +
         '</div>';
-    }
-
-    if (showSec('cats')) {
-      html += '<div class="settings-sec-label">Categories &amp; Repeating</div>';
+    } else if (sec === 'cats') {
       html += '<div class="card"><h2>Repeating transactions</h2>' +
         (state.rec.length
           ? state.rec.map(function (r, idx) {
@@ -134,10 +198,7 @@
         '<button type="button" data-action="add-cat" data-kind="e">Add expense</button>' +
         '<button type="button" data-action="add-cat" data-kind="i">Add income</button>' +
         '</div></div></div>';
-    }
-
-    if (showSec('data')) {
-      html += '<div class="settings-sec-label">Import, Export &amp; Backup</div>';
+    } else if (sec === 'data') {
       html += '<div class="card"><h2>Import &amp; export</h2>' +
         '<p class="k" style="margin-top:0">Import MyMoney (<code>export_*.csv</code>) or ' + ST.esc(C.APP_NAME) + ' CSV directly, or export for spreadsheets.</p>' +
         '<button type="button" class="btn" data-action="open-import">Import CSV (MyMoney / ' + ST.esc(C.APP_NAME) + ')</button>' +
@@ -146,15 +207,15 @@
         '<button type="button" class="btn alt" data-action="dl-csv">Download CSV</button>' +
         '</div></div>';
 
-      html += '<div class="card"><h2>Backup &amp; restore (.tallymint / .json)</h2>' +
-        '<p class="k" style="margin-top:0">Your data stays locally on this device. Export a <code>.tallymint</code> or <code>.json</code> archive before uninstalling.</p>' +
+      html += '<div class="card"><h2>Backup &amp; restore (.monitry / .json)</h2>' +
+        '<p class="k" style="margin-top:0">Your data stays locally on this device. Export a <code>.monitry</code> or <code>.json</code> archive before uninstalling.</p>' +
         '<div class="btn-row" style="margin-bottom:8px">' +
-        '<button type="button" class="btn alt" data-action="dl-tallymint">Download .tallymint</button>' +
+        '<button type="button" class="btn alt" data-action="dl-monitry">Download .monitry</button>' +
         '<button type="button" class="btn alt" data-action="dl-json">Download .json</button>' +
         '</div>' +
         '<button type="button" class="btn alt" data-action="copy-json" style="margin-bottom:10px">Copy backup text</button>' +
-        '<label for="json-file">Restore from a .tallymint, .spendly, or .json backup file</label>' +
-        '<input id="json-file" type="file" accept=".tallymint,.spendly,.json,application/json">' +
+        '<label for="json-file">Restore from a .monitry, .tallymint, .spendly, or .json backup file</label>' +
+        '<input id="json-file" type="file" accept=".monitry,.tallymint,.spendly,.json,application/json">' +
         '<label for="bk">Or paste backup text</label>' +
         '<textarea id="bk" rows="3" placeholder="Paste ' + ST.esc(C.APP_NAME) + ' backup text here…"></textarea>' +
         '<div class="err" id="bke"></div>' +

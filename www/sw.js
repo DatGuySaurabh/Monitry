@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tallymint-v3.5.4';
+const CACHE_NAME = 'monitry-v3.6.3';
 const ASSETS = [
   './',
   './index.html',

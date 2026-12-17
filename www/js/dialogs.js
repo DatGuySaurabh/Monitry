@@ -253,34 +253,80 @@
     }
 
     function openProfileSheet() {
-      var state = ctx.state;
-      ctx.sheetState = {
-        kind: 'profile',
-        userName: state.set.userName || '',
-        appTitle: state.set.appTitle || C.APP_NAME,
-        avatar: state.set.avatar || 'orb'
-      };
+      ctx.sheetState = { kind: 'profile-view' };
       drawProfileSheet();
       openSheetDialog();
     }
 
     function drawProfileSheet() {
-      var p = ctx.sheetState;
+      var state = ctx.state;
+      var curPal = C.THEMES.filter(function (t) { return t.id === state.set.palette; })[0] || C.THEMES[0];
+      var curName = state.set.currency === '$' ? 'USD ($)' : state.set.currency === '€' ? 'EUR (€)' : 'INR (₹)';
+      var hide = Boolean(state.set.hideBalances);
       $('#shin').innerHTML =
-        '<div class="sheet-head"><h1 id="sheet-title" style="font-size:18px">Profile &amp; identity</h1>' +
+        '<div class="sheet-head"><h1 id="sheet-title" style="font-size:18px">Profile</h1>' +
         '<button type="button" class="pill-btn" data-action="close-sheet">Close</button></div>' +
-        '<label>Choose geometric avatar</label>' +
-        '<div class="chips">' + C.AVATARS.map(function (av) {
-          return '<button type="button" class="' + (p.avatar === av ? 'on' : '') + '" data-action="pick-avatar" data-val="' + av + '" style="padding:5px">' +
-            S.GRAPHICS.renderAvatar(av, 34) + '</button>';
-        }).join('') + '</div>' +
-        '<label for="pf-name">Display name (optional)</label>' +
-        '<input id="pf-name" placeholder="e.g. Saurabh" value="' + ST.esc(p.userName) + '">' +
-        '<label for="pf-title">App / ledger title</label>' +
-        '<input id="pf-title" placeholder="' + ST.esc(C.APP_NAME) + '" value="' + ST.esc(p.appTitle) + '">' +
-        '<button type="button" class="btn" data-action="save-profile">Save profile</button>' +
-        '<button type="button" class="btn alt" data-action="open-themes">' + IC.svg('palette', 15) + ' Open Theme Studio</button>' +
-        '<button type="button" class="btn alt" data-action="open-tour">View welcome card</button>';
+        '<div class="profile-view-card">' +
+        S.GRAPHICS.renderAvatar(state.set.avatar, 56) +
+        '<div class="profile-view-main">' +
+        '<b>' + ST.esc(state.set.userName || 'Your Profile') + '</b>' +
+        '<div class="k">' + ST.esc(state.set.appTitle || C.APP_NAME) + ' · 100% local &amp; offline</div>' +
+        '</div>' +
+        '</div>' +
+        '<div class="profile-view-stats">' +
+        '<div><span class="k">Currency</span><b>' + ST.esc(curName) + '</b></div>' +
+        '<div><span class="k">Theme</span><b>' + ST.esc(curPal.name) + '</b></div>' +
+        '<div><span class="k">Accounts</span><b class="num">' + state.acc.length + '</b></div>' +
+        '<div><span class="k">Entries</span><b class="num">' + state.tx.length + '</b></div>' +
+        '</div>' +
+        '<details class="profile-quick-sec" open>' +
+        '<summary>Quick settings</summary>' +
+        '<div class="profile-quick-body">' +
+        '<div class="profile-quick-row">' +
+        '<span>Hide balances</span>' +
+        '<button type="button" class="pill-btn' + (hide ? ' primary' : '') + '" data-action="toggle-privacy-profile">' + (hide ? 'Hidden' : 'Visible') + '</button>' +
+        '</div>' +
+        '<div class="seg" style="margin:8px 0">' +
+        [['system', 'System'], ['dark', 'Dark'], ['light', 'Light']].map(function (m) {
+          return '<button type="button" class="' + (state.set.theme === m[0] ? 'on' : '') + '" data-action="profile-theme-mode" data-val="' + m[0] + '">' + m[1] + '</button>';
+        }).join('') +
+        '</div>' +
+        '<button type="button" class="btn alt" data-action="open-settings-from-profile">Open full Settings →</button>' +
+        '</div></details>' +
+        '<button type="button" class="btn alt" data-action="open-tour" style="margin-top:8px">View welcome card</button>';
+    }
+
+    function openPeriodPicker() {
+      var p = D.parseYMD(ctx.ui.anchor);
+      ctx.sheetState = { kind: 'period-picker', year: p.y };
+      drawPeriodPicker();
+      openSheetDialog();
+    }
+
+    function drawPeriodPicker() {
+      var yr = (ctx.sheetState && ctx.sheetState.year) || D.parseYMD(ctx.ui.anchor).y;
+      var activeYM = ctx.ui.anchor.slice(0, 7);
+      var todayYM = D.todayStr().slice(0, 7);
+      var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      $('#shin').innerHTML =
+        '<div class="sheet-head"><h1 id="sheet-title" style="font-size:18px">Jump to month &amp; year</h1>' +
+        '<button type="button" class="pill-btn" data-action="close-sheet">Close</button></div>' +
+        '<div class="nav" style="margin:4px 0 12px">' +
+        '<button type="button" class="icon-btn" data-action="picker-year" data-dir="-1" aria-label="Previous year">' + IC.svg('chevLeft', 18) + '</button>' +
+        '<b class="num" style="font-family:var(--font-display);font-size:1.15rem">' + yr + '</b>' +
+        '<button type="button" class="icon-btn" data-action="picker-year" data-dir="1" aria-label="Next year">' + IC.svg('chevRight', 18) + '</button>' +
+        '</div>' +
+        '<div class="popover-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">' +
+        months.map(function (mn, idx) {
+          var ym = yr + '-' + D.pad2(idx + 1);
+          var isOn = ym === activeYM && ctx.ui.mode !== 'all';
+          var isNow = ym === todayYM;
+          return '<button type="button" class="cat-opt' + (isOn ? ' on' : '') + (isNow && !isOn ? ' is-today-ym' : '') + '" data-action="pick-month" data-ym="' + ym + '" style="justify-content:center">' + mn + '</button>';
+        }).join('') +
+        '</div>' +
+        '<div class="btn-row" style="margin-top:12px">' +
+        '<button type="button" class="btn alt" data-action="pick-today-close">Jump to today</button>' +
+        '</div>';
     }
 
     function openAlertsSheet() {
@@ -393,23 +439,66 @@
     function openAccountDetail(id) {
       var state = ctx.state;
       var acc = H.accById(state, id);
+      if (!acc) return;
       var nw = ST.netWorthSummary(state);
       var bal = nw.balances[acc.id] || 0;
+      var today = D.todayStr();
+      var hide = Boolean(state.set.hideBalances);
+      var mask = function (v) { return hide ? '••••••' : v; };
       var tx = state.tx.filter(function (t) { return t.ac === acc.id || (t.t === 't' && t.to === acc.id); })
         .sort(ST.sortTxDesc);
+      var inflow = 0;
+      var outflow = 0;
+      tx.forEach(function (t) {
+        var amt = Number(t.a) || 0;
+        if (t.t === 'i') inflow += amt;
+        else if (t.t === 'e') outflow += amt;
+        else if (t.t === 't') {
+          if (t.to === acc.id) inflow += amt;
+          if (t.ac === acc.id) outflow += amt;
+        }
+      });
+      var typeLabel = (C.ACCOUNT_TYPES[acc.type] || C.ACCOUNT_TYPES.bank).label;
+      var cc = acc.type === 'credit' ? ST.creditCardDueInfo(acc, bal, today) : null;
+      var cardTopHTML = (S.VIEWS.accounts && S.VIEWS.accounts.renderBankCardHTML)
+        ? '<div class="bank-card-detail-wrap">' + S.VIEWS.accounts.renderBankCardHTML(state, acc, {
+          isPrimary: state.acc[0] && state.acc[0].id === acc.id,
+          nw: nw,
+          today: today,
+          inDetail: true
+        }) + '</div>'
+        : '';
+      var infoItems =
+        '<div class="acc-info-item"><span class="k">Account type</span><b>' + ST.esc(typeLabel) + '</b></div>' +
+        '<div class="acc-info-item"><span class="k">Opening balance</span><b class="num">' + mask(ST.formatSigned(acc.open, state.set)) + '</b></div>' +
+        '<div class="acc-info-item"><span class="k">Total inflow</span><b class="num in">' + mask('+' + ST.formatMoney(inflow, state.set)) + '</b></div>' +
+        '<div class="acc-info-item"><span class="k">Total outflow</span><b class="num sp">' + mask('−' + ST.formatMoney(outflow, state.set)) + '</b></div>';
+      if (acc.type === 'credit') {
+        infoItems +=
+          '<div class="acc-info-item"><span class="k">Credit limit</span><b class="num">' + (acc.limit > 0 ? mask(ST.formatMoney(acc.limit, state.set)) : 'Not set') + '</b></div>' +
+          '<div class="acc-info-item"><span class="k">Available credit</span><b class="num">' + (acc.limit > 0 ? mask(ST.formatMoney(Math.max(0, acc.limit + bal), state.set)) : '—') + '</b></div>';
+        if (cc && cc.dueDate) {
+          infoItems += '<div class="acc-info-item"><span class="k">Next due date</span><b>' + ST.esc(D.formatShortDate(cc.dueDate, state.set.locale, cc.dueDate.slice(0, 4) !== today.slice(0, 4))) + '</b></div>';
+        }
+        if (acc.billDay || acc.dueDay) {
+          infoItems += '<div class="acc-info-item"><span class="k">Cycle (Bill / Due)</span><b>Day ' + (acc.billDay || '—') + ' / Day ' + (acc.dueDay || '—') + '</b></div>';
+        }
+      }
 
       $('#shin').innerHTML =
         '<div class="sheet-head"><h1 id="sheet-title" style="font-size:18px;display:flex;align-items:center;gap:8px">' + IC.renderAccountIcon(acc.type, 18) + ' ' + ST.esc(acc.name) + '</h1>' +
         '<button type="button" class="pill-btn" data-action="close-sheet">Close</button></div>' +
-        '<div class="card"><div class="k">Current balance · ' + ST.esc(C.ACCOUNT_TYPES[acc.type].label) + '</div>' +
-        '<div class="v ' + (bal < 0 ? 'sp' : '') + '" style="font-size:24px">' + ST.formatSigned(bal, state.set) + '</div>' +
-        '<div class="k" style="margin-top:4px">Opening balance: ' + ST.formatSigned(acc.open, state.set) + ' · ' + tx.length + ' transactions</div>' +
-        '</div>' +
+        cardTopHTML +
+        '<div class="card acc-info-card"><div class="acc-info-grid">' + infoItems + '</div></div>' +
         '<div class="btn-row" style="margin-bottom:12px">' +
         '<button type="button" class="btn alt" data-action="add-for-acc" data-id="' + ST.esc(acc.id) + '">+ Add entry</button>' +
+        (acc.type === 'credit' && bal < -0.5
+          ? '<button type="button" class="btn alt" data-action="pay-card" data-id="' + ST.esc(acc.id) + '" data-amt="' + Math.round(Math.abs(bal) * 100) / 100 + '">Pay bill</button>'
+          : '') +
         '<button type="button" class="btn alt" data-action="edit-acc" data-id="' + ST.esc(acc.id) + '">Edit account</button>' +
         '</div>' +
-        (tx.length ? '<div class="tx-group">' + tx.slice(0, 60).map(function (t) { return H.txRowHTML(state, t, true); }).join('') + '</div>' : '<div class="empty">No transactions in this account yet.</div>');
+        '<div class="sec-row" style="margin-top:4px"><h2>All transactions</h2><span class="k">' + tx.length + (tx.length === 1 ? ' entry' : ' entries') + '</span></div>' +
+        (tx.length ? '<div class="tx-group">' + tx.map(function (t) { return H.txRowHTML(state, t, true); }).join('') + '</div>' : '<div class="empty">No transactions in this account yet.</div>');
       openSheetDialog();
     }
 
@@ -671,6 +760,8 @@
       filterCatMenu: filterCatMenu,
       openThemeStudio: openThemeStudio,
       drawThemeStudio: drawThemeStudio,
+      openPeriodPicker: openPeriodPicker,
+      drawPeriodPicker: drawPeriodPicker,
       openProfileSheet: openProfileSheet,
       drawProfileSheet: drawProfileSheet,
       openAlertsSheet: openAlertsSheet,

@@ -2,6 +2,16 @@
   'use strict';
   var S = (globalScope.Spendly = globalScope.Spendly || {});
 
+  function dayStrength(val, minVal, maxVal) {
+    if (!(val > 0)) return 0;
+    if (!(maxVal > minVal)) return 0.65;
+    var lo = Math.log1p(minVal);
+    var hi = Math.log1p(maxVal);
+    var cur = Math.log1p(val);
+    var norm = hi > lo ? (cur - lo) / (hi - lo) : 0.65;
+    return Math.max(0.12, Math.min(1, 0.12 + norm * 0.88));
+  }
+
   function renderCalendar(state, ui) {
     var ST = S.STORE;
     var D = S.DATES;
@@ -19,7 +29,10 @@
 
     var expMap = {};
     var incMap = {};
-    var maxExp = 1;
+    var maxExp = 0;
+    var minExp = Infinity;
+    var maxInc = 0;
+    var minInc = Infinity;
     var totExp = 0;
     var totInc = 0;
 
@@ -28,11 +41,21 @@
       if (t.t === 'e') {
         expMap[t.d] = (expMap[t.d] || 0) + t.a;
         totExp += t.a;
-        if (expMap[t.d] > maxExp) maxExp = expMap[t.d];
       } else if (t.t === 'i') {
         incMap[t.d] = (incMap[t.d] || 0) + t.a;
         totInc += t.a;
       }
+    });
+
+    Object.keys(expMap).forEach(function (k) {
+      var v = expMap[k];
+      if (v > maxExp) maxExp = v;
+      if (v < minExp) minExp = v;
+    });
+    Object.keys(incMap).forEach(function (k) {
+      var v = incMap[k];
+      if (v > maxInc) maxInc = v;
+      if (v < minInc) minInc = v;
     });
 
     if (ui.calSelected.slice(0, 7) !== pre) {
@@ -61,11 +84,40 @@
       var ds = D.ymd(y, mo, day);
       var ev = expMap[ds] || 0;
       var iv = incMap[ds] || 0;
-      var heatPct = ev > 0 ? Math.round(10 + (ev / maxExp) * 28) : 0;
-      var bgStyle = heatPct ? 'background:color-mix(in oklab,var(--sp) ' + heatPct + '%,var(--card))' : '';
-      var cls = 'cal-cell' + (ds === today ? ' today' : '') + (ds === ui.calSelected ? ' sel' : '');
+      var spS = dayStrength(ev, minExp, maxExp);
+      var inS = dayStrength(iv, minInc, maxInc);
+      var bgStyle = '';
+      var domCls = '';
+
+      if (iv > 0 && ev > 0) {
+        var inRatio = iv / (iv + ev);
+        var inShare = Math.max(15, Math.min(85, Math.round(inRatio * 100)));
+        var inPct = Math.round(20 + Math.max(inS, inRatio) * 58);
+        var spPct = Math.round(16 + Math.max(spS * (1 - inRatio), 1 - inRatio) * 54);
+        var cIn = 'color-mix(in oklab,var(--cal-in) ' + inPct + '%,var(--card))';
+        var cSp = 'color-mix(in oklab,var(--cal-sp) ' + spPct + '%,var(--card))';
+        var cMix = 'color-mix(in oklab,var(--cal-in) ' + inShare + '%,var(--cal-sp))';
+        var midPct = Math.round((inPct + spPct) * 0.5);
+        var cMid = 'color-mix(in oklab,' + cMix + ' ' + midPct + '%,var(--card))';
+        bgStyle = 'background:linear-gradient(135deg,' + cIn + ' 0%,' + cMid + ' ' + inShare + '%,' + cSp + ' 100%);border-color:' + cMix;
+        domCls = ' dom-mix' + (iv >= ev ? ' dom-in' : ' dom-sp') + (Math.max(inPct, spPct) >= 50 ? ' dom-high' : '');
+      } else if (iv > 0) {
+        var lowI = Math.round(6 + inS * 24);
+        var highI = Math.round(16 + inS * 64);
+        var brdI = Math.round(22 + inS * 58);
+        bgStyle = 'background:linear-gradient(155deg,color-mix(in oklab,var(--cal-in) ' + lowI + '%,var(--card)) 0%,color-mix(in oklab,var(--cal-in) ' + highI + '%,var(--card)) 100%);border-color:color-mix(in oklab,var(--cal-in) ' + brdI + '%,var(--line))';
+        domCls = ' dom-in' + (highI >= 50 ? ' dom-high' : '');
+      } else if (ev > 0) {
+        var lowE = Math.round(5 + spS * 24);
+        var highE = Math.round(14 + spS * 66);
+        var brdE = Math.round(20 + spS * 60);
+        bgStyle = 'background:linear-gradient(155deg,color-mix(in oklab,var(--cal-sp) ' + lowE + '%,var(--card)) 0%,color-mix(in oklab,var(--cal-sp) ' + highE + '%,var(--card)) 100%);border-color:color-mix(in oklab,var(--cal-sp) ' + brdE + '%,var(--line))';
+        domCls = ' dom-sp' + (highE >= 50 ? ' dom-high' : '');
+      }
+
+      var cls = 'cal-cell' + (ds === today ? ' today' : '') + (ds === ui.calSelected ? ' sel' : '') + domCls;
       html += '<button type="button" class="' + cls + '" style="' + bgStyle + '" data-action="select-cal-day" data-date="' + ds + '">' +
-        '<span>' + day + '</span>' +
+        '<span class="cal-day-num">' + day + '</span>' +
         '<span class="cal-vals">' +
         (iv ? '<small class="g">+' + ST.formatCompact(iv, state.set) + '</small>' : '') +
         (ev ? '<small>−' + ST.formatCompact(ev, state.set) + '</small>' : '') +

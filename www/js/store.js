@@ -265,7 +265,7 @@
         palette: validPaletteId(s.set && s.set.palette),
         userName: (s.set && s.set.userName) ? String(s.set.userName).slice(0, 32) : '',
         avatar: (s.set && C.AVATARS.indexOf(s.set.avatar) > -1) ? s.set.avatar : 'orb',
-        appTitle: (s.set && s.set.appTitle && s.set.appTitle !== 'Spendly') ? String(s.set.appTitle).slice(0, 24) : C.APP_NAME,
+        appTitle: (s.set && s.set.appTitle && s.set.appTitle !== 'Spendly' && s.set.appTitle !== 'TallyMint') ? String(s.set.appTitle).slice(0, 24) : C.APP_NAME,
         hideBalances: Boolean(s.set && s.set.hideBalances),
         weekStart: s.set && s.set.weekStart === 0 ? 0 : 1,
         notifBillDue: s.set && typeof s.set.notifBillDue === 'boolean' ? s.set.notifBillDue : true,

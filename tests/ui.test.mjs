@@ -44,6 +44,7 @@ function bootApp(initialStorage = {}) {
     ['#pin-dialog', makeElement('pin-dialog', 'dialog')],
     ['#pin-body', makeElement('pin-body', 'div')],
     ['#toast', makeElement('toast', 'div')],
+    ['#pot-overlay', makeElement('pot-overlay', 'div')],
     ['meta[name="color-scheme"]', { content: 'light dark' }],
     ['meta[name="theme-color"]', { content: '#176654' }]
   ]);
@@ -182,11 +183,18 @@ test('Modular UI renders all tabs, collapsible category/account dropdowns, Theme
   const app = ctx.elements.get('#app');
   const shin = ctx.elements.get('#shin');
 
-  assert.match(app.innerHTML, /TallyMint/);
+  const potOverlay = ctx.elements.get('#pot-overlay');
+
+  assert.match(app.innerHTML, /Monitry/);
+  assert.match(app.innerHTML, /<span>Day<\/span>/);
   assert.match(app.innerHTML, /Monthly budget/);
   assert.match(app.innerHTML, /budget-strip/);
+  assert.match(app.innerHTML, /daily-update-card/);
+  assert.match(app.innerHTML, /Your money update/);
+  assert.match(app.innerHTML, /View financial insights/);
   assert.match(app.innerHTML, /pot-hero/);
   assert.match(app.innerHTML, /pot-svg/);
+  assert.match(app.innerHTML, /pot-pile-coin/);
   assert.match(app.innerHTML, /pot-coin-ambient-in/);
   assert.match(app.innerHTML, /pot-coin-ambient-out/);
   assert.match(app.innerHTML, /Period net/);
@@ -223,7 +231,12 @@ test('Modular UI renders all tabs, collapsible category/account dropdowns, Theme
   ctx.clickAction('set-mode', { 'data-mode': 'm' });
   assert.equal(app.innerHTML.includes('id="period-menu-panel"'), false);
   ctx.clickAction('move-period', { 'data-dir': '-1' });
-  ctx.clickAction('jump-today');
+  assert.match(app.innerHTML, /slide-prev/);
+  ctx.clickAction('open-period-picker');
+  assert.equal(ctx.elements.get('#sheet-dialog').open, true);
+  assert.match(shin.innerHTML, /Jump to month &amp; year/);
+  ctx.clickAction('pick-today-close');
+  assert.equal(ctx.elements.get('#sheet-dialog').open, false);
 
   // No calendar strip on Home + day headers omit daily spend/income totals + compact filter pills
   assert.equal(app.innerHTML.includes('mini-heat'), false);
@@ -241,24 +254,21 @@ test('Modular UI renders all tabs, collapsible category/account dropdowns, Theme
   assert.equal(app.innerHTML.includes('id="tx-filter-panel"'), false);
   ctx.clickAction('set-ftype', { 'data-val': '' });
 
-  // Home top-right 3-line menu -> Profile & Themes & Settings
-  assert.equal(app.innerHTML.includes('id="home-overflow-menu"'), false);
-  ctx.clickAction('toggle-home-menu');
-  assert.equal(app.innerHTML.includes('id="home-overflow-menu"'), true);
-  assert.match(app.innerHTML, /open-profile/);
-  assert.match(app.innerHTML, /open-themes/);
-  assert.match(app.innerHTML, /Settings/);
+  // Home top-right has 3 icons: search, read-only profile, and settings
+  assert.match(app.innerHTML, /data-action="toggle-search"/);
+  assert.match(app.innerHTML, /data-action="open-profile"/);
+  assert.match(app.innerHTML, /data-action="nav" data-tab="more"/);
+  assert.equal(app.innerHTML.includes('home-overflow-menu'), false);
 
-  // Profile customization from Home menu
+  // Profile modal is read-only (no edit inputs) and expands quick settings
   ctx.clickAction('open-profile');
   assert.equal(ctx.elements.get('#sheet-dialog').open, true);
-  ctx.clickAction('pick-avatar', { 'data-val': 'leaf' });
-  ctx.dynamicInputs['#pf-name'].value = 'Saurabh';
-  ctx.dynamicInputs['#pf-title'].value = 'TallyMint';
-  ctx.clickAction('save-profile');
-  ctx.clickAction('toggle-home-menu');
-  assert.match(app.innerHTML, /Saurabh/);
-  ctx.clickAction('toggle-home-menu');
+  assert.match(shin.innerHTML, /profile-view-card/);
+  assert.match(shin.innerHTML, /profile-quick-sec/);
+  assert.equal(shin.innerHTML.includes('id="pf-name"'), false);
+  assert.equal(shin.innerHTML.includes('save-profile'), false);
+  assert.equal(shin.innerHTML.includes('open-themes'), false);
+  ctx.clickAction('close-sheet');
 
   // Open FAB -> category & account lists are collapsed inside dropdowns until clicked open
   ctx.elements.get('#fab').listeners.click.forEach((fn) => fn());
@@ -310,10 +320,15 @@ test('Modular UI renders all tabs, collapsible category/account dropdowns, Theme
   ctx.clickAction('save-tx');
   assert.equal(ctx.elements.get('#sheet-dialog').open, false);
   assert.match(app.innerHTML, /pot-anim-out/);
+  assert.equal(potOverlay.hidden, false);
+  assert.match(potOverlay.innerHTML, /Taken from your pot/);
+  assert.match(potOverlay.innerHTML, /pot-anim-out/);
+  ctx.clickAction('dismiss-pot-overlay');
+  assert.equal(potOverlay.hidden, true);
   assert.match(app.innerHTML, /Supermarket/);
   assert.match(app.innerHTML, /Detergent/);
 
-  // Deposit via pot quick action triggers deposit burst animation
+  // Deposit via pot quick action triggers deposit burst animation + full-screen pot overlay
   ctx.clickAction('pot-deposit');
   assert.equal(ctx.elements.get('#sheet-dialog').open, true);
   ctx.dynamicInputs['#amt'].value = '1200';
@@ -322,14 +337,26 @@ test('Modular UI renders all tabs, collapsible category/account dropdowns, Theme
   ctx.dynamicInputs['#tm'].value = '12:00';
   ctx.clickAction('save-tx');
   assert.match(app.innerHTML, /pot-anim-in/);
+  assert.match(app.innerHTML, /tx-new/);
+  assert.match(app.innerHTML, /data-count-amt/);
+  assert.equal(potOverlay.hidden, false);
+  assert.match(potOverlay.innerHTML, /Added to your pot/);
+  assert.match(potOverlay.innerHTML, /pot-anim-in/);
+  ctx.clickAction('dismiss-pot-overlay');
   assert.match(app.innerHTML, /Bonus/);
 
   // Search operator >400
   ctx.docListeners.input.forEach((fn) => fn({ target: { id: 'qs', value: '>10000' } }));
   assert.match(ctx.dynamicInputs['#tx-list'].innerHTML, /Salary|House rent/);
 
-  // Calendar tab
+  // Calendar tab uses intensity-gradient income/expense & mixed color cells
   ctx.clickAction('nav', { 'data-tab': 'cal' });
+  assert.equal(app.innerHTML.includes('cal-spike-svg'), false);
+  assert.match(app.innerHTML, /linear-gradient\((155|135)deg/);
+  assert.match(app.innerHTML, /--cal-sp|--cal-in/);
+  assert.match(app.innerHTML, /dom-sp/);
+  assert.match(app.innerHTML, /dom-mix|dom-in/);
+  assert.match(app.innerHTML, /cal-vals/);
   ctx.clickAction('select-cal-day', { 'data-date': '2026-12-10' });
   assert.match(app.innerHTML, /2026-12-10/);
 
@@ -339,12 +366,18 @@ test('Modular UI renders all tabs, collapsible category/account dropdowns, Theme
   ctx.clickAction('chart-hit', { 'data-chart': 'cashflow', 'data-idx': '0' });
   assert.match(app.innerHTML, /chart-tip/);
 
-  // Accounts carousel, visual card graphics, privacy eye toggle, alerts, and savings goals
+  // Accounts bank storage vault, visual card graphics, privacy eye toggle, alerts, and savings goals
   ctx.clickAction('nav', { 'data-tab': 'acc' });
+  assert.match(app.innerHTML, /Bank storage/);
   assert.match(app.innerHTML, /Your balance/);
+  assert.match(app.innerHTML, /vault-hero/);
+  assert.match(app.innerHTML, /vault-svg/);
+  ctx.clickAction('toggle-vault-peek');
+  assert.match(app.innerHTML, /vault-breakdown/);
   assert.match(app.innerHTML, /card-carousel/);
   assert.match(app.innerHTML, /bank-card primary/);
   assert.match(app.innerHTML, /bank-card-art/);
+  assert.match(app.innerHTML, /bank-cur-seal/);
   assert.match(app.innerHTML, /bank-chip/);
   assert.match(app.innerHTML, /bank-serial/);
   assert.match(app.innerHTML, /type-cash/);
@@ -355,6 +388,19 @@ test('Modular UI renders all tabs, collapsible category/account dropdowns, Theme
   assert.match(app.innerHTML, /Add money/);
   assert.match(app.innerHTML, /Savings goals/);
   assert.match(app.innerHTML, /Emergency fund/);
+  assert.equal(app.innerHTML.includes('bank-brand'), false);
+  assert.equal(app.innerHTML.includes('<h2>Transactions</h2>'), false);
+  assert.match(app.innerHTML, /bank-card-clickable/);
+
+  // Clicking an account card opens card on top, card info, and all account transactions
+  const accMatch = app.innerHTML.match(/data-action="view-acc" data-id="([^"]+)"/);
+  assert.ok(accMatch, 'Expected clickable account card with view-acc action');
+  ctx.clickAction('view-acc', { 'data-id': accMatch[1] });
+  assert.equal(ctx.elements.get('#sheet-dialog').open, true);
+  assert.match(shin.innerHTML, /bank-card-detail-wrap/);
+  assert.match(shin.innerHTML, /acc-info-card/);
+  assert.match(shin.innerHTML, /All transactions/);
+  ctx.clickAction('close-sheet');
 
   // Privacy eye mask hides and reveals balances
   ctx.clickAction('toggle-privacy');
@@ -372,30 +418,46 @@ test('Modular UI renders all tabs, collapsible category/account dropdowns, Theme
   assert.match(shin.innerHTML, /is always nearby/);
   ctx.clickAction('close-sheet');
 
-  // Settings (formerly More) -> divided sections, 3 currencies, notifications, categories, & Theme Studio
+  // Settings Hub -> separate sub-pages (Profile edit, Currency, Notifications, Categories, Themes, Data, Security)
   ctx.clickAction('nav', { 'data-tab': 'more' });
   assert.match(app.innerHTML, /<h1>Settings<\/h1>/);
-  assert.match(app.innerHTML, /Notifications/);
+  assert.match(app.innerHTML, /settings-menu-group/);
+  assert.equal(app.innerHTML.includes('id="bud"'), false);
+
+  // Edit profile inside Settings -> Profile
+  ctx.clickAction('set-settings-sec', { 'data-val': 'profile' });
+  ctx.clickAction('pick-avatar', { 'data-val': 'leaf' });
+  ctx.dynamicInputs['#pf-name'].value = 'Saurabh';
+  ctx.dynamicInputs['#pf-title'].value = 'Monitry';
+  ctx.clickAction('save-profile');
+  ctx.clickAction('open-profile');
+  assert.match(shin.innerHTML, /Saurabh/);
+  ctx.clickAction('close-sheet');
+
+  // 3 Currencies inside Settings -> Currency & Calendar
+  ctx.clickAction('set-settings-sec', { 'data-val': 'prefs' });
   assert.match(app.innerHTML, /Rupee \(INR\)/);
   assert.match(app.innerHTML, /Dollar \(USD\)/);
   assert.match(app.innerHTML, /Euro \(EUR\)/);
   assert.equal(app.innerHTML.includes('GBP'), false);
   assert.equal(app.innerHTML.includes('JPY'), false);
 
-  // Switch currency to USD and verify account cards reflect USD look
+  // Switch currency to USD and verify account cards reflect USD look & $ seal
   ctx.docListeners.change.forEach((fn) => fn({ target: { id: 'cur-sel', value: '$' } }));
   ctx.clickAction('nav', { 'data-tab': 'acc' });
   assert.match(app.innerHTML, /cur-usd/);
   assert.match(app.innerHTML, /USD \$/);
   ctx.clickAction('nav', { 'data-tab': 'more' });
+  ctx.clickAction('set-settings-sec', { 'data-val': 'prefs' });
   ctx.docListeners.change.forEach((fn) => fn({ target: { id: 'cur-sel', value: '₹' } }));
 
-  // Settings section tabs filter cleanly
-  ctx.clickAction('set-settings-sec', { 'data-val': 'alerts' });
+  // Notifications sub-page
+  ctx.clickAction('set-settings-sec', { 'data-val': 'notifs' });
   assert.match(app.innerHTML, /set-notif-bill/);
   assert.equal(app.innerHTML.includes('open-import'), false);
-  ctx.clickAction('set-settings-sec', { 'data-val': 'all' });
 
+  // Categories sub-page
+  ctx.clickAction('set-settings-sec', { 'data-val': 'cats' });
   assert.equal(app.innerHTML.includes('icon-picker-grid'), false);
   ctx.clickAction('toggle-more-icons');
   assert.match(app.innerHTML, /icon-picker-grid/);
@@ -408,9 +470,8 @@ test('Modular UI renders all tabs, collapsible category/account dropdowns, Theme
   ctx.clickAction('add-cat', { 'data-kind': 'e' });
   assert.match(app.innerHTML, /Tea Time/);
 
-  // Theme Studio from Home menu
-  ctx.clickAction('nav', { 'data-tab': 'home' });
-  ctx.clickAction('toggle-home-menu');
+  // Themes sub-page -> Theme Studio
+  ctx.clickAction('set-settings-sec', { 'data-val': 'themes' });
   ctx.clickAction('open-themes');
   assert.equal(ctx.elements.get('#sheet-dialog').open, true);
   assert.match(shin.innerHTML, /Midnight cyan/);
@@ -428,7 +489,8 @@ test('Modular UI renders all tabs, collapsible category/account dropdowns, Theme
   assert.equal(ctx.elements.get('meta[name="color-scheme"]').content, 'dark');
   ctx.clickAction('close-sheet');
 
-  // MyMoney CSV import flow
+  // MyMoney CSV import flow from Settings -> Data
+  ctx.clickAction('set-settings-sec', { 'data-val': 'data' });
   ctx.clickAction('open-import');
   ctx.dynamicInputs['#csv-text'].value = '"TIME","TYPE","AMOUNT","CATEGORY","ACCOUNT","NOTES "\n"Jan 30, 2026 3:19 PM","(-) Expense","194.00","Food","SBI","Masala dosa"';
   ctx.clickAction('preview-csv');
@@ -437,35 +499,36 @@ test('Modular UI renders all tabs, collapsible category/account dropdowns, Theme
   ctx.clickAction('confirm-import');
   assert.match(app.innerHTML, /Masala dosa/);
 
-  // Setup 4-digit PIN
+  // Setup 4-digit PIN from Settings -> Security
   ctx.clickAction('nav', { 'data-tab': 'more' });
+  ctx.clickAction('set-settings-sec', { 'data-val': 'security' });
   ctx.clickAction('setup-pin');
   for (const d of ['4', '3', '2', '1', '4', '3', '2', '1']) {
     ctx.clickAction('pin-key', { 'data-mode': 'setup', 'data-key': d });
   }
   await new Promise((r) => setTimeout(r, 20));
-  const saved = JSON.parse(ctx.lsStore.get('tallymint'));
+  const saved = JSON.parse(ctx.lsStore.get('monitry'));
   assert.equal(saved.set.pinHash.length, 64);
   assert.equal(saved.set.palette, 'neobank-lime');
 });
 
-test('Legacy spendly localStorage keys migrate seamlessly to tallymint on boot', () => {
+test('Legacy tallymint and spendly localStorage keys migrate seamlessly to monitry on boot', () => {
   const legacyPayload = JSON.stringify({
     seeded: true,
     tx: [{ id: 'leg1', t: 'e', a: 420, c: 'Food', n: 'Legacy Biryani', d: '2026-12-15', ac: 'a1' }],
-    set: { appTitle: 'Spendly', theme: 'dark', palette: 'midnight-cyan' }
+    set: { appTitle: 'TallyMint', theme: 'dark', palette: 'midnight-cyan' }
   });
   const ctx = bootApp({
-    spendly: legacyPayload,
-    'spendly-theme': 'dark',
-    'spendly-palette': 'midnight-cyan'
+    tallymint: legacyPayload,
+    'tallymint-theme': 'dark',
+    'tallymint-palette': 'midnight-cyan'
   });
-  assert.match(ctx.elements.get('#app').innerHTML, /TallyMint/);
+  assert.match(ctx.elements.get('#app').innerHTML, /Monitry/);
   assert.match(ctx.elements.get('#app').innerHTML, /Legacy Biryani/);
-  const migrated = JSON.parse(ctx.lsStore.get('tallymint'));
+  const migrated = JSON.parse(ctx.lsStore.get('monitry'));
   assert.equal(migrated.tx.length, 1);
-  assert.equal(ctx.lsStore.get('tallymint-palette'), 'midnight-cyan');
-  assert.equal(ctx.lsStore.get('tallymint-theme'), 'dark');
+  assert.equal(ctx.lsStore.get('monitry-palette'), 'midnight-cyan');
+  assert.equal(ctx.lsStore.get('monitry-theme'), 'dark');
 });
 
 test('Over-budget slim bar displays exact percentage >100% and due dates use short format', () => {
@@ -489,7 +552,7 @@ test('Over-budget slim bar displays exact percentage >100% and due dates use sho
       { id: 'tx1', t: 'e', a: 48001, c: 'Bills', n: 'Rent & bills', d: todayYmd, ac: 'a1' }
     ]
   });
-  const ctx = bootApp({ tallymint: overBudgetPayload });
+  const ctx = bootApp({ monitry: overBudgetPayload });
   const app = ctx.elements.get('#app');
   assert.match(app.innerHTML, /114%/);
   assert.match(app.innerHTML, /Over budget by/);

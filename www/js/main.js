@@ -21,12 +21,12 @@
     try {
       var raw = localStorage.getItem(C.STORAGE_KEY);
       if (!raw) {
-        var legacyRaw = localStorage.getItem(C.LEGACY_STORAGE_KEY);
+        var legacyRaw = localStorage.getItem(C.LEGACY_STORAGE_KEY) || localStorage.getItem(C.LEGACY_SPENDLY_STORAGE_KEY);
         if (legacyRaw) {
           raw = legacyRaw;
           localStorage.setItem(C.STORAGE_KEY, legacyRaw);
-          var lt = localStorage.getItem(C.LEGACY_THEME_KEY);
-          var lp = localStorage.getItem(C.LEGACY_PALETTE_KEY);
+          var lt = localStorage.getItem(C.LEGACY_THEME_KEY) || localStorage.getItem(C.LEGACY_SPENDLY_THEME_KEY);
+          var lp = localStorage.getItem(C.LEGACY_PALETTE_KEY) || localStorage.getItem(C.LEGACY_SPENDLY_PALETTE_KEY);
           if (lt && !localStorage.getItem(C.THEME_KEY)) localStorage.setItem(C.THEME_KEY, lt);
           if (lp && !localStorage.getItem(C.PALETTE_KEY)) localStorage.setItem(C.PALETTE_KEY, lp);
         }
@@ -43,7 +43,7 @@
     state: loadState(),
     ui: {
       tab: 'home',
-      mode: 'm',
+      mode: 'd',
       anchor: D.todayStr(),
       customRange: [D.addDays(D.todayStr(), -29), D.todayStr()],
       calSelected: D.todayStr(),
@@ -53,16 +53,19 @@
       searchQuery: '',
       searchAllDates: false,
       searchOpen: false,
-      homeMenuOpen: false,
       periodMenuOpen: false,
       txFilterMenu: '',
-      settingsSection: 'all',
+      settingsSection: 'hub',
+      vaultExpanded: false,
       insAccount: '',
       newCatIcon: 'tag',
       moreIconsOpen: false,
       potExpanded: false,
       potAnim: '',
       potAnimAmt: 0,
+      newTxId: '',
+      countHero: false,
+      periodSlide: '',
       chartFocus: { cashflow: null, balance: null, weekday: null, year: null }
     },
     sheetState: null,
@@ -72,7 +75,8 @@
     pinBuffer: '',
     pinSetupState: { step: 1, first: '', error: '' },
     isUnlocked: false,
-    toastTimer: null
+    toastTimer: null,
+    potOverlayTimer: null
   };
 
   try {
@@ -122,6 +126,77 @@
     }, canUndo ? 5500 : 2800);
   }
 
+  function hidePotOverlay() {
+    var ov = $('#pot-overlay');
+    if (!ov) return;
+    if (ctx.potOverlayTimer) {
+      clearTimeout(ctx.potOverlayTimer);
+      ctx.potOverlayTimer = null;
+    }
+    ov.hidden = true;
+    ov.innerHTML = '';
+  }
+
+  function showPotOverlay(dir, amt) {
+    var ov = $('#pot-overlay');
+    if (!ov || (dir !== 'in' && dir !== 'out')) return;
+    if (ctx.potOverlayTimer) clearTimeout(ctx.potOverlayTimer);
+    var state = ctx.state;
+    var nw = ST.netWorthSummary(state);
+    var hide = Boolean(state.set.hideBalances);
+    var msk = function (txt) { return hide ? '••••••' : txt; };
+    var fillPct = nw.net <= 0
+      ? 18
+      : Math.max(24, Math.min(92, Math.round((nw.assets / Math.max(nw.assets + nw.debt, 1)) * 90)));
+    var sign = dir === 'in' ? '+' : '−';
+    var cls = dir === 'in' ? 'in' : 'sp';
+    var titleText = dir === 'in' ? 'Added to your pot' : 'Taken from your pot';
+
+    ov.innerHTML =
+      '<div class="pot-overlay-backdrop" data-action="dismiss-pot-overlay">' +
+      '<div class="pot-overlay-stage">' +
+      '<div class="pot-overlay-visual">' +
+      S.GRAPHICS.renderMoneyPotSVG({
+        size: 210,
+        fillPct: fillPct,
+        anim: dir,
+        negative: !hide && nw.net < 0,
+        currency: state.set.currency || '₹'
+      }) +
+      '</div>' +
+      '<div class="pot-overlay-amt num ' + cls + '">' + msk(sign + ST.formatMoney(amt, state.set)) + '</div>' +
+      '<div class="pot-overlay-title">' + ST.esc(titleText) + '</div>' +
+      '<div class="pot-overlay-bal">Pot balance: <b class="num">' + msk(ST.formatSigned(nw.net, state.set)) + '</b></div>' +
+      '<div class="k" style="margin-top:8px">Tap anywhere to continue</div>' +
+      '</div></div>';
+    ov.hidden = false;
+    ctx.potOverlayTimer = setTimeout(hidePotOverlay, 1900);
+  }
+
+  function runCountUps() {
+    if (typeof requestAnimationFrame !== 'function' || typeof document.querySelectorAll !== 'function') return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var nodes = document.querySelectorAll('[data-count-amt]');
+    if (!nodes || !nodes.length) return;
+    nodes.forEach(function (el) {
+      var target = Number(el.getAttribute('data-count-amt'));
+      if (!(target > 0) || !isFinite(target)) return;
+      var prefix = el.getAttribute('data-count-prefix') || '';
+      var startVal = target * 0.45;
+      var dur = 380;
+      var t0 = 0;
+      var step = function (ts) {
+        if (!t0) t0 = ts;
+        var p = Math.min(1, (ts - t0) / dur);
+        var eased = 1 - Math.pow(1 - p, 3);
+        var cur = startVal + (target - startVal) * eased;
+        el.textContent = prefix + ST.formatMoney(p < 1 ? Math.round(cur) : target, ctx.state.set);
+        if (p < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
+  }
+
   function render() {
     var state = ctx.state;
     var ui = ctx.ui;
@@ -130,14 +205,22 @@
     var E = ST.sumAmounts(periodTx.filter(function (t) { return t.t === 'e' && (!ui.filterAcc || t.ac === ui.filterAcc); }));
     var I = ST.sumAmounts(periodTx.filter(function (t) { return t.t === 'i' && (!ui.filterAcc || t.ac === ui.filterAcc); }));
 
-    var html = '';
-    if (ui.tab === 'cal') html = VC.renderCalendar(state, ui);
-    else if (ui.tab === 'acc') html = VA.renderAccounts(state);
-    else if (ui.tab === 'more') html = VM.renderMore(state, ui);
-    else if (ui.tab === 'ins') html = VH.renderHeader(state, 'Insights', r, ui) + VI.renderInsights(state, r, periodTx, ui);
-    else html = VH.renderHeader(state, C.APP_NAME, r, ui) + VH.renderHome(state, r, periodTx, E, I, ui);
+    var bodyHTML = '';
+    var headerHTML = '';
+    if (ui.tab === 'cal') bodyHTML = VC.renderCalendar(state, ui);
+    else if (ui.tab === 'acc') bodyHTML = VA.renderAccounts(state, ui);
+    else if (ui.tab === 'more') bodyHTML = VM.renderMore(state, ui);
+    else if (ui.tab === 'ins') {
+      headerHTML = VH.renderHeader(state, 'Insights', r, ui);
+      bodyHTML = VI.renderInsights(state, r, periodTx, ui);
+    } else {
+      headerHTML = VH.renderHeader(state, C.APP_NAME, r, ui);
+      bodyHTML = VH.renderHome(state, r, periodTx, E, I, ui);
+    }
 
-    $('#app').innerHTML = html;
+    var slideCls = ui.periodSlide ? (' slide-' + ui.periodSlide) : '';
+    ui.periodSlide = '';
+    $('#app').innerHTML = headerHTML + '<div class="view-stage' + slideCls + '">' + bodyHTML + '</div>';
 
     var navItems = [
       ['home', 'home', 'Home'],
@@ -154,6 +237,7 @@
 
     $('#fab').innerHTML = S.ICONS.svg('plus', 24);
     $('#fab').style.display = 'grid';
+    runCountUps();
   }
 
   ctx.saveState = saveState;
@@ -224,9 +308,8 @@
   document.addEventListener('click', function (e) {
     var btn = e.target && typeof e.target.closest === 'function' ? e.target.closest('[data-action]') : null;
     if (!btn) {
-      if (ctx.ui.periodMenuOpen || ctx.ui.txFilterMenu || ctx.ui.homeMenuOpen) {
+      if (ctx.ui.periodMenuOpen || ctx.ui.txFilterMenu) {
         ctx.ui.periodMenuOpen = false;
-        ctx.ui.homeMenuOpen = false;
         ctx.ui.txFilterMenu = '';
         render();
       }
@@ -236,16 +319,23 @@
     var state = ctx.state;
     var ui = ctx.ui;
 
-    if (act === 'nav') { ui.tab = btn.getAttribute('data-tab'); ui.periodMenuOpen = false; ui.homeMenuOpen = false; ui.txFilterMenu = ''; render(); return; }
-    if (act === 'toggle-home-menu') {
-      ui.homeMenuOpen = !ui.homeMenuOpen;
+    if (act === 'dismiss-pot-overlay') { hidePotOverlay(); return; }
+    if (act === 'nav') {
+      var nextTab = btn.getAttribute('data-tab');
+      ui.tab = nextTab;
+      if (nextTab === 'more') ui.settingsSection = 'hub';
       ui.periodMenuOpen = false;
       ui.txFilterMenu = '';
       render();
       return;
     }
     if (act === 'set-settings-sec') {
-      ui.settingsSection = btn.getAttribute('data-val') || 'all';
+      ui.settingsSection = btn.getAttribute('data-val') || 'hub';
+      render();
+      return;
+    }
+    if (act === 'toggle-vault-peek') {
+      ui.vaultExpanded = !ui.vaultExpanded;
       render();
       return;
     }
@@ -278,11 +368,44 @@
       return;
     }
     if (act === 'move-period') {
-      ui.anchor = D.shiftAnchor(ui.mode, ui.anchor, Number(btn.getAttribute('data-dir')) || 0);
+      var pDir = Number(btn.getAttribute('data-dir')) || 0;
+      ui.anchor = D.shiftAnchor(ui.mode, ui.anchor, pDir);
+      ui.periodSlide = pDir > 0 ? 'next' : pDir < 0 ? 'prev' : '';
+      ui.countHero = true;
       ui.dayFilter = '';
       ui.periodMenuOpen = false;
       ui.txFilterMenu = '';
       ui.chartFocus = { cashflow: null, balance: null, weekday: null, year: null };
+      render();
+      return;
+    }
+    if (act === 'open-period-picker') {
+      ui.periodMenuOpen = false;
+      ui.txFilterMenu = '';
+      dlg.openPeriodPicker();
+      return;
+    }
+    if (act === 'picker-year' && ctx.sheetState) {
+      ctx.sheetState.year = (ctx.sheetState.year || D.parseYMD(ui.anchor).y) + (Number(btn.getAttribute('data-dir')) || 0);
+      dlg.drawPeriodPicker();
+      return;
+    }
+    if (act === 'pick-month') {
+      var ym = btn.getAttribute('data-ym');
+      if (ym && /^\d{4}-\d{2}$/.test(ym)) {
+        ui.anchor = ym + '-01';
+        if (ui.mode === 'all' || ui.mode === 'c') ui.mode = 'm';
+        ui.countHero = true;
+      }
+      dlg.closeSheetDialog();
+      render();
+      return;
+    }
+    if (act === 'pick-today-close') {
+      ui.anchor = D.todayStr();
+      ui.dayFilter = '';
+      if (ui.mode === 'all' || ui.mode === 'c') ui.mode = 'm';
+      dlg.closeSheetDialog();
       render();
       return;
     }
@@ -363,7 +486,13 @@
       dlg.openTxSheet(null, { t: 't', a: camt, ac: bank ? bank.id : state.acc[0].id, to: cid, n: 'Credit card bill payment' });
       return;
     }
-    if (act === 'move-cal') { ui.anchor = D.shiftAnchor('m', ui.anchor, Number(btn.getAttribute('data-dir')) || 0); render(); return; }
+    if (act === 'move-cal') {
+      var cDir = Number(btn.getAttribute('data-dir')) || 0;
+      ui.anchor = D.shiftAnchor('m', ui.anchor, cDir);
+      ui.periodSlide = cDir > 0 ? 'next' : cDir < 0 ? 'prev' : '';
+      render();
+      return;
+    }
     if (act === 'cal-today') { ui.anchor = D.todayStr(); ui.calSelected = D.todayStr(); render(); return; }
     if (act === 'select-cal-day') { ui.calSelected = btn.getAttribute('data-date'); render(); return; }
     if (act === 'open-day-home') { ui.anchor = btn.getAttribute('data-date'); ui.mode = 'd'; ui.tab = 'home'; render(); return; }
@@ -386,7 +515,29 @@
     if (act === 'close-sheet') { dlg.closeSheetDialog(); return; }
 
     // Profile & Theme Studio actions
-    if (act === 'open-profile') { ui.homeMenuOpen = false; render(); dlg.openProfileSheet(); return; }
+    if (act === 'open-profile') { dlg.openProfileSheet(); return; }
+    if (act === 'toggle-privacy-profile') {
+      state.set.hideBalances = !state.set.hideBalances;
+      saveState();
+      dlg.drawProfileSheet();
+      render();
+      return;
+    }
+    if (act === 'profile-theme-mode') {
+      state.set.theme = btn.getAttribute('data-val');
+      applyTheme(state.set.theme, state.set.palette);
+      saveState();
+      dlg.drawProfileSheet();
+      render();
+      return;
+    }
+    if (act === 'open-settings-from-profile') {
+      dlg.closeSheetDialog();
+      ui.tab = 'more';
+      ui.settingsSection = 'hub';
+      render();
+      return;
+    }
     if (act === 'open-alerts') { dlg.openAlertsSheet(); return; }
     if (act === 'open-tour') { dlg.openTourSheet(); return; }
     if (act === 'toggle-privacy') {
@@ -397,18 +548,21 @@
     }
     if (act === 'add-income-quick') { dlg.openTxSheet(null, { t: 'i' }); return; }
     if (act === 'add-transfer-quick') { dlg.openTxSheet(null, { t: 't' }); return; }
-    if (act === 'pick-avatar') { ctx.sheetState.avatar = btn.getAttribute('data-val'); dlg.drawProfileSheet(); return; }
-    if (act === 'save-profile') {
-      state.set.userName = ($('#pf-name').value || '').trim().slice(0, 32);
-      state.set.appTitle = ($('#pf-title').value || '').trim().slice(0, 24) || C.APP_NAME;
-      state.set.avatar = ctx.sheetState.avatar || 'orb';
+    if (act === 'pick-avatar') {
+      state.set.avatar = btn.getAttribute('data-val') || 'orb';
       saveState();
-      dlg.closeSheetDialog();
+      render();
+      return;
+    }
+    if (act === 'save-profile') {
+      if ($('#pf-name')) state.set.userName = ($('#pf-name').value || '').trim().slice(0, 32);
+      if ($('#pf-title')) state.set.appTitle = ($('#pf-title').value || '').trim().slice(0, 24) || C.APP_NAME;
+      saveState();
       render();
       showToast('Profile saved');
       return;
     }
-    if (act === 'open-themes') { ui.homeMenuOpen = false; render(); dlg.openThemeStudio(); return; }
+    if (act === 'open-themes') { dlg.openThemeStudio(); return; }
     if (act === 'set-theme') {
       state.set.theme = btn.getAttribute('data-val');
       applyTheme(state.set.theme, state.set.palette);
@@ -613,10 +767,14 @@
       saveState();
       ui.anchor = obj.d;
       ui.calSelected = obj.d;
-      ui.potAnim = obj.t === 'i' ? 'in' : obj.t === 'e' ? 'out' : '';
-      ui.potAnimAmt = obj.a;
+      var potDir = obj.t === 'i' ? 'in' : obj.t === 'e' ? 'out' : '';
+      var potDisplayAmt = obj.t === 'e' ? parsedAmt : obj.a;
+      ui.potAnim = potDir;
+      ui.potAnimAmt = potDisplayAmt;
+      ui.newTxId = wasEdit ? '' : obj.id;
       dlg.closeSheetDialog();
       render();
+      if (potDir) showPotOverlay(potDir, potDisplayAmt);
       showToast(splitAmt > 0 ? 'Saved split bill (2 entries)' : (wasEdit ? 'Transaction updated' : 'Transaction saved'));
       return;
     }
@@ -635,10 +793,13 @@
       state.tx.push(dup);
       saveState();
       ui.anchor = dup.d;
-      ui.potAnim = dup.t === 'i' ? 'in' : dup.t === 'e' ? 'out' : '';
+      var dupDir = dup.t === 'i' ? 'in' : dup.t === 'e' ? 'out' : '';
+      ui.potAnim = dupDir;
       ui.potAnimAmt = dup.a;
+      ui.newTxId = dup.id;
       dlg.closeSheetDialog();
       render();
+      if (dupDir) showPotOverlay(dupDir, dup.a);
       showToast('Duplicated for today');
       return;
     }
@@ -944,10 +1105,10 @@
       return;
     }
     if (act === 'copy-csv') { copyToClipboard(CSV.exportCSV(state), 'CSV'); return; }
-    if (act === 'dl-csv') { downloadFile('tallymint-' + D.todayStr() + '.csv', 'text/csv;charset=utf-8', CSV.exportCSV(state)); return; }
+    if (act === 'dl-csv') { downloadFile('monitry-' + D.todayStr() + '.csv', 'text/csv;charset=utf-8', CSV.exportCSV(state)); return; }
     if (act === 'copy-json') { copyToClipboard(JSON.stringify(state), 'Backup JSON'); return; }
-    if (act === 'dl-tallymint' || act === 'dl-spendly') { downloadFile('tallymint-backup-' + D.todayStr() + '.tallymint', 'application/json', JSON.stringify(state, null, 2)); return; }
-    if (act === 'dl-json') { downloadFile('tallymint-backup-' + D.todayStr() + '.json', 'application/json', JSON.stringify(state, null, 2)); return; }
+    if (act === 'dl-monitry' || act === 'dl-tallymint' || act === 'dl-spendly') { downloadFile('monitry-backup-' + D.todayStr() + '.monitry', 'application/json', JSON.stringify(state, null, 2)); return; }
+    if (act === 'dl-json') { downloadFile('monitry-backup-' + D.todayStr() + '.json', 'application/json', JSON.stringify(state, null, 2)); return; }
     if (act === 'restore-text') {
       var rawBk = $('#bk').value;
       try {

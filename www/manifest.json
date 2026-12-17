@@ -1,6 +1,6 @@
 {
-  "name": "TallyMint – Expense Tracker",
-  "short_name": "TallyMint",
+  "name": "Monitry – Expense Tracker",
+  "short_name": "Monitry",
   "description": "Offline-first personal expense tracker with day/week/month/year views, built-in calendar, multi-account balances, budgets, themes, and interactive insights.",
   "start_url": "./index.html",
   "scope": "./",

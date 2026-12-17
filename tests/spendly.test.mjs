@@ -214,9 +214,9 @@ test('all 10 themes, minimal SVG icon resolver, graphics, SMS parser, merchant m
   assert.ok(s2.tx.length > 150);
   assert.ok(s2.goals.length === 2);
 
-  // TallyMint rename, expanded category library & 38 minimal icons
-  assert.equal(S.CONSTANTS.APP_NAME, 'TallyMint');
-  assert.equal(S.CONSTANTS.STORAGE_KEY, 'tallymint');
+  // Monitry rename, expanded category library & 38 minimal icons
+  assert.equal(S.CONSTANTS.APP_NAME, 'Monitry');
+  assert.equal(S.CONSTANTS.STORAGE_KEY, 'monitry');
   assert.equal(Object.keys(S.CONSTANTS.DEFAULT_CAT_E).length, 16);
   assert.equal(Object.keys(S.CONSTANTS.DEFAULT_CAT_I).length, 7);
   assert.equal(S.ICONS.PICKER_ICONS.length, 38);
@@ -224,8 +224,10 @@ test('all 10 themes, minimal SVG icon resolver, graphics, SMS parser, merchant m
     assert.ok(S.ICONS.PATHS[ik], `Missing icon path for ${ik}`);
     assert.match(S.ICONS.svg(ik, 16), /<svg /);
   }
-  const upgraded = S.STORE.normalizeState({ set: { appTitle: 'Spendly' } });
-  assert.equal(upgraded.set.appTitle, 'TallyMint');
+  const upgradedSpendly = S.STORE.normalizeState({ set: { appTitle: 'Spendly' } });
+  assert.equal(upgradedSpendly.set.appTitle, 'Monitry');
+  const upgradedTM = S.STORE.normalizeState({ set: { appTitle: 'TallyMint' } });
+  assert.equal(upgradedTM.set.appTitle, 'Monitry');
   const customTitle = S.STORE.normalizeState({ set: { appTitle: 'My Family Ledger' } });
   assert.equal(customTitle.set.appTitle, 'My Family Ledger');
 });

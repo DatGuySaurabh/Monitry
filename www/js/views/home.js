@@ -40,7 +40,7 @@
     return hay.indexOf(q) > -1;
   }
 
-  function txRowHTML(state, t, showDateBadge) {
+  function txRowHTML(state, t, showDateBadge, isNew) {
     var ST = S.STORE;
     var D = S.DATES;
     var IC = S.ICONS;
@@ -58,14 +58,18 @@
     var cls = t.t === 'e' ? 'sp' : t.t === 'i' ? 'in' : 'tr';
     var recBadge = t.recId ? '<span class="badge" title="Repeating">' + IC.svg('repeat', 11) + '</span>' : '';
     var iconHTML = isTr ? IC.svg('transfer', 17) : IC.renderCategoryIcon(meta[1], t.c, 17);
+    var hide = Boolean(state.set.hideBalances);
+    var countAttrs = (isNew && !hide)
+      ? ' data-count-amt="' + Number(t.a) + '" data-count-prefix="' + ST.esc(sign) + '"'
+      : '';
 
-    return '<button type="button" class="row ' + t.t + '" data-action="edit-tx" data-id="' + ST.esc(t.id) + '">' +
+    return '<button type="button" class="row ' + t.t + (isNew ? ' tx-new' : '') + '" data-action="edit-tx" data-id="' + ST.esc(t.id) + '">' +
       '<span class="dot" style="background:' + ST.esc(meta[0]) + '1a;color:' + ST.esc(meta[0]) + '" aria-hidden="true">' + iconHTML + '</span>' +
       '<span class="row-main">' +
       '<span class="row-title"><span>' + (isTr ? 'Transfer' : ST.esc(t.c)) + '</span>' + recBadge + '</span>' +
       '<span class="row-sub">' + sub + '</span>' +
       '</span>' +
-      '<span class="row-amt ' + cls + '">' + sign + ST.formatMoney(t.a, state.set) + '</span>' +
+      '<span class="row-amt ' + cls + '"' + countAttrs + '>' + (hide ? '••••••' : (sign + ST.formatMoney(t.a, state.set))) + '</span>' +
       '</button>';
   }
 
@@ -95,7 +99,7 @@
       });
       html += '<div class="day-head"><span>' + ST.esc(dLabel) + '</span></div>';
       html += '<div class="tx-group">' + grouped[d].map(function (t) {
-        return txRowHTML(state, t, false);
+        return txRowHTML(state, t, false, Boolean(ui && ui.newTxId && ui.newTxId === t.id));
       }).join('') + '</div>';
     });
     return html;
@@ -111,68 +115,57 @@
     var modeLabels = { d: 'Day', w: 'Week', m: 'Month', y: 'Year', all: 'All', c: 'Custom' };
     var today = D.todayStr();
     var showTodayJump = ui.mode !== 'all' && ui.mode !== 'c' && (today < r[0] || today > r[1]);
-    var isHome = title === (state.set.appTitle || C.APP_NAME) || title === 'TallyMint' || title === 'Spendly';
+    var isHome = title === (state.set.appTitle || C.APP_NAME) || title === 'Monitry' || title === 'TallyMint' || title === 'Spendly';
     var displayTitle = isHome ? (state.set.appTitle || C.APP_NAME) : title;
     var searchBtn = isHome
       ? '<button type="button" class="icon-btn' + (ui.searchOpen || ui.searchQuery ? ' on' : '') + '" data-action="toggle-search" aria-expanded="' + (ui.searchOpen || ui.searchQuery ? 'true' : 'false') + '" aria-label="Search transactions">' +
-        IC.svg('search', 17) + '</button>'
+      IC.svg('search', 17) + '</button>'
       : '';
-    var menuBtn = isHome
-      ? '<button type="button" class="icon-btn' + (ui.homeMenuOpen ? ' on' : '') + '" data-action="toggle-home-menu" aria-expanded="' + (ui.homeMenuOpen ? 'true' : 'false') + '" aria-controls="home-overflow-menu" aria-label="Profile, themes, and settings menu">' +
-        IC.svg('menu', 18) + '</button>'
+    var profileBtn = isHome
+      ? '<button type="button" class="icon-btn profile-ico-btn" data-action="open-profile" aria-label="View profile">' +
+      G.renderAvatar(state.set.avatar, 24) + '</button>'
       : '';
-    var curPal = C.THEMES.filter(function (t) { return t.id === state.set.palette; })[0] || C.THEMES[0];
-    var homeMenuPopover = isHome && ui.homeMenuOpen
-      ? '<div class="home-overflow-menu" id="home-overflow-menu" role="menu" aria-label="Quick menu">' +
-        '<button type="button" class="home-menu-item" role="menuitem" data-action="open-profile">' +
-        G.renderAvatar(state.set.avatar, 26) +
-        '<span class="home-menu-txt"><b>' + ST.esc(state.set.userName || 'Profile') + '</b><small class="k">Edit profile &amp; title</small></span>' +
-        '</button>' +
-        '<button type="button" class="home-menu-item" role="menuitem" data-action="open-themes">' +
-        '<span class="home-menu-ico">' + IC.svg('palette', 17) + '</span>' +
-        '<span class="home-menu-txt"><b>Themes</b><small class="k">' + ST.esc(curPal.name) + '</small></span>' +
-        '</button>' +
-        '<button type="button" class="home-menu-item" role="menuitem" data-action="nav" data-tab="more">' +
-        '<span class="home-menu-ico">' + IC.svg('more', 17) + '</span>' +
-        '<span class="home-menu-txt"><b>Settings</b><small class="k">Notifications, lock, import &amp; export</small></span>' +
-        '</button>' +
-        '</div>'
+    var settingsBtn = isHome
+      ? '<button type="button" class="icon-btn" data-action="nav" data-tab="more" aria-label="Settings">' +
+      IC.svg('more', 17) + '</button>'
       : '';
 
+    var slideCls = ui.periodSlide ? (' slide-' + ui.periodSlide) : '';
     var navPager = ui.mode === 'all'
-      ? '<div class="nav-pager"><button type="button" class="nav-label" data-action="jump-today">All recorded history</button></div>'
+      ? '<div class="nav-pager"><button type="button" class="nav-label" data-action="open-period-picker" title="Choose month or year">All recorded history</button></div>'
       : ui.mode === 'c'
-      ? '<div class="nav-pager"><button type="button" class="nav-label" data-action="pick-custom-range">' + ST.esc(D.formatPeriodLabel(ui.mode, ui.anchor, r, state.set.locale)) + ' ' + IC.svg('edit', 13) + '</button></div>'
-      : '<div class="nav-pager">' +
-          '<button type="button" class="icon-btn" data-action="move-period" data-dir="-1" aria-label="Previous period">' + IC.svg('chevLeft', 17) + '</button>' +
-          '<button type="button" class="nav-label" data-action="jump-today" title="Jump to today">' + ST.esc(D.formatPeriodLabel(ui.mode, ui.anchor, r, state.set.locale)) + '</button>' +
-          '<button type="button" class="icon-btn" data-action="move-period" data-dir="1" aria-label="Next period">' + IC.svg('chevRight', 17) + '</button>' +
+        ? '<div class="nav-pager"><button type="button" class="nav-label" data-action="pick-custom-range">' + ST.esc(D.formatPeriodLabel(ui.mode, ui.anchor, r, state.set.locale)) + ' ' + IC.svg('edit', 13) + '</button></div>'
+        : '<div class="nav-pager">' +
+        '<button type="button" class="icon-btn" data-action="move-period" data-dir="-1" aria-label="Previous period">' + IC.svg('chevLeft', 17) + '</button>' +
+        '<button type="button" class="nav-label' + slideCls + '" data-action="open-period-picker" title="Pick month or year">' + ST.esc(D.formatPeriodLabel(ui.mode, ui.anchor, r, state.set.locale)) + '</button>' +
+        '<button type="button" class="icon-btn" data-action="move-period" data-dir="1" aria-label="Next period">' + IC.svg('chevRight', 17) + '</button>' +
         '</div>';
 
     var periodPopover = ui.periodMenuOpen
       ? '<div class="popover-menu" id="period-menu-panel" role="menu" aria-label="Period selector"><div class="popover-grid">' +
-        modes.map(function (x) {
-          return '<button type="button" class="cat-opt' + (ui.mode === x[0] ? ' on' : '') + '" data-action="set-mode" data-mode="' + x[0] + '">' + x[1] + '</button>';
-        }).join('') +
-        '</div></div>'
+      modes.map(function (x) {
+        return '<button type="button" class="cat-opt' + (ui.mode === x[0] ? ' on' : '') + '" data-action="set-mode" data-mode="' + x[0] + '">' + x[1] + '</button>';
+      }).join('') +
+      '</div></div>'
       : '';
 
     var searchBar = isHome && (ui.searchOpen || ui.searchQuery)
       ? '<search><div class="search-wrap" style="margin:8px 0 10px">' +
-        '<div class="search-box"><span class="search-ico">' + IC.svg('search', 16) + '</span>' +
-        '<label for="qs" class="visually-hidden">Search transactions</label>' +
-        '<input id="qs" type="search" placeholder="Search notes, categories, or >500…" value="' + ST.esc(ui.searchQuery) + '" autocomplete="off"></div>' +
-        '<button type="button" class="scope-btn ' + (ui.searchAllDates ? 'on' : '') + '" data-action="toggle-search-scope" title="Search across all dates">' +
-        (ui.searchAllDates ? 'All dates' : 'This period') + '</button>' +
-        '</div></search>'
+      '<div class="search-box"><span class="search-ico">' + IC.svg('search', 16) + '</span>' +
+      '<label for="qs" class="visually-hidden">Search transactions</label>' +
+      '<input id="qs" type="search" placeholder="Search notes, categories, or >500…" value="' + ST.esc(ui.searchQuery) + '" autocomplete="off"></div>' +
+      '<button type="button" class="scope-btn ' + (ui.searchAllDates ? 'on' : '') + '" data-action="toggle-search-scope" title="Search across all dates">' +
+      (ui.searchAllDates ? 'All dates' : 'This period') + '</button>' +
+      '</div></search>'
       : '';
 
-    return '<div class="topbar-wrap"><div class="topbar"><h1>' + ST.esc(displayTitle) + '</h1>' +
+    return '<div class="topbar"><h1>' + ST.esc(displayTitle) + '</h1>' +
       '<div style="display:flex;align-items:center;gap:6px">' +
       (showTodayJump ? '<button type="button" class="pill-btn" data-action="jump-today">Today</button>' : '') +
       searchBtn +
-      menuBtn +
-      '</div></div>' + homeMenuPopover + '</div>' +
+      profileBtn +
+      settingsBtn +
+      '</div></div>' +
       '<div class="nav-strip-wrap"><div class="nav-strip">' +
       navPager +
       '<button type="button" class="pill-dropdown' + (ui.periodMenuOpen ? ' open' : '') + '" data-action="toggle-period-menu" aria-expanded="' + (ui.periodMenuOpen ? 'true' : 'false') + '">' +
@@ -244,7 +237,11 @@
 
     var burstTag = (animDir && animAmt > 0 && !hide)
       ? '<span class="pot-burst-tag ' + (animDir === 'in' ? 'in' : 'sp') + '">' +
-        (animDir === 'in' ? '+' : '−') + ST.formatMoney(animAmt, state.set) + '</span>'
+      (animDir === 'in' ? '+' : '−') + ST.formatMoney(animAmt, state.set) + '</span>'
+      : '';
+
+    var balCountAttrs = (!hide && (ui.countHero || animDir))
+      ? ' data-count-amt="' + Math.abs(bal) + '" data-count-prefix="' + (bal < 0 ? '−' : '') + '"'
       : '';
 
     var html = '<div class="hero-card pot-hero' + (expanded ? ' is-expanded' : '') + '">' +
@@ -263,7 +260,7 @@
       '</span>' +
       '<span class="pot-summary">' +
       '<span class="k">' + (useCarry ? 'Balance' : 'Period balance') + '</span>' +
-      '<span class="hero-bal num ' + (!hide && bal < 0 ? 'sp' : '') + '">' + msk(ST.formatSigned(bal, state.set)) + '</span>' +
+      '<span class="hero-bal num ' + (!hide && bal < 0 ? 'sp' : '') + '"' + balCountAttrs + '>' + msk(ST.formatSigned(bal, state.set)) + '</span>' +
       '<span class="pot-subline">' +
       (useCarry
         ? '<span>Period net <b class="num ' + (!hide && periodNet < 0 ? 'sp' : 'in') + '">' + msk((periodNet >= 0 ? '+' : '−') + ST.formatMoney(Math.abs(periodNet), state.set)) + '</b></span>'
@@ -347,6 +344,78 @@
     return html;
   }
 
+  function dailyUpdateHTML(state, r, L, E, I, ui, today) {
+    var ST = S.STORE;
+    var D = S.DATES;
+    var IC = S.ICONS;
+    var hide = Boolean(state.set.hideBalances);
+    var accFilter = ui.filterAcc;
+    var prevR = (ui.mode !== 'all' && ui.mode !== 'c')
+      ? D.rangeFor(ui.mode, D.shiftAnchor(ui.mode, ui.anchor, -1), state.set.weekStart)
+      : null;
+    var prevE = prevR
+      ? ST.sumAmounts(state.tx.filter(function (t) { return t.t === 'e' && txInScope(t, prevR, accFilter) && (!accFilter || t.ac === accFilter); }))
+      : 0;
+    var prevLabel = ui.mode === 'd' ? 'yesterday' : ui.mode === 'w' ? 'last week' : ui.mode === 'y' ? 'last year' : 'last month';
+    var curLabel = ui.mode === 'd' ? 'today' : ui.mode === 'w' ? 'this week' : ui.mode === 'y' ? 'this year' : 'this month';
+
+    var mAnchor = (ui.mode === 'all' || ui.mode === 'c') ? today : ui.anchor;
+    var mr = D.rangeFor('m', mAnchor, state.set.weekStart);
+    var mSpent = ST.sumAmounts(state.tx.filter(function (t) { return t.t === 'e' && t.d >= mr[0] && t.d <= mr[1]; }));
+    var effB = state.budget > 0 ? ST.effectiveMonthlyBudget(state, mAnchor, today)[0] : 0;
+    var paceSentence = '';
+    if (effB > 0) {
+      if (mSpent > effB) {
+        paceSentence = 'Currently over monthly budget by ' + (hide ? '••••' : ST.formatMoney(mSpent - effB, state.set)) + '.';
+      } else if (mAnchor.slice(0, 7) === today.slice(0, 7)) {
+        var elapsed = Math.max(1, D.daysBetweenInclusive(mr[0], today));
+        var totalDays = D.daysBetweenInclusive(mr[0], mr[1]);
+        var projected = (mSpent / elapsed) * totalDays;
+        paceSentence = projected <= effB
+          ? 'At your current pace, you\'re on track to stay within budget.'
+          : 'At your current pace, you may overshoot budget by ' + (hide ? '••••' : ST.formatMoney(projected - effB, state.set)) + '.';
+      } else {
+        paceSentence = 'Finished ' + (hide ? '••••' : ST.formatMoney(effB - mSpent, state.set)) + ' under monthly budget.';
+      }
+    }
+
+    var headline = '';
+    var body = '';
+    var tone = 'good';
+
+    if (!L.length && !E && !I) {
+      headline = 'Ready when you are';
+      body = 'No entries recorded for ' + curLabel + ' yet. Tap + to log an expense or income.';
+      tone = 'neutral';
+    } else if (prevE > 0 && E < prevE) {
+      var lowPct = Math.round(((prevE - E) / prevE) * 100);
+      headline = 'You\'re doing great ' + curLabel + '!';
+      body = 'Your spending is ' + lowPct + '% lower than ' + prevLabel + '.' + (paceSentence ? ' ' + paceSentence : '');
+      tone = 'good';
+    } else if (prevE > 0 && E > prevE) {
+      var highPct = Math.round(((E - prevE) / prevE) * 100);
+      headline = (effB > 0 && mSpent > effB) ? 'Watch your pace ' + curLabel : 'Spending is picking up';
+      body = 'Your spending is ' + highPct + '% higher than ' + prevLabel + '.' + (paceSentence ? ' ' + paceSentence : '');
+      tone = 'warn';
+    } else if (I > 0) {
+      var savRate = Math.round(((I - E) / I) * 100);
+      headline = savRate >= 20 ? 'Strong savings buffer!' : savRate >= 0 ? 'Balanced cashflow ' + curLabel : 'Outflow exceeded income';
+      body = (savRate >= 0 ? ('You\'ve saved ' + savRate + '% of your income ' + curLabel + '.') : ('Spending is ahead of income ' + curLabel + '.')) + (paceSentence ? ' ' + paceSentence : '');
+      tone = savRate >= 0 ? 'good' : 'warn';
+    } else {
+      headline = effB > 0 && mSpent > effB ? 'Over monthly budget' : 'Tracking ' + curLabel + '\'s activity';
+      body = paceSentence || ('You\'ve logged ' + L.length + ' ' + (L.length === 1 ? 'entry' : 'entries') + ' ' + curLabel + '.');
+      tone = effB > 0 && mSpent > effB ? 'warn' : 'good';
+    }
+
+    return '<div class="daily-update-card ' + tone + '">' +
+      '<div class="daily-kicker">' + IC.svg('sparkles', 13) + '<span>Your money update</span></div>' +
+      '<div class="daily-headline">' + ST.esc(headline) + '</div>' +
+      '<p class="daily-msg">' + ST.esc(body) + '</p>' +
+      '<button type="button" class="ghost-link daily-cta" data-action="nav" data-tab="ins">View financial insights →</button>' +
+      '</div>';
+  }
+
   function renderHome(state, r, L, E, I, ui) {
     var ST = S.STORE;
     var D = S.DATES;
@@ -355,6 +424,7 @@
     var html = potHeroHTML(state, E, I, r, L, ui);
     ui.potAnim = '';
     ui.potAnimAmt = 0;
+    ui.countHero = false;
     var today = D.todayStr();
     if (state.set.notifBillDue !== false) {
       state.acc.forEach(function (a) {
@@ -403,6 +473,8 @@
         '</div>';
     }
 
+    html += dailyUpdateHTML(state, r, L, E, I, ui, today);
+
     var typeNames = { '': 'All types', e: 'Expense', i: 'Income', t: 'Transfer' };
     var selAcc = ui.filterAcc ? accById(state, ui.filterAcc) : null;
     var filterPopover = '';
@@ -433,6 +505,7 @@
 
     var listSource = ui.searchAllDates ? state.tx : L;
     html += '<div id="tx-list">' + txListHTML(state, listSource, ui, true) + '</div>';
+    ui.newTxId = '';
     return html;
   }
 
