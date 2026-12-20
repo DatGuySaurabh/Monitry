@@ -61,6 +61,9 @@
       });
     };
     var sym = esc(o.currency || '₹');
+    var clipId = 'pot-belly-clip' + (o.idSuffix ? '-' + String(o.idSuffix).replace(/[^a-zA-Z0-9_-]/g, '') : '');
+    var hasHand = anim === 'in' || anim === 'out';
+    var viewBox = hasHand ? '0 -24 120 144' : '0 0 120 120';
     var potCls = 'pot-svg' + (anim ? ' pot-anim-' + anim : '') + (expanded ? ' is-open' : '');
     var bellyPath = 'M44 38 C44 43 24 50 24 75 C24 98 38 108 60 108 C82 108 96 98 96 75 C96 50 76 43 76 38 Z';
 
@@ -97,13 +100,43 @@
       });
     });
 
-    return '<svg class="' + potCls + '" width="' + sz + '" height="' + sz + '" viewBox="0 0 120 120" fill="none" aria-hidden="true">' +
+    var handInHTML = anim === 'in'
+      ? '<g class="pot-hand pot-hand-in">' +
+        '<path d="M89 -16 L112 -24 L118 -8 L95 2 Z" fill="var(--acc)" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>' +
+        '<path d="M84 -12 L92 -15 L97 0 L89 4 Z" fill="#f8fafc" stroke="var(--ink)" stroke-width="1.6" stroke-linejoin="round"/>' +
+        '<path d="M86 -10 L72 -4 C66 -1 62 4 61 10 L59 17 C58.5 19.8 61.5 21 63.5 19 L68 14 L67 20 C66.8 22.8 70.2 23.4 71.8 20.6 L76 13 C78.5 11.5 81 9 83 7 L91 2 Z" fill="#f2c29b" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>' +
+        '<path d="M72 13 C74.5 15 78 14.5 80 12.2" stroke="#c88d61" stroke-width="1.5" stroke-linecap="round" fill="none"/>' +
+        '<path d="M64 3 C60 6 57 10 56 15 C55.4 17.6 58.6 18.8 60.4 16.5 L64.5 11" fill="#e8b288" stroke="var(--ink)" stroke-width="1.8" stroke-linejoin="round"/>' +
+        '<circle cx="71" cy="3" r="1.4" fill="#c88d61" fill-opacity="0.55"/>' +
+        '</g>' +
+        '<g class="pot-hand-coin pot-hand-coin-in">' +
+        '<circle cx="60" cy="18" r="8.5" fill="#fbbf24" stroke="#92400e" stroke-width="1.8"/>' +
+        '<circle cx="60" cy="18" r="5.8" fill="none" stroke="#fef3c7" stroke-width="1"/>' +
+        '<text x="60" y="21.5" text-anchor="middle" font-size="10" font-weight="800" fill="#78350f">' + sym + '</text>' +
+        '</g>'
+      : '';
+
+    var handOutHTML = anim === 'out'
+      ? '<g class="pot-hand pot-hand-out">' +
+        '<path d="M89 -16 L112 -24 L118 -8 L95 2 Z" fill="var(--acc)" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>' +
+        '<path d="M84 -12 L92 -15 L97 0 L89 4 Z" fill="#f8fafc" stroke="var(--ink)" stroke-width="1.6" stroke-linejoin="round"/>' +
+        '<path d="M86 -10 L71 -4 C65 -1 60 4 58 10 L54 19 C53 22 56.5 23.4 58.4 20.6 L62.5 14 L62 21.5 C61.8 24.4 65.5 24.8 66.8 21.8 L70.2 14.5 L71 20 C71.5 22.6 74.8 22.5 75.8 19.6 L78.5 11.5 C81.5 9.2 84.5 6.8 91 2 Z" fill="#f2c29b" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>' +
+        '<path d="M62 2 C58 5 55 10 54.5 14.5" stroke="#c88d61" stroke-width="1.5" stroke-linecap="round" fill="none"/>' +
+        '<g class="pot-hand-grab-coin">' +
+        '<circle cx="60" cy="21" r="8.2" fill="#fb7185" stroke="#881337" stroke-width="1.8"/>' +
+        '<circle cx="60" cy="21" r="5.5" fill="none" stroke="#ffe4e6" stroke-width="1"/>' +
+        '<text x="60" y="24.5" text-anchor="middle" font-size="9.5" font-weight="800" fill="#ffffff">' + sym + '</text>' +
+        '</g>' +
+        '</g>'
+      : '';
+
+    return '<svg class="' + potCls + '" width="' + sz + '" height="' + sz + '" viewBox="' + viewBox + '" fill="none" aria-hidden="true">' +
       '<defs>' +
-      '<clipPath id="pot-belly-clip"><path d="' + bellyPath + '"/></clipPath>' +
+      '<clipPath id="' + clipId + '"><path d="' + bellyPath + '"/></clipPath>' +
       '</defs>' +
       '<ellipse cx="60" cy="112" rx="30" ry="4.5" fill="var(--hard-shadow)"/>' +
       '<path d="' + bellyPath + '" fill="var(--card-2)"/>' +
-      '<g clip-path="url(#pot-belly-clip)">' +
+      '<g clip-path="url(#' + clipId + ')">' +
       '<g class="pot-coin-pile">' + coinsHTML + '</g>' +
       '<path d="' + bellyPath + '" fill="var(--card)" fill-opacity="0.16"/>' +
       '<path class="pot-coin-glint" d="M52 ' + Math.max(46, topCoinY - 5) + ' l1.4 3.2 3.2 1.4 -3.2 1.4 -1.4 3.2 -1.4-3.2 -3.2-1.4 3.2-1.4z" fill="#fef3c7"/>' +
@@ -133,6 +166,8 @@
           '<g class="pot-burst pot-burst-out-2"><circle cx="61" cy="27" r="8.2" fill="#fbbf24" stroke="#92400e" stroke-width="1.6"/><text x="61" y="30.5" text-anchor="middle" font-size="9.5" font-weight="800" fill="#78350f">' + sym + '</text></g>' +
           '<g class="pot-burst pot-burst-out-3"><circle cx="71" cy="31" r="7.2" fill="var(--sp)" stroke="var(--ink)" stroke-width="1.6"/><text x="71" y="34" text-anchor="middle" font-size="8.5" font-weight="800" fill="var(--onacc)">' + sym + '</text></g>'
         : '') +
+      handInHTML +
+      handOutHTML +
       '</svg>';
   }
 

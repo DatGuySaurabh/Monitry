@@ -55,6 +55,7 @@ function bootApp(initialStorage = {}) {
     '#pf-name': makeElement('pf-name', 'input'),
     '#pf-title': makeElement('pf-title', 'input'),
     '#amt': makeElement('amt', 'input'),
+    '#amt-eval': makeElement('amt-eval', 'span'),
     '#nt': makeElement('nt', 'input'),
     '#dt': makeElement('dt', 'input'),
     '#tm': makeElement('tm', 'input'),
@@ -273,6 +274,22 @@ test('Modular UI renders all tabs, collapsible category/account dropdowns, Theme
   // Open FAB -> category & account lists are collapsed inside dropdowns until clicked open
   ctx.elements.get('#fab').listeners.click.forEach((fn) => fn());
   assert.equal(ctx.elements.get('#sheet-dialog').open, true);
+  assert.match(shin.innerHTML, /inputmode="none"/);
+  assert.match(shin.innerHTML, /readonly/);
+  assert.equal(shin.innerHTML.includes('id="calc-pad"'), false);
+  ctx.clickAction('open-calc');
+  assert.match(shin.innerHTML, /id="calc-pad"/);
+  ctx.dynamicInputs['#amt'].value = '';
+  for (const key of ['1', '2', '0', '+', '4', '5']) {
+    ctx.clickAction('calc-key', { 'data-key': key });
+  }
+  assert.equal(ctx.dynamicInputs['#amt'].value, '120+45');
+  assert.match(ctx.dynamicInputs['#amt-eval'].textContent, /165/);
+  ctx.clickAction('calc-key', { 'data-key': 'add:100' });
+  assert.equal(ctx.dynamicInputs['#amt'].value, '265');
+  ctx.clickAction('calc-key', { 'data-key': 'done' });
+  assert.equal(shin.innerHTML.includes('id="calc-pad"'), false);
+  ctx.dynamicInputs['#amt'].value = '';
   assert.equal(shin.innerHTML.includes('id="cat-dropdown-panel"'), false);
   assert.equal(shin.innerHTML.includes('Subscriptions'), false);
   assert.match(shin.innerHTML, /toggle-cat-menu/);
@@ -323,6 +340,7 @@ test('Modular UI renders all tabs, collapsible category/account dropdowns, Theme
   assert.equal(potOverlay.hidden, false);
   assert.match(potOverlay.innerHTML, /Taken from your pot/);
   assert.match(potOverlay.innerHTML, /pot-anim-out/);
+  assert.match(potOverlay.innerHTML, /pot-hand-out/);
   ctx.clickAction('dismiss-pot-overlay');
   assert.equal(potOverlay.hidden, true);
   assert.match(app.innerHTML, /Supermarket/);
@@ -342,6 +360,8 @@ test('Modular UI renders all tabs, collapsible category/account dropdowns, Theme
   assert.equal(potOverlay.hidden, false);
   assert.match(potOverlay.innerHTML, /Added to your pot/);
   assert.match(potOverlay.innerHTML, /pot-anim-in/);
+  assert.match(potOverlay.innerHTML, /pot-hand-in/);
+  assert.match(potOverlay.innerHTML, /pot-hand-coin-in/);
   ctx.clickAction('dismiss-pot-overlay');
   assert.match(app.innerHTML, /Bonus/);
 
@@ -360,11 +380,17 @@ test('Modular UI renders all tabs, collapsible category/account dropdowns, Theme
   ctx.clickAction('select-cal-day', { 'data-date': '2026-12-10' });
   assert.match(app.innerHTML, /2026-12-10/);
 
-  // Insights tab
+  // Insights tab defaults to Month even when Home is Day
+  ctx.clickAction('nav', { 'data-tab': 'home' });
+  ctx.clickAction('set-mode', { 'data-mode': 'd' });
+  assert.match(app.innerHTML, /<span>Day<\/span>/);
   ctx.clickAction('nav', { 'data-tab': 'ins' });
+  assert.match(app.innerHTML, /<span>Month<\/span>/);
   assert.match(app.innerHTML, /Frequent items &amp; merchants/);
   ctx.clickAction('chart-hit', { 'data-chart': 'cashflow', 'data-idx': '0' });
   assert.match(app.innerHTML, /chart-tip/);
+  ctx.clickAction('nav', { 'data-tab': 'home' });
+  assert.match(app.innerHTML, /<span>Day<\/span>/);
 
   // Accounts bank storage vault, visual card graphics, privacy eye toggle, alerts, and savings goals
   ctx.clickAction('nav', { 'data-tab': 'acc' });

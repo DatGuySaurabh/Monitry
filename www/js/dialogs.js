@@ -83,8 +83,27 @@
       }
       drawTxSheet();
       openSheetDialog();
-      var amtEl = $('#amt');
-      if (amtEl && !existing) setTimeout(function () { amtEl.focus(); }, 30);
+    }
+
+    function amountEvalText(raw, set) {
+      var s = String(raw || '').trim();
+      if (!s || !/[+\-*/]/.test(s)) return '';
+      var val = ST.evalAmountExpr(s);
+      if (!(val >= 0) || !isFinite(val)) return '';
+      return '= ' + ST.formatMoney(val, set);
+    }
+
+    function syncTxDraftInputs() {
+      var s = ctx.sheetState;
+      if (!s || s.kind !== 'tx') return;
+      if ($('#nt')) s.n = $('#nt').value;
+      if ($('#dt')) s.d = $('#dt').value;
+      if ($('#tm')) s.tm = $('#tm').value;
+      if ($('#rec-freq')) s.freq = $('#rec-freq').value;
+      if ($('#sp-amt')) s.splitAmt = $('#sp-amt').value;
+      if ($('#sp-cat')) s.splitCat = $('#sp-cat').value;
+      if ($('#sp-note')) s.splitNote = $('#sp-note').value;
+      if ($('#sms-inp')) s.smsText = $('#sms-inp').value;
     }
 
     function renderCatGridHTML(catsMap, selectedCat, query) {
@@ -163,15 +182,29 @@
           }).join('') + '</div>'
         : '';
 
+      var curSym = state.set.currency || '₹';
+      var calcKeys = [
+        ['C', 'C', 'op'], ['⌫', '⌫', 'op'], ['÷', '/', 'op'], ['×', '*', 'op'],
+        ['7', '7', ''], ['8', '8', ''], ['9', '9', ''], ['−', '-', 'op'],
+        ['4', '4', ''], ['5', '5', ''], ['6', '6', ''], ['+', '+', 'op'],
+        ['1', '1', ''], ['2', '2', ''], ['3', '3', ''], ['=', '=', 'eq'],
+        ['00', '00', ''], ['0', '0', ''], ['.', '.', ''], ['Done', 'done', 'done']
+      ];
+      var quickAdds = [50, 100, 500, 1000];
       var calcPad = s.calcOpen
-        ? '<div class="calc-grid">' +
-          ['7', '8', '9', '/', '4', '5', '6', '*', '1', '2', '3', '-', '.', '0', '⌫', '+'].map(function (k) {
-            var isOp = '/*-+⌫'.indexOf(k) > -1;
-            return '<button type="button" class="' + (isOp ? 'op' : '') + '" data-action="calc-key" data-key="' + k + '">' + k + '</button>';
+        ? '<div class="calc-pad" id="calc-pad" role="group" aria-label="In-app amount keypad">' +
+          '<div class="calc-quick">' +
+          quickAdds.map(function (q) {
+            var qLabel = q >= 1000 ? '1,000' : String(q);
+            return '<button type="button" class="calc-qbtn" data-action="calc-key" data-key="add:' + q + '">+' + ST.esc(curSym) + qLabel + '</button>';
           }).join('') +
-          '<button type="button" class="op" data-action="calc-key" data-key="C" style="grid-column:span 2">Clear</button>' +
-          '<button type="button" class="eq" data-action="calc-key" data-key="=" style="grid-column:span 2">=</button>' +
-          '</div>'
+          '</div>' +
+          '<div class="calc-grid">' +
+          calcKeys.map(function (item) {
+            return '<button type="button" class="' + item[2] + '" data-action="calc-key" data-key="' + item[1] + '"' +
+              (item[1] === '⌫' ? ' aria-label="Backspace"' : item[1] === 'C' ? ' aria-label="Clear"' : '') + '>' + item[0] + '</button>';
+          }).join('') +
+          '</div></div>'
         : '';
 
       var splitBox = !isTr && !s.id && s.t === 'e' && s.splitOpen
@@ -215,10 +248,13 @@
           return '<button type="button" class="' + (s.t === x[0] ? 'on ' + x[0] : '') + '" data-action="tx-type" data-val="' + x[0] + '">' + x[1] + '</button>';
         }).join('') +
         '</div>' +
-        '<label for="amt">Amount (' + ST.esc(state.set.currency) + ' · supports 120+45)</label>' +
+        '<label for="amt">Amount (' + ST.esc(curSym) + ' · tap to use keypad)</label>' +
         '<div class="amt-row">' +
-        '<input class="big" id="amt" type="text" inputmode="decimal" placeholder="0" value="' + ST.esc(s.a) + '" autocomplete="off">' +
-        '<button type="button" class="scope-btn ' + (s.calcOpen ? 'on' : '') + '" data-action="toggle-calc" aria-label="Toggle calculator">' + IC.svg('calc', 17) + '</button>' +
+        '<div class="amt-field-wrap' + (s.calcOpen ? ' open' : '') + '" data-action="open-calc">' +
+        '<input class="big" id="amt" type="text" inputmode="none" readonly placeholder="0" value="' + ST.esc(s.a) + '" autocomplete="off" aria-label="Amount — tap to open in-app keypad" data-action="open-calc">' +
+        '<span class="amt-eval num" id="amt-eval" aria-live="polite">' + ST.esc(amountEvalText(s.a, state.set)) + '</span>' +
+        '</div>' +
+        '<button type="button" class="scope-btn ' + (s.calcOpen ? 'on' : '') + '" data-action="toggle-calc" aria-label="Toggle in-app keypad" aria-expanded="' + (s.calcOpen ? 'true' : 'false') + '">' + IC.svg('calc', 17) + '</button>' +
         '</div>' +
         calcPad +
         catDropdown +
@@ -297,15 +333,18 @@
     }
 
     function openPeriodPicker() {
-      var p = D.parseYMD(ctx.ui.anchor);
+      var curAnchor = ctx.ui.tab === 'ins' ? (ctx.ui.insAnchor || ctx.ui.anchor) : ctx.ui.anchor;
+      var p = D.parseYMD(curAnchor);
       ctx.sheetState = { kind: 'period-picker', year: p.y };
       drawPeriodPicker();
       openSheetDialog();
     }
 
     function drawPeriodPicker() {
-      var yr = (ctx.sheetState && ctx.sheetState.year) || D.parseYMD(ctx.ui.anchor).y;
-      var activeYM = ctx.ui.anchor.slice(0, 7);
+      var curMode = ctx.ui.tab === 'ins' ? (ctx.ui.insMode || 'm') : ctx.ui.mode;
+      var curAnchor = ctx.ui.tab === 'ins' ? (ctx.ui.insAnchor || ctx.ui.anchor) : ctx.ui.anchor;
+      var yr = (ctx.sheetState && ctx.sheetState.year) || D.parseYMD(curAnchor).y;
+      var activeYM = curAnchor.slice(0, 7);
       var todayYM = D.todayStr().slice(0, 7);
       var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
       $('#shin').innerHTML =
@@ -319,7 +358,7 @@
         '<div class="popover-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">' +
         months.map(function (mn, idx) {
           var ym = yr + '-' + D.pad2(idx + 1);
-          var isOn = ym === activeYM && ctx.ui.mode !== 'all';
+          var isOn = ym === activeYM && curMode !== 'all';
           var isNow = ym === todayYM;
           return '<button type="button" class="cat-opt' + (isOn ? ' on' : '') + (isNow && !isOn ? ' is-today-ym' : '') + '" data-action="pick-month" data-ym="' + ym + '" style="justify-content:center">' + mn + '</button>';
         }).join('') +
@@ -598,7 +637,9 @@
 
     function openCategoryDrilldown(type, catName) {
       var state = ctx.state;
-      var r = D.rangeFor(ctx.ui.mode, ctx.ui.anchor, state.set.weekStart, ctx.ui.customRange);
+      var curMode = ctx.ui.tab === 'ins' ? (ctx.ui.insMode || 'm') : ctx.ui.mode;
+      var curAnchor = ctx.ui.tab === 'ins' ? (ctx.ui.insAnchor || ctx.ui.anchor) : ctx.ui.anchor;
+      var r = D.rangeFor(curMode, curAnchor, state.set.weekStart, ctx.ui.customRange);
       var list = state.tx.filter(function (t) {
         return t.t === type && t.c === catName && H.txInScope(t, r, ctx.ui.insAccount) && (!ctx.ui.insAccount || t.ac === ctx.ui.insAccount);
       }).sort(ST.sortTxDesc);
@@ -608,7 +649,7 @@
       $('#shin').innerHTML =
         '<div class="sheet-head"><h1 id="sheet-title" style="font-size:18px;display:flex;align-items:center;gap:8px"><span style="color:' + ST.esc(meta[0]) + '">' + IC.renderCategoryIcon(meta[1], catName, 18) + '</span> ' + ST.esc(catName) + '</h1>' +
         '<button type="button" class="pill-btn" data-action="close-sheet">Close</button></div>' +
-        '<div class="card"><div class="k">' + ST.esc(D.formatPeriodLabel(ctx.ui.mode, ctx.ui.anchor, r, state.set.locale)) + ' · ' + list.length + ' entries</div>' +
+        '<div class="card"><div class="k">' + ST.esc(D.formatPeriodLabel(curMode, curAnchor, r, state.set.locale)) + ' · ' + list.length + ' entries</div>' +
         '<div class="v ' + (type === 'e' ? 'sp' : 'in') + '">' + (type === 'e' ? '−' : '+') + ST.formatMoney(total, state.set) + '</div></div>' +
         '<div class="tx-group">' + list.map(function (t) { return H.txRowHTML(state, t, true); }).join('') + '</div>';
       openSheetDialog();
@@ -757,6 +798,8 @@
       closeSheetDialog: closeSheetDialog,
       openTxSheet: openTxSheet,
       drawTxSheet: drawTxSheet,
+      amountEvalText: amountEvalText,
+      syncTxDraftInputs: syncTxDraftInputs,
       filterCatMenu: filterCatMenu,
       openThemeStudio: openThemeStudio,
       drawThemeStudio: drawThemeStudio,

@@ -813,39 +813,112 @@ dialog::backdrop {
   margin-bottom: 8px;
 }
 
-.amt-row input.big {
+.amt-field-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.amt-field-wrap input.big {
+  width: 100%;
   font-family: var(--font-display);
   font-size: 1.75rem;
   font-weight: 800;
   letter-spacing: -0.025em;
   font-variant-numeric: tabular-nums;
   margin-bottom: 0;
-  flex: 1;
+  padding-right: 92px;
+  cursor: pointer;
+  caret-color: transparent;
+}
+
+.amt-field-wrap.open input.big {
+  border-color: var(--acc);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--acc) 22%, transparent);
+}
+
+.amt-eval {
+  position: absolute;
+  right: 12px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--acc);
+  pointer-events: none;
+  max-width: 48%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.calc-pad {
+  background: var(--card-2);
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  padding: 8px;
+  margin-bottom: 10px;
+}
+
+.calc-quick {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-bottom: 7px;
+}
+
+.calc-qbtn {
+  min-height: 34px;
+  padding: 5px 4px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in oklab, var(--acc) 35%, var(--line-strong));
+  background: color-mix(in oklab, var(--acc) 10%, var(--card));
+  color: var(--acc);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.78rem;
+  line-height: 1;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.calc-qbtn:active {
+  transform: scale(0.96);
 }
 
 .calc-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 6px;
-  margin-bottom: 10px;
+  margin-bottom: 0;
 }
 
 .calc-grid button {
   padding: 11px 6px;
-  min-height: 44px;
-  border-radius: 8px;
+  min-height: 46px;
+  border-radius: 9px;
   border: 1px solid var(--line-strong);
   background: var(--card);
   color: var(--ink);
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 1rem;
+  font-size: 1.05rem;
   line-height: 1;
   cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.calc-grid button:active {
+  transform: scale(0.96);
 }
 
 .calc-grid button.op { background: var(--card-2); }
-.calc-grid button.eq { background: var(--acc); color: var(--onacc); border-color: var(--acc); }
+.calc-grid button.eq { background: color-mix(in oklab, var(--acc) 20%, var(--card)); color: var(--acc); border-color: color-mix(in oklab, var(--acc) 45%, var(--line-strong)); }
+.calc-grid button.done { background: var(--acc); color: var(--onacc); border-color: var(--acc); font-size: 0.9rem; }
 
 .chips {
   display: flex;
@@ -1923,26 +1996,105 @@ dialog::backdrop {
   transform-origin: center;
 }
 
-.pot-svg.pot-anim-in .pot-mouth-ring,
+.pot-svg.pot-anim-in .pot-mouth-ring {
+  animation: potRipple 1.1s 0.45s ease-out 1;
+}
+
 .pot-svg.pot-anim-out .pot-mouth-ring {
-  animation: potRipple 0.9s ease-out 1;
+  animation: potRipple 1.1s 0.35s ease-out 1;
 }
 
 .pot-svg.pot-anim-in {
-  animation: potSquashIn 0.7s ease;
+  animation: potSquashIn 0.72s 0.52s ease;
 }
 
 .pot-svg.pot-anim-out {
-  animation: potSquashOut 0.7s ease;
+  animation: potSquashOut 0.72s 0.4s ease;
 }
 
-.pot-burst-in-1 { animation: potBurstDrop 0.78s cubic-bezier(0.3, 0.8, 0.4, 1) forwards; }
-.pot-burst-in-2 { animation: potBurstDrop 0.86s 0.1s cubic-bezier(0.3, 0.8, 0.4, 1) both; }
-.pot-burst-in-3 { animation: potBurstDrop 0.84s 0.18s cubic-bezier(0.3, 0.8, 0.4, 1) both; }
+.pot-hand {
+  transform-box: fill-box;
+  transform-origin: 85% 15%;
+  pointer-events: none;
+}
 
-.pot-burst-out-1 { animation: potBurstLift 0.78s cubic-bezier(0.2, 0.8, 0.3, 1) forwards; }
-.pot-burst-out-2 { animation: potBurstLift 0.88s 0.08s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
-.pot-burst-out-3 { animation: potBurstLift 0.84s 0.16s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+.pot-hand-in {
+  animation: potHandDeposit 1.65s cubic-bezier(0.25, 0.85, 0.3, 1) forwards;
+}
+
+.pot-hand-out {
+  animation: potHandWithdraw 1.65s cubic-bezier(0.25, 0.85, 0.3, 1) forwards;
+}
+
+.pot-hand-coin-in {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: potHandCoinDrop 1.65s cubic-bezier(0.3, 0.75, 0.4, 1) forwards;
+}
+
+.pot-hand-grab-coin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: potHandGrabCoin 1.65s ease-out forwards;
+}
+
+.pot-svg.pot-anim-in .pot-coin-pile {
+  animation: potPileBounceIn 0.55s 0.72s ease-out;
+}
+
+.pot-svg.pot-anim-out .pot-coin-pile {
+  animation: potPileBounceOut 0.55s 0.48s ease-out;
+}
+
+.pot-burst-in-1 { animation: potBurstDrop 0.72s 0.42s cubic-bezier(0.3, 0.8, 0.4, 1) both; }
+.pot-burst-in-2 { animation: potBurstDrop 0.78s 0.5s cubic-bezier(0.3, 0.8, 0.4, 1) both; }
+.pot-burst-in-3 { animation: potBurstDrop 0.74s 0.58s cubic-bezier(0.3, 0.8, 0.4, 1) both; }
+
+.pot-burst-out-1 { animation: potBurstLift 0.76s 0.48s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+.pot-burst-out-2 { animation: potBurstLift 0.84s 0.56s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+.pot-burst-out-3 { animation: potBurstLift 0.8s 0.64s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+
+@keyframes potHandDeposit {
+  0% { opacity: 0; transform: translate(28px, -22px) rotate(12deg); }
+  22% { opacity: 1; transform: translate(2px, -2px) rotate(-3deg); }
+  42% { opacity: 1; transform: translate(0px, -1px) rotate(-5deg); }
+  58% { opacity: 1; transform: translate(8px, -12px) rotate(4deg); }
+  88% { opacity: 0.9; transform: translate(22px, -22px) rotate(10deg); }
+  100% { opacity: 0; transform: translate(30px, -26px) rotate(12deg); }
+}
+
+@keyframes potHandWithdraw {
+  0% { opacity: 0; transform: translate(28px, -24px) rotate(10deg); }
+  24% { opacity: 1; transform: translate(0px, 14px) rotate(-3deg); }
+  42% { opacity: 1; transform: translate(0px, 16px) rotate(-1deg); }
+  74% { opacity: 1; transform: translate(18px, -16px) rotate(9deg); }
+  100% { opacity: 0; transform: translate(30px, -26px) rotate(12deg); }
+}
+
+@keyframes potHandCoinDrop {
+  0% { opacity: 0; transform: translate(28px, -22px) scale(0.9); }
+  22% { opacity: 1; transform: translate(2px, -1px) scale(1); }
+  36% { opacity: 1; transform: translate(0px, 0px) scale(1); }
+  58% { opacity: 1; transform: translate(0px, 22px) scale(0.88); }
+  66%, 100% { opacity: 0; transform: translate(0px, 28px) scale(0.5); }
+}
+
+@keyframes potHandGrabCoin {
+  0%, 34% { opacity: 0; transform: scale(0.6); }
+  40%, 100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes potPileBounceIn {
+  0%, 100% { transform: translateY(0); }
+  35% { transform: translateY(2.2px); }
+  70% { transform: translateY(-1px); }
+}
+
+@keyframes potPileBounceOut {
+  0%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-2px); }
+  75% { transform: translateY(1px); }
+}
 
 @keyframes potWaveShift {
   0% { transform: translateX(-14px); }
@@ -2168,6 +2320,11 @@ button.pot-stat-line.active {
   .pot-burst-out-1,
   .pot-burst-out-2,
   .pot-burst-out-3,
+  .pot-hand-in,
+  .pot-hand-out,
+  .pot-hand-coin-in,
+  .pot-hand-grab-coin,
+  .pot-coin-pile,
   .pot-burst-tag,
   .pot-stats-panel,
   .pot-coin-glint,

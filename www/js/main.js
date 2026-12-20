@@ -44,7 +44,9 @@
     ui: {
       tab: 'home',
       mode: 'd',
+      insMode: 'm',
       anchor: D.todayStr(),
+      insAnchor: D.todayStr(),
       customRange: [D.addDays(D.todayStr(), -29), D.todayStr()],
       calSelected: D.todayStr(),
       filterType: '',
@@ -161,7 +163,8 @@
         fillPct: fillPct,
         anim: dir,
         negative: !hide && nw.net < 0,
-        currency: state.set.currency || '₹'
+        currency: state.set.currency || '₹',
+        idSuffix: 'overlay'
       }) +
       '</div>' +
       '<div class="pot-overlay-amt num ' + cls + '">' + msk(sign + ST.formatMoney(amt, state.set)) + '</div>' +
@@ -170,7 +173,7 @@
       '<div class="k" style="margin-top:8px">Tap anywhere to continue</div>' +
       '</div></div>';
     ov.hidden = false;
-    ctx.potOverlayTimer = setTimeout(hidePotOverlay, 1900);
+    ctx.potOverlayTimer = setTimeout(hidePotOverlay, 2200);
   }
 
   function runCountUps() {
@@ -197,10 +200,30 @@
     });
   }
 
+  function activeMode(ui) {
+    return ui.tab === 'ins' ? (ui.insMode || 'm') : ui.mode;
+  }
+
+  function activeAnchor(ui) {
+    return ui.tab === 'ins' ? (ui.insAnchor || ui.anchor) : ui.anchor;
+  }
+
+  function setActiveMode(ui, mode) {
+    if (ui.tab === 'ins') ui.insMode = mode;
+    else ui.mode = mode;
+  }
+
+  function setActiveAnchor(ui, anchor) {
+    if (ui.tab === 'ins') ui.insAnchor = anchor;
+    else ui.anchor = anchor;
+  }
+
   function render() {
     var state = ctx.state;
     var ui = ctx.ui;
-    var r = D.rangeFor(ui.mode, ui.anchor, state.set.weekStart, ui.customRange);
+    var viewMode = activeMode(ui);
+    var viewAnchor = activeAnchor(ui);
+    var r = D.rangeFor(viewMode, viewAnchor, state.set.weekStart, ui.customRange);
     var periodTx = state.tx.filter(function (t) { return VH.txInScope(t, r, ui.filterAcc); });
     var E = ST.sumAmounts(periodTx.filter(function (t) { return t.t === 'e' && (!ui.filterAcc || t.ac === ui.filterAcc); }));
     var I = ST.sumAmounts(periodTx.filter(function (t) { return t.t === 'i' && (!ui.filterAcc || t.ac === ui.filterAcc); }));
@@ -211,8 +234,9 @@
     else if (ui.tab === 'acc') bodyHTML = VA.renderAccounts(state, ui);
     else if (ui.tab === 'more') bodyHTML = VM.renderMore(state, ui);
     else if (ui.tab === 'ins') {
-      headerHTML = VH.renderHeader(state, 'Insights', r, ui);
-      bodyHTML = VI.renderInsights(state, r, periodTx, ui);
+      var insUi = Object.assign({}, ui, { mode: viewMode, anchor: viewAnchor });
+      headerHTML = VH.renderHeader(state, 'Insights', r, insUi);
+      bodyHTML = VI.renderInsights(state, r, periodTx, insUi);
     } else {
       headerHTML = VH.renderHeader(state, C.APP_NAME, r, ui);
       bodyHTML = VH.renderHome(state, r, periodTx, E, I, ui);
@@ -358,21 +382,22 @@
       return;
     }
     if (act === 'set-mode') {
-      ui.mode = btn.getAttribute('data-mode');
+      var nextMode = btn.getAttribute('data-mode');
+      setActiveMode(ui, nextMode);
       ui.periodMenuOpen = false;
       ui.txFilterMenu = '';
-      ui.dayFilter = '';
+      if (ui.tab !== 'ins') ui.dayFilter = '';
       ui.chartFocus = { cashflow: null, balance: null, weekday: null, year: null };
-      if (ui.mode === 'c') dlg.openCustomRangeSheet();
+      if (nextMode === 'c') dlg.openCustomRangeSheet();
       render();
       return;
     }
     if (act === 'move-period') {
       var pDir = Number(btn.getAttribute('data-dir')) || 0;
-      ui.anchor = D.shiftAnchor(ui.mode, ui.anchor, pDir);
+      setActiveAnchor(ui, D.shiftAnchor(activeMode(ui), activeAnchor(ui), pDir));
       ui.periodSlide = pDir > 0 ? 'next' : pDir < 0 ? 'prev' : '';
       ui.countHero = true;
-      ui.dayFilter = '';
+      if (ui.tab !== 'ins') ui.dayFilter = '';
       ui.periodMenuOpen = false;
       ui.txFilterMenu = '';
       ui.chartFocus = { cashflow: null, balance: null, weekday: null, year: null };
@@ -386,15 +411,15 @@
       return;
     }
     if (act === 'picker-year' && ctx.sheetState) {
-      ctx.sheetState.year = (ctx.sheetState.year || D.parseYMD(ui.anchor).y) + (Number(btn.getAttribute('data-dir')) || 0);
+      ctx.sheetState.year = (ctx.sheetState.year || D.parseYMD(activeAnchor(ui)).y) + (Number(btn.getAttribute('data-dir')) || 0);
       dlg.drawPeriodPicker();
       return;
     }
     if (act === 'pick-month') {
       var ym = btn.getAttribute('data-ym');
       if (ym && /^\d{4}-\d{2}$/.test(ym)) {
-        ui.anchor = ym + '-01';
-        if (ui.mode === 'all' || ui.mode === 'c') ui.mode = 'm';
+        setActiveAnchor(ui, ym + '-01');
+        if (activeMode(ui) === 'all' || activeMode(ui) === 'c') setActiveMode(ui, 'm');
         ui.countHero = true;
       }
       dlg.closeSheetDialog();
@@ -402,16 +427,16 @@
       return;
     }
     if (act === 'pick-today-close') {
-      ui.anchor = D.todayStr();
-      ui.dayFilter = '';
-      if (ui.mode === 'all' || ui.mode === 'c') ui.mode = 'm';
+      setActiveAnchor(ui, D.todayStr());
+      if (ui.tab !== 'ins') ui.dayFilter = '';
+      if (activeMode(ui) === 'all' || activeMode(ui) === 'c') setActiveMode(ui, 'm');
       dlg.closeSheetDialog();
       render();
       return;
     }
     if (act === 'jump-today') {
-      ui.anchor = D.todayStr();
-      ui.dayFilter = '';
+      setActiveAnchor(ui, D.todayStr());
+      if (ui.tab !== 'ins') ui.dayFilter = '';
       ui.periodMenuOpen = false;
       ui.txFilterMenu = '';
       render();
@@ -648,7 +673,21 @@
     }
     if (act === 'tx-note-chip') { ctx.sheetState.n = btn.getAttribute('data-val'); dlg.drawTxSheet(); return; }
     if (act === 'tx-date-quick') { ctx.sheetState.d = btn.getAttribute('data-val'); dlg.drawTxSheet(); return; }
-    if (act === 'toggle-calc') { ctx.sheetState.calcOpen = !ctx.sheetState.calcOpen; dlg.drawTxSheet(); return; }
+    if (act === 'open-calc') {
+      if (!ctx.sheetState || ctx.sheetState.kind !== 'tx') return;
+      if (!ctx.sheetState.calcOpen) {
+        dlg.syncTxDraftInputs();
+        ctx.sheetState.calcOpen = true;
+        dlg.drawTxSheet();
+      }
+      return;
+    }
+    if (act === 'toggle-calc') {
+      dlg.syncTxDraftInputs();
+      ctx.sheetState.calcOpen = !ctx.sheetState.calcOpen;
+      dlg.drawTxSheet();
+      return;
+    }
     if (act === 'toggle-sms') { ctx.sheetState.smsOpen = !ctx.sheetState.smsOpen; dlg.drawTxSheet(); return; }
     if (act === 'parse-sms') {
       var smsRaw = ($('#sms-inp') && $('#sms-inp').value) || ctx.sheetState.smsText || '';
@@ -677,17 +716,57 @@
     }
     if (act === 'toggle-split') { ctx.sheetState.splitOpen = !ctx.sheetState.splitOpen; dlg.drawTxSheet(); return; }
     if (act === 'calc-key') {
+      if (!ctx.sheetState || ctx.sheetState.kind !== 'tx') return;
       var k = btn.getAttribute('data-key');
       var cur = String(ctx.sheetState.a || '');
-      if (k === 'C') ctx.sheetState.a = '';
-      else if (k === '⌫') ctx.sheetState.a = cur.slice(0, -1);
-      else if (k === '=') {
+      if (k === 'done') {
+        if (/[+\-*/]/.test(cur)) {
+          var doneRes = ST.evalAmountExpr(cur);
+          if (isFinite(doneRes) && doneRes > 0) ctx.sheetState.a = String(doneRes);
+        }
+        dlg.syncTxDraftInputs();
+        ctx.sheetState.calcOpen = false;
+        dlg.drawTxSheet();
+        return;
+      }
+      if (k === 'C') {
+        ctx.sheetState.a = '';
+      } else if (k === '⌫') {
+        ctx.sheetState.a = cur.slice(0, -1);
+      } else if (k === '=') {
         var res = ST.evalAmountExpr(cur);
-        if (isFinite(res) && res > 0) ctx.sheetState.a = String(res);
+        if (isFinite(res) && res >= 0) ctx.sheetState.a = res === 0 ? '' : String(res);
+      } else if (k.indexOf('add:') === 0) {
+        var addAmt = parseFloat(k.slice(4)) || 0;
+        var baseVal = cur ? ST.evalAmountExpr(cur) : 0;
+        if (!isFinite(baseVal) || baseVal < 0) baseVal = 0;
+        var nextVal = Math.round((baseVal + addAmt) * 100) / 100;
+        ctx.sheetState.a = nextVal > 0 ? String(nextVal) : '';
+      } else if ('+-*/'.indexOf(k) > -1) {
+        if (!cur && (k === '*' || k === '/')) {
+          return;
+        } else if (cur && /[+\-*/]$/.test(cur)) {
+          ctx.sheetState.a = cur.slice(0, -1) + k;
+        } else {
+          ctx.sheetState.a = cur + k;
+        }
+      } else if (k === '.') {
+        var segs = cur.split(/[+\-*/()]/);
+        var lastSeg = segs[segs.length - 1] || '';
+        if (lastSeg.indexOf('.') > -1) return;
+        ctx.sheetState.a = cur + (lastSeg ? '.' : '0.');
+      } else if (k === '00') {
+        var zeroSegs = cur.split(/[+\-*/()]/);
+        var lastZero = zeroSegs[zeroSegs.length - 1] || '';
+        if (!lastZero) ctx.sheetState.a = cur + '0';
+        else if (lastZero !== '0') ctx.sheetState.a = cur + '00';
       } else {
         ctx.sheetState.a = cur + k;
       }
-      dlg.drawTxSheet();
+      var amtInput = $('#amt');
+      if (amtInput) amtInput.value = ctx.sheetState.a;
+      var amtEval = $('#amt-eval');
+      if (amtEval) amtEval.textContent = dlg.amountEvalText(ctx.sheetState.a, state.set);
       return;
     }
     if (act === 'save-tx') {
@@ -766,6 +845,7 @@
       }
       saveState();
       ui.anchor = obj.d;
+      if (ui.tab === 'ins') ui.insAnchor = obj.d;
       ui.calSelected = obj.d;
       var potDir = obj.t === 'i' ? 'in' : obj.t === 'e' ? 'out' : '';
       var potDisplayAmt = obj.t === 'e' ? parsedAmt : obj.a;
@@ -1094,6 +1174,7 @@
         var latestDate = state.tx.reduce(function (m, t) { return t.d > m ? t.d : m; }, '0000-01-01');
         if (latestDate > '0000-01-01') {
           ui.anchor = latestDate;
+          ui.insAnchor = latestDate;
           ui.calSelected = latestDate;
         }
       }
@@ -1132,6 +1213,7 @@
         ST.seedDemoData(ctx.state);
         saveState();
         ui.anchor = D.todayStr();
+        ui.insAnchor = D.todayStr();
         ui.tab = 'home';
         render();
         showToast('Sample data loaded');
@@ -1146,6 +1228,7 @@
         ctx.state = ST.normalizeState({ tx: [], budget: 0, seeded: true, set: { theme: keepTheme, palette: keepPalette, currency: keepCur } });
         saveState();
         ui.anchor = D.todayStr();
+        ui.insAnchor = D.todayStr();
         ui.tab = 'home';
         render();
         showToast('All data deleted');
