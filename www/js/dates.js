@@ -108,11 +108,12 @@
 
   function rangeFor(mode, anchor, weekStart, customRange) {
     var p = parseYMD(anchor) || parseYMD(todayStr());
-    if (mode === 'd') return [ymd(p.y, p.m, p.d), ymd(p.y, p.m, p.d)];
+    var safeAnchor = ymd(p.y, p.m, p.d);
+    if (mode === 'd') return [safeAnchor, safeAnchor];
     if (mode === 'w') {
       var ws = weekStart === 0 ? 0 : 1;
-      var dow = ws === 1 ? weekdayMon0(anchor) : weekdaySun0(anchor);
-      var start = addDays(anchor, -dow);
+      var dow = ws === 1 ? weekdayMon0(safeAnchor) : weekdaySun0(safeAnchor);
+      var start = addDays(safeAnchor, -dow);
       return [start, addDays(start, 6)];
     }
     if (mode === 'm') return [ymd(p.y, p.m, 1), ymd(p.y, p.m, daysInMonth(p.y, p.m))];
@@ -126,17 +127,13 @@
   }
 
   function shiftAnchor(mode, anchor, n) {
-    if (mode === 'd') return addDays(anchor, n);
-    if (mode === 'w') return addDays(anchor, n * 7);
-    if (mode === 'm') {
-      var p = parseYMD(anchor);
-      return addMonths(ymd(p.y, p.m, 1), n, 1);
-    }
-    if (mode === 'y') {
-      var py = parseYMD(anchor);
-      return ymd(py.y + n, 1, 1);
-    }
-    return anchor;
+    var p = parseYMD(anchor) || parseYMD(todayStr());
+    var safeAnchor = ymd(p.y, p.m, p.d);
+    if (mode === 'd') return addDays(safeAnchor, n);
+    if (mode === 'w') return addDays(safeAnchor, n * 7);
+    if (mode === 'm') return addMonths(ymd(p.y, p.m, 1), n, 1);
+    if (mode === 'y') return ymd(p.y + n, 1, 1);
+    return safeAnchor;
   }
 
   function formatPeriodLabel(mode, anchor, r, locale) {

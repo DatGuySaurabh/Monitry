@@ -27,11 +27,13 @@
       data: 'Import, export & backup'
     };
 
+    var bub = H.buildBubContext(state, ui);
+    var bubBadge = S.GRAPHICS.renderBubBadge({ mood: bub.mood, waving: bub.isWaving, timePeriod: bub.timePeriod, greeting: (ui && ui.bubAwake && ui.bubGreeting) || '' });
     var html = '<div class="topbar">' +
       (sec !== 'hub'
         ? '<button type="button" class="pill-btn" data-action="set-settings-sec" data-val="hub">' + IC.svg('chevLeft', 14) + ' Settings</button>'
-        : '<h1>Settings</h1>') +
-      (sec !== 'hub' ? '<h1 style="font-size:1.1rem">' + ST.esc(secTitles[sec] || 'Settings') + '</h1>' : '') +
+        : '<div class="heading-with-bub"><h1>Settings</h1>' + bubBadge + '</div>') +
+      (sec !== 'hub' ? '<div class="heading-with-bub"><h1 style="font-size:1.1rem">' + ST.esc(secTitles[sec] || 'Settings') + '</h1>' + bubBadge + '</div>' : '') +
       '<div style="display:flex;align-items:center;gap:6px">' +
       (set.pinHash && sec === 'hub' ? '<button type="button" class="pill-btn" data-action="lock-now">' + IC.svg('lock', 13) + ' Lock</button>' : '') +
       '<button type="button" class="pill-btn" data-action="nav" data-tab="home">Done</button>' +

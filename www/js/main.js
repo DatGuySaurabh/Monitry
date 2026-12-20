@@ -68,6 +68,10 @@
       newTxId: '',
       countHero: false,
       periodSlide: '',
+      bubAwake: true,
+      bubWaving: true,
+      bubGreeting: '',
+      bubForceSleep: false,
       chartFocus: { cashflow: null, balance: null, weekday: null, year: null }
     },
     sheetState: null,
@@ -78,8 +82,42 @@
     pinSetupState: { step: 1, first: '', error: '' },
     isUnlocked: false,
     toastTimer: null,
-    potOverlayTimer: null
+    potOverlayTimer: null,
+    bubTimer: null,
+    bubSheetOpen: false
   };
+
+  function clearBubTimer() {
+    if (ctx.bubTimer) {
+      clearTimeout(ctx.bubTimer);
+      ctx.bubTimer = null;
+    }
+  }
+
+  function scheduleBubRest(delayMs) {
+    clearBubTimer();
+    ctx.bubTimer = setTimeout(function () {
+      ctx.bubTimer = null;
+      if (ctx.bubSheetOpen || (ctx.sheetState && ctx.sheetState.kind === 'bub')) return;
+      ctx.ui.bubAwake = false;
+      ctx.ui.bubWaving = false;
+      ctx.ui.bubGreeting = '';
+      render();
+    }, delayMs);
+    if (ctx.bubTimer && typeof ctx.bubTimer.unref === 'function') ctx.bubTimer.unref();
+  }
+
+  function finalizeBubClose() {
+    var wasBub = Boolean(ctx.bubSheetOpen || (ctx.sheetState && ctx.sheetState.kind === 'bub'));
+    ctx.bubSheetOpen = false;
+    if (wasBub && !ctx.ui.bubForceSleep) {
+      ctx.ui.bubAwake = true;
+      ctx.ui.bubWaving = true;
+      ctx.ui.bubGreeting = 'See ya!';
+      render();
+      scheduleBubRest(2600);
+    }
+  }
 
   try {
     ctx.isUnlocked = sessionStorage.getItem(C.UNLOCK_SESSION_KEY) === '1';
@@ -267,6 +305,7 @@
   ctx.saveState = saveState;
   ctx.showToast = showToast;
   ctx.render = render;
+  ctx.finalizeBubClose = finalizeBubClose;
   var dlg = S.DIALOGS.createDialogs(ctx);
 
   function setupDialogFallbacks() {
@@ -283,6 +322,7 @@
     }
     var sheetDlg = $('#sheet-dialog');
     sheetDlg.addEventListener('close', function () {
+      finalizeBubClose();
       sheetDlg.returnValue = '';
       ctx.sheetState = null;
       ctx.importPreview = null;
@@ -520,7 +560,7 @@
     }
     if (act === 'cal-today') { ui.anchor = D.todayStr(); ui.calSelected = D.todayStr(); render(); return; }
     if (act === 'select-cal-day') { ui.calSelected = btn.getAttribute('data-date'); render(); return; }
-    if (act === 'open-day-home') { ui.anchor = btn.getAttribute('data-date'); ui.mode = 'd'; ui.tab = 'home'; render(); return; }
+    if (act === 'open-day-home') { ui.anchor = btn.getAttribute('data-date'); ui.mode = 'd'; ui.dayFilter = ''; ui.tab = 'home'; render(); return; }
     if (act === 'add-on-date') { dlg.openTxSheet(null, { d: btn.getAttribute('data-date') }); return; }
     if (act === 'chart-hit') {
       var chId = btn.getAttribute('data-chart');
@@ -539,7 +579,114 @@
     if (act === 'add-goal-prog') { dlg.openGoalContrib(btn.getAttribute('data-id')); return; }
     if (act === 'close-sheet') { dlg.closeSheetDialog(); return; }
 
-    // Profile & Theme Studio actions
+    // Profile, BUB Assistant & Theme Studio actions
+    if (act === 'open-bub') {
+      clearBubTimer();
+      ui.bubAwake = true;
+      ui.bubWaving = true;
+      ui.bubForceSleep = false;
+      ui.bubGreeting = '';
+      render();
+      dlg.openBubSheet();
+      return;
+    }
+    if (act === 'bub-next-msg') {
+      if (ctx.sheetState && ctx.sheetState.kind === 'bub') {
+        var wasResting = ui.bubForceSleep || !ui.bubAwake;
+        ui.bubAwake = true;
+        ui.bubWaving = true;
+        ui.bubForceSleep = false;
+        if (wasResting || /^Going to sleep|^Yawn… tucking in/.test(ctx.sheetState.reply || '')) {
+          ctx.sheetState.reply = '';
+        }
+        ctx.sheetState.msgIdx = (ctx.sheetState.msgIdx || 0) + 1;
+        dlg.drawBubSheet();
+        render();
+      }
+      return;
+    }
+    if (act === 'bub-tab') {
+      if (ctx.sheetState && ctx.sheetState.kind === 'bub') {
+        ctx.sheetState.tab = btn.getAttribute('data-val') || 'overview';
+        dlg.drawBubSheet();
+      }
+      return;
+    }
+    if (act === 'bub-toggle-sleep') {
+      if (ctx.sheetState && ctx.sheetState.kind === 'bub') {
+        if (ui.bubAwake && !ui.bubForceSleep) {
+          ui.bubForceSleep = true;
+          ui.bubAwake = false;
+          ui.bubWaving = false;
+          ctx.sheetState.reply = 'Going to sleep… zZ Tap Wake anytime!';
+        } else {
+          ui.bubForceSleep = false;
+          ui.bubAwake = true;
+          ui.bubWaving = true;
+          ctx.sheetState.reply = 'Yawn! I\'m wide awake and ready.';
+        }
+        dlg.drawBubSheet();
+        render();
+      }
+      return;
+    }
+    if (act === 'bub-toggle-privacy') {
+      state.set.hideBalances = !state.set.hideBalances;
+      saveState();
+      if (ctx.sheetState && ctx.sheetState.kind === 'bub') dlg.drawBubSheet();
+      render();
+      return;
+    }
+    if (act === 'bub-ask' || act === 'bub-quick-ask') {
+      if (ctx.sheetState && ctx.sheetState.kind === 'bub') {
+        var bq = act === 'bub-quick-ask'
+          ? (btn.getAttribute('data-val') || '')
+          : (($('#bub-q') && $('#bub-q').value) || ctx.sheetState.query || '');
+        var bubCtx = VH.buildBubContext(state, ui);
+        var ans = VH.answerBubQuestion(state, bubCtx, bq);
+        ctx.sheetState.query = bq;
+        ctx.sheetState.reply = ans.text;
+        if (ans.action === 'sleep') {
+          ui.bubForceSleep = true;
+          ui.bubAwake = false;
+          ui.bubWaving = false;
+        } else if (ans.action === 'wake') {
+          ui.bubForceSleep = false;
+          ui.bubAwake = true;
+          ui.bubWaving = true;
+        }
+        dlg.drawBubSheet();
+        render();
+      }
+      return;
+    }
+    if (act === 'bub-pay-bill') {
+      var bid = btn.getAttribute('data-id');
+      var bamt = btn.getAttribute('data-amt');
+      var bBank = state.acc.filter(function (a) { return a.id !== bid && a.type === 'bank'; })[0] ||
+        state.acc.filter(function (a) { return a.id !== bid; })[0];
+      dlg.closeSheetDialog();
+      dlg.openTxSheet(null, { t: 't', a: bamt, ac: bBank ? bBank.id : state.acc[0].id, to: bid, n: 'Credit card bill payment' });
+      return;
+    }
+    if (act === 'bub-open-insights') {
+      dlg.closeSheetDialog();
+      ui.tab = 'ins';
+      render();
+      return;
+    }
+    if (act === 'bub-open-cal') {
+      dlg.closeSheetDialog();
+      ui.tab = 'cal';
+      render();
+      return;
+    }
+    if (act === 'bub-add-tx') {
+      var bType = btn.getAttribute('data-type') || 'e';
+      dlg.closeSheetDialog();
+      dlg.openTxSheet(null, { t: bType });
+      return;
+    }
     if (act === 'open-profile') { dlg.openProfileSheet(); return; }
     if (act === 'toggle-privacy-profile') {
       state.set.hideBalances = !state.set.hideBalances;
@@ -738,7 +885,8 @@
         if (isFinite(res) && res >= 0) ctx.sheetState.a = res === 0 ? '' : String(res);
       } else if (k.indexOf('add:') === 0) {
         var addAmt = parseFloat(k.slice(4)) || 0;
-        var baseVal = cur ? ST.evalAmountExpr(cur) : 0;
+        var cleanBase = cur.replace(/[+\-*/]+$/, '');
+        var baseVal = cleanBase ? ST.evalAmountExpr(cleanBase) : 0;
         if (!isFinite(baseVal) || baseVal < 0) baseVal = 0;
         var nextVal = Math.round((baseVal + addAmt) * 100) / 100;
         ctx.sheetState.a = nextVal > 0 ? String(nextVal) : '';
@@ -847,7 +995,7 @@
       ui.anchor = obj.d;
       if (ui.tab === 'ins') ui.insAnchor = obj.d;
       ui.calSelected = obj.d;
-      var potDir = obj.t === 'i' ? 'in' : obj.t === 'e' ? 'out' : '';
+      var potDir = (!wasEdit && obj.t === 'i') ? 'in' : (!wasEdit && obj.t === 'e') ? 'out' : '';
       var potDisplayAmt = obj.t === 'e' ? parsedAmt : obj.a;
       ui.potAnim = potDir;
       ui.potAnimAmt = potDisplayAmt;
@@ -859,10 +1007,18 @@
       return;
     }
     if (act === 'dup-tx') {
+      if ($('#amt')) ctx.sheetState.a = $('#amt').value;
+      if ($('#nt')) ctx.sheetState.n = $('#nt').value;
+      var dupAmt = ST.evalAmountExpr(ctx.sheetState.a);
+      if (!(dupAmt > 0)) { if ($('#she')) $('#she').textContent = 'Enter a valid amount greater than 0.'; return; }
+      if (ctx.sheetState.t === 't' && ctx.sheetState.ac === ctx.sheetState.to) {
+        if ($('#she')) $('#she').textContent = 'Choose two different accounts for a transfer.';
+        return;
+      }
       var dup = {
         id: 't' + Date.now(),
         t: ctx.sheetState.t,
-        a: ST.evalAmountExpr(ctx.sheetState.a) || 1,
+        a: Math.round(dupAmt * 100) / 100,
         c: ctx.sheetState.t === 't' ? 'Transfer' : ctx.sheetState.c,
         n: (ctx.sheetState.n || '').trim(),
         d: D.todayStr(),
@@ -873,6 +1029,8 @@
       state.tx.push(dup);
       saveState();
       ui.anchor = dup.d;
+      if (ui.tab === 'ins') ui.insAnchor = dup.d;
+      ui.calSelected = dup.d;
       var dupDir = dup.t === 'i' ? 'in' : dup.t === 'e' ? 'out' : '';
       ui.potAnim = dupDir;
       ui.potAnimAmt = dup.a;
@@ -1261,6 +1419,22 @@
       ctx.sheetState.smsText = t.value;
     } else if (t.id === 'cat-q' && ctx.sheetState) {
       dlg.filterCatMenu(t.value);
+    } else if (t.id === 'bub-q' && ctx.sheetState && ctx.sheetState.kind === 'bub') {
+      ctx.sheetState.query = t.value;
+    }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && e.target && e.target.id === 'bub-q' && ctx.sheetState && ctx.sheetState.kind === 'bub') {
+      e.preventDefault();
+      var bubCtx = VH.buildBubContext(ctx.state, ctx.ui);
+      var ans = VH.answerBubQuestion(ctx.state, bubCtx, e.target.value);
+      ctx.sheetState.query = e.target.value;
+      ctx.sheetState.reply = ans.text;
+      if (ans.action === 'sleep') { ctx.ui.bubForceSleep = true; ctx.ui.bubAwake = false; ctx.ui.bubWaving = false; }
+      else if (ans.action === 'wake') { ctx.ui.bubForceSleep = false; ctx.ui.bubAwake = true; ctx.ui.bubWaving = true; }
+      dlg.drawBubSheet();
+      render();
     }
   });
 
@@ -1325,7 +1499,12 @@
   ctx.state.seeded = true;
   applyTheme(ctx.state.set.theme, ctx.state.set.palette);
   saveState();
+  var bootBub = VH.buildBubContext(ctx.state, ctx.ui);
+  ctx.ui.bubAwake = true;
+  ctx.ui.bubWaving = true;
+  ctx.ui.bubGreeting = bootBub.shortGreeting;
   render();
+  scheduleBubRest(5000);
 
   if (ctx.state.set.pinHash && ctx.state.set.lockOnOpen && !ctx.isUnlocked) {
     dlg.openPinPrompt('unlock');

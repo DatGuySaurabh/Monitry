@@ -62,7 +62,9 @@
       ui.calSelected = today.slice(0, 7) === pre ? today : firstDay;
     }
 
-    var html = '<div class="topbar"><h1>Calendar</h1>' +
+    var bub = H.buildBubContext(state, ui);
+    var html = '<div class="topbar"><div class="heading-with-bub"><h1>Calendar</h1>' +
+      S.GRAPHICS.renderBubBadge({ mood: bub.mood, waving: bub.isWaving, timePeriod: bub.timePeriod, greeting: (ui && ui.bubAwake && ui.bubGreeting) || '' }) + '</div>' +
       (pre !== today.slice(0, 7) ? '<button type="button" class="pill-btn" data-action="cal-today">Today</button>' : '') +
       '</div>' +
       '<div class="nav">' +

@@ -159,7 +159,9 @@
       '</div></search>'
       : '';
 
-    return '<div class="topbar"><h1>' + ST.esc(displayTitle) + '</h1>' +
+    var bub = buildBubContext(state, ui);
+    return '<div class="topbar"><div class="heading-with-bub"><h1>' + ST.esc(displayTitle) + '</h1>' +
+      G.renderBubBadge({ mood: bub.mood, waving: bub.isWaving, timePeriod: bub.timePeriod, greeting: (ui && ui.bubAwake && ui.bubGreeting) || '' }) + '</div>' +
       '<div style="display:flex;align-items:center;gap:6px">' +
       (showTodayJump ? '<button type="button" class="pill-btn" data-action="jump-today">Today</button>' : '') +
       searchBtn +
@@ -174,13 +176,25 @@
       '</div>' + periodPopover + '</div>' + searchBar;
   }
 
-  function summaryCardsHTML(state, E, I, r, accFilter, mode) {
+  function transferNetForAccount(list, accFilter) {
+    if (!accFilter || !Array.isArray(list)) return 0;
+    var net = 0;
+    list.forEach(function (t) {
+      if (t.t !== 't') return;
+      if (t.ac === accFilter) net -= Number(t.a) || 0;
+      if (t.to === accFilter) net += Number(t.a) || 0;
+    });
+    return Math.round(net * 100) / 100;
+  }
+
+  function summaryCardsHTML(state, E, I, r, accFilter, mode, scopedList) {
     var ST = S.STORE;
     var IC = S.ICONS;
     var useCarry = state.set.carry && mode !== 'all';
     var carried = useCarry ? ST.carryBalanceBefore(state, r[0], accFilter) : 0;
-    var periodNet = I - E;
-    var bal = carried + periodNet;
+    var trNet = accFilter ? transferNetForAccount(scopedList, accFilter) : 0;
+    var periodNet = ST.roundCents(I - E + trNet);
+    var bal = ST.roundCents(carried + periodNet);
     var hide = Boolean(state.set.hideBalances);
     var msk = function (txt) { return hide ? '••••••' : txt; };
 
@@ -210,8 +224,9 @@
     var mode = ui.mode;
     var useCarry = state.set.carry && mode !== 'all';
     var carried = useCarry ? ST.carryBalanceBefore(state, r[0], accFilter) : 0;
-    var periodNet = I - E;
-    var bal = carried + periodNet;
+    var trNet = accFilter ? transferNetForAccount(L, accFilter) : 0;
+    var periodNet = ST.roundCents(I - E + trNet);
+    var bal = ST.roundCents(carried + periodNet);
     var hide = Boolean(state.set.hideBalances);
     var msk = function (txt) { return hide ? '••••••' : txt; };
     var expanded = Boolean(ui.potExpanded);
@@ -228,6 +243,7 @@
 
     var cfTot = I + E;
     var incShare = cfTot > 0 ? Math.round((I / cfTot) * 100) : 0;
+    if (I > 0 && E > 0) incShare = Math.max(1, Math.min(99, incShare));
     var spShare = cfTot > 0 ? (100 - incShare) : 0;
     var savRate = I > 0 ? Math.round(((I - E) / I) * 100) : null;
     var savLabel = savRate !== null
@@ -344,22 +360,23 @@
     return html;
   }
 
-  function dailyUpdateHTML(state, r, L, E, I, ui, today) {
+  function computeDailyUpdate(state, r, L, E, I, ui, today) {
     var ST = S.STORE;
     var D = S.DATES;
-    var IC = S.ICONS;
     var hide = Boolean(state.set.hideBalances);
-    var accFilter = ui.filterAcc;
-    var prevR = (ui.mode !== 'all' && ui.mode !== 'c')
-      ? D.rangeFor(ui.mode, D.shiftAnchor(ui.mode, ui.anchor, -1), state.set.weekStart)
+    var accFilter = ui && ui.filterAcc;
+    var mode = (ui && ui.mode) || 'd';
+    var anchor = (ui && ui.anchor) || today;
+    var prevR = (mode !== 'all' && mode !== 'c')
+      ? D.rangeFor(mode, D.shiftAnchor(mode, anchor, -1), state.set.weekStart)
       : null;
     var prevE = prevR
       ? ST.sumAmounts(state.tx.filter(function (t) { return t.t === 'e' && txInScope(t, prevR, accFilter) && (!accFilter || t.ac === accFilter); }))
       : 0;
-    var prevLabel = ui.mode === 'd' ? 'yesterday' : ui.mode === 'w' ? 'last week' : ui.mode === 'y' ? 'last year' : 'last month';
-    var curLabel = ui.mode === 'd' ? 'today' : ui.mode === 'w' ? 'this week' : ui.mode === 'y' ? 'this year' : 'this month';
+    var prevLabel = mode === 'd' ? 'yesterday' : mode === 'w' ? 'last week' : mode === 'y' ? 'last year' : 'last month';
+    var curLabel = mode === 'd' ? 'today' : mode === 'w' ? 'this week' : mode === 'y' ? 'this year' : 'this month';
 
-    var mAnchor = (ui.mode === 'all' || ui.mode === 'c') ? today : ui.anchor;
+    var mAnchor = (mode === 'all' || mode === 'c') ? today : anchor;
     var mr = D.rangeFor('m', mAnchor, state.set.weekStart);
     var mSpent = ST.sumAmounts(state.tx.filter(function (t) { return t.t === 'e' && t.d >= mr[0] && t.d <= mr[1]; }));
     var effB = state.budget > 0 ? ST.effectiveMonthlyBudget(state, mAnchor, today)[0] : 0;
@@ -408,12 +425,284 @@
       tone = effB > 0 && mSpent > effB ? 'warn' : 'good';
     }
 
-    return '<div class="daily-update-card ' + tone + '">' +
-      '<div class="daily-kicker">' + IC.svg('sparkles', 13) + '<span>Your money update</span></div>' +
-      '<div class="daily-headline">' + ST.esc(headline) + '</div>' +
-      '<p class="daily-msg">' + ST.esc(body) + '</p>' +
-      '<button type="button" class="ghost-link daily-cta" data-action="nav" data-tab="ins">View financial insights →</button>' +
-      '</div>';
+    return { headline: headline, body: body, tone: tone, curLabel: curLabel, mSpent: mSpent, effB: effB };
+  }
+
+  function buildBubContext(state, ui, scoped) {
+    var ST = S.STORE;
+    var D = S.DATES;
+    var today = D.todayStr();
+    var hr = new Date().getHours();
+    var hide = Boolean(state.set.hideBalances);
+    var msk = function (v) { return hide ? '••••' : v; };
+    var name = state.set.userName ? (', ' + state.set.userName) : '';
+    var timePeriod = hr >= 5 && hr < 12 ? 'morning'
+      : hr >= 12 && hr < 17 ? 'afternoon'
+        : hr >= 17 && hr < 21 ? 'evening'
+          : 'night';
+    var greetBase = timePeriod === 'morning' ? 'Good morning'
+      : timePeriod === 'afternoon' ? 'Good afternoon'
+        : timePeriod === 'evening' ? 'Good evening'
+          : 'Cozy night';
+    var greeting = greetBase + name + '!';
+    var shortGreeting = greetBase + name;
+
+    var homeMode = (ui && ui.mode) || 'd';
+    var homeAnchor = (ui && ui.anchor) || today;
+    var homeUi = { mode: homeMode, anchor: homeAnchor, filterAcc: (ui && ui.filterAcc) || '' };
+    var r = (scoped && scoped.r) || D.rangeFor(homeUi.mode, homeUi.anchor, state.set.weekStart, ui && ui.customRange);
+    var L = (scoped && scoped.L) || state.tx.filter(function (t) { return txInScope(t, r, homeUi.filterAcc); });
+    var E = (scoped && scoped.E != null) ? scoped.E : ST.sumAmounts(L.filter(function (t) { return t.t === 'e' && (!homeUi.filterAcc || t.ac === homeUi.filterAcc); }));
+    var I = (scoped && scoped.I != null) ? scoped.I : ST.sumAmounts(L.filter(function (t) { return t.t === 'i' && (!homeUi.filterAcc || t.ac === homeUi.filterAcc); }));
+    var update = computeDailyUpdate(state, r, L, E, I, homeUi, today);
+
+    var mr = D.rangeFor('m', today, state.set.weekStart);
+    var mTx = state.tx.filter(function (t) { return t.d >= mr[0] && t.d <= mr[1]; });
+    var mExp = mTx.filter(function (t) { return t.t === 'e'; });
+    var mInc = ST.sumAmounts(mTx.filter(function (t) { return t.t === 'i'; }));
+    var mSpent = ST.sumAmounts(mExp);
+    var savRate = mInc > 0 ? Math.round(((mInc - mSpent) / mInc) * 100) : null;
+    var catTotals = {};
+    mExp.forEach(function (t) { catTotals[t.c] = (catTotals[t.c] || 0) + t.a; });
+    var topCat = Object.keys(catTotals).sort(function (a, b) { return catTotals[b] - catTotals[a]; })[0] || '';
+    var topCatAmt = topCat ? catTotals[topCat] : 0;
+
+    var nw = ST.netWorthSummary(state);
+    var dueAlerts = [];
+    if (state.set.notifBillDue !== false) {
+      state.acc.forEach(function (a) {
+        if (a.type !== 'credit') return;
+        var info = ST.creditCardDueInfo(a, nw.balances[a.id], today);
+        if (info && info.dueSoon) {
+          dueAlerts.push({ id: a.id, name: a.name, daysLeft: info.daysLeft, owed: info.owed, dueDate: info.dueDate });
+        }
+      });
+    }
+
+    var todayTx = state.tx.filter(function (t) { return t.d === today; });
+    var todaySpent = ST.sumAmounts(todayTx.filter(function (t) { return t.t === 'e'; }));
+    var todayInc = ST.sumAmounts(todayTx.filter(function (t) { return t.t === 'i'; }));
+
+    var effB = state.budget > 0 ? ST.effectiveMonthlyBudget(state, today, today)[0] : 0;
+    var elapsedDays = Math.max(1, D.daysBetweenInclusive(mr[0], today));
+    var totalMonthDays = D.daysBetweenInclusive(mr[0], mr[1]);
+    var remDays = Math.max(1, D.daysBetweenInclusive(today, mr[1]));
+    var budgetLeft = effB > 0 ? (effB - mSpent) : 0;
+    var safeDaily = effB > 0 && budgetLeft > 0 ? (budgetLeft / remDays) : 0;
+    var projectedMonth = (mSpent / elapsedDays) * totalMonthDays;
+    var budgetPct = effB > 0 ? Math.round((mSpent / effB) * 100) : 0;
+
+    // Calculate consecutive logging streak up to today/yesterday
+    var txDays = {};
+    state.tx.forEach(function (t) { if (t.d) txDays[t.d] = 1; });
+    var streakDays = 0;
+    var cursor = txDays[today] ? today : (txDays[D.addDays(today, -1)] ? D.addDays(today, -1) : '');
+    while (cursor && txDays[cursor]) {
+      streakDays++;
+      cursor = D.addDays(cursor, -1);
+      if (streakDays > 366) break;
+    }
+
+    var biggestExp = mExp.slice().sort(function (a, b) { return b.a - a.a; })[0] || null;
+    var merchTotals = {};
+    var merchCounts = {};
+    mExp.forEach(function (t) {
+      var k = String(t.n || '').trim().toLowerCase();
+      if (!k) return;
+      merchTotals[k] = (merchTotals[k] || 0) + t.a;
+      merchCounts[k] = (merchCounts[k] || 0) + 1;
+    });
+    var topMerchKey = Object.keys(merchTotals).sort(function (a, b) { return merchCounts[b] - merchCounts[a] || merchTotals[b] - merchTotals[a]; })[0] || '';
+    var topMerchant = topMerchKey ? { name: topMerchKey, count: merchCounts[topMerchKey], total: merchTotals[topMerchKey] } : null;
+
+    var goals = (state.goals || []).map(function (g) {
+      var saved = g.accId && nw.balances[g.accId] !== undefined ? Math.max(0, nw.balances[g.accId]) : g.saved;
+      var pct = g.target > 0 ? Math.min(100, Math.round((saved / g.target) * 100)) : 0;
+      return { id: g.id, name: g.name, emoji: g.emoji, saved: saved, target: g.target, pct: pct };
+    });
+
+    var isAwake = Boolean(ui && ui.bubAwake && !ui.bubForceSleep);
+    var isWaving = Boolean(isAwake && ui && ui.bubWaving);
+    var mood = !isAwake
+      ? 'sleep'
+      : (update.tone === 'warn' ? 'warn' : (update.tone === 'good' ? 'happy' : 'awake'));
+    var moodLabel = !isAwake
+      ? 'Resting peacefully'
+      : (isWaving ? 'Waving hello!' : (mood === 'warn' ? 'Heads up' : (mood === 'happy' ? 'Awake & cheering' : 'Awake & ready')));
+
+    var introMsg = timePeriod === 'morning'
+      ? 'Fresh day ahead! I\'m BUB — ready whenever you log your first spend or sip.'
+      : timePeriod === 'afternoon'
+        ? 'Hope your afternoon is flowing smoothly. Here\'s a quick check on your money!'
+        : timePeriod === 'evening'
+          ? 'Winding down the day? I kept your pot tidy and rounded up today\'s update.'
+          : 'Late night? Everything is tucked in safely. I\'ll head back to rest after we chat!';
+
+    var messages = [
+      introMsg,
+      update.headline + ' ' + update.body
+    ];
+    if (effB > 0 && budgetLeft > 0) {
+      messages.push('Safe to spend today: about ' + msk(ST.formatMoney(safeDaily, state.set)) + '/day to stay within budget.');
+    }
+    if (topCat) {
+      messages.push('Top spend this month is ' + topCat + ' at ' + msk(ST.formatMoney(topCatAmt, state.set)) + '.');
+    }
+    if (streakDays > 0) {
+      messages.push('You\'re on a ' + streakDays + '-day logging streak. Keep it going!');
+    }
+    if (savRate !== null) {
+      messages.push(savRate >= 0
+        ? ('You\'ve kept ' + savRate + '% of this month\'s income so far — nice cushion!')
+        : ('This month\'s spending is ahead of income right now. Let\'s pace lightly!'));
+    }
+    if (dueAlerts.length) {
+      var firstDue = dueAlerts[0];
+      messages.push(firstDue.name + ' bill is due ' + (firstDue.daysLeft === 0 ? 'today' : ('in ' + firstDue.daysLeft + ' day' + (firstDue.daysLeft === 1 ? '' : 's'))) + ' (' + msk(ST.formatMoney(firstDue.owed, state.set)) + ').');
+    }
+    messages.push('Quick tip: tap the amount field when adding an entry to use the built-in keypad with +50 / +100 buttons.');
+
+    return {
+      greeting: greeting,
+      shortGreeting: shortGreeting,
+      greetBase: greetBase,
+      timePeriod: timePeriod,
+      isAwake: isAwake,
+      isWaving: isWaving,
+      mood: mood,
+      moodLabel: moodLabel,
+      update: update,
+      messages: messages,
+      mSpent: mSpent,
+      mInc: mInc,
+      mTx: mTx,
+      mExp: mExp,
+      savRate: savRate,
+      topCat: topCat,
+      topCatAmt: topCatAmt,
+      catTotals: catTotals,
+      dueAlerts: dueAlerts,
+      todaySpent: todaySpent,
+      todayInc: todayInc,
+      todayCount: todayTx.length,
+      effB: effB,
+      budgetLeft: budgetLeft,
+      safeDaily: safeDaily,
+      projectedMonth: projectedMonth,
+      budgetPct: budgetPct,
+      remDays: remDays,
+      streakDays: streakDays,
+      biggestExp: biggestExp,
+      topMerchant: topMerchant,
+      goals: goals
+    };
+  }
+
+  function answerBubQuestion(state, bub, rawQuery) {
+    var ST = S.STORE;
+    var q = String(rawQuery || '').trim().toLowerCase();
+    var hide = Boolean(state.set.hideBalances);
+    var msk = function (v) { return hide ? '••••' : v; };
+    if (!q) return { text: 'Ask me something like "today", "budget", "bills", "streak", or a category like "food".', action: '' };
+    if (/^(sleep|nap|rest|goodnight|good night|zzz)$/.test(q) || q.indexOf('go to sleep') > -1) {
+      return { text: 'Yawn… tucking in for a cozy rest! Tap me anytime to wake me up.', action: 'sleep' };
+    }
+    if (/^(wake|hi|hello|hey|yo|good morning|good afternoon|good evening|morning|evening)/.test(q)) {
+      return { text: bub.greeting + ' I\'m wide awake! Ask about today, budget, bills, goals, streak, or any category.', action: 'wake' };
+    }
+    if (q.indexOf('today') > -1) {
+      return {
+        text: 'Today you\'ve logged ' + bub.todayCount + ' ' + (bub.todayCount === 1 ? 'entry' : 'entries') +
+          ': spent ' + msk(ST.formatMoney(bub.todaySpent, state.set)) +
+          ', income ' + msk(ST.formatMoney(bub.todayInc, state.set)) + '.',
+        action: 'wake'
+      };
+    }
+    if (q.indexOf('budget') > -1 || q.indexOf('safe') > -1 || q.indexOf('pace') > -1 || q.indexOf('left') > -1) {
+      if (!(bub.effB > 0)) return { text: 'No monthly budget is set yet. Head to Settings → Budgets & carry over to set one!', action: 'wake' };
+      if (bub.budgetLeft < 0) {
+        return { text: 'You\'re over monthly budget by ' + msk(ST.formatMoney(Math.abs(bub.budgetLeft), state.set)) + ' (' + bub.budgetPct + '% used).', action: 'wake' };
+      }
+      return {
+        text: 'Safe to spend today: ' + msk(ST.formatMoney(bub.safeDaily, state.set)) + '/day. You have ' +
+          msk(ST.formatMoney(bub.budgetLeft, state.set)) + ' left across ' + bub.remDays + ' day' + (bub.remDays === 1 ? '' : 's') + '.',
+        action: 'wake'
+      };
+    }
+    if (q.indexOf('bill') > -1 || q.indexOf('credit') > -1 || q.indexOf('due') > -1 || q.indexOf('card') > -1) {
+      if (!bub.dueAlerts.length) return { text: 'All clear! No credit card bills are due soon.', action: 'wake' };
+      var d0 = bub.dueAlerts[0];
+      return {
+        text: bub.dueAlerts.length + ' bill' + (bub.dueAlerts.length === 1 ? '' : 's') + ' due soon: ' + d0.name + ' (' +
+          msk(ST.formatMoney(d0.owed, state.set)) + ', due ' + (d0.daysLeft === 0 ? 'today' : ('in ' + d0.daysLeft + 'd')) + '). Open Bills & goals tab to pay!',
+        action: 'wake'
+      };
+    }
+    if (q.indexOf('goal') > -1 || q.indexOf('target') > -1) {
+      if (!bub.goals.length) return { text: 'No savings goals yet. Add one on the Accounts tab!', action: 'wake' };
+      var g0 = bub.goals[0];
+      return {
+        text: 'You have ' + bub.goals.length + ' goal' + (bub.goals.length === 1 ? '' : 's') + '. "' + g0.name + '" is at ' + g0.pct + '% (' +
+          msk(ST.formatMoney(g0.saved, state.set)) + ' of ' + msk(ST.formatMoney(g0.target, state.set)) + ').',
+        action: 'wake'
+      };
+    }
+    if (q.indexOf('streak') > -1 || q.indexOf('habit') > -1) {
+      return {
+        text: bub.streakDays > 0
+          ? ('You\'re on a ' + bub.streakDays + '-day logging streak with ' + state.tx.length + ' total entries!')
+          : ('No active streak yet — log an entry today to start Day 1!'),
+        action: 'wake'
+      };
+    }
+    if (q.indexOf('top') > -1 || q.indexOf('biggest') > -1 || q.indexOf('most') > -1 || q.indexOf('merchant') > -1) {
+      var parts = [];
+      if (bub.topCat) parts.push('Top category: ' + bub.topCat + ' (' + msk(ST.formatMoney(bub.topCatAmt, state.set)) + ')');
+      if (bub.biggestExp) parts.push('Biggest spend: ' + msk(ST.formatMoney(bub.biggestExp.a, state.set)) + ' on ' + bub.biggestExp.c);
+      return { text: parts.length ? parts.join(' · ') + '.' : 'No expenses logged this month yet!', action: 'wake' };
+    }
+    if (q.indexOf('income') > -1 || q.indexOf('salary') > -1 || q.indexOf('saved') > -1 || q.indexOf('saving') > -1) {
+      return {
+        text: 'This month income: ' + msk(ST.formatMoney(bub.mInc, state.set)) +
+          (bub.savRate !== null ? (' · Savings rate: ' + bub.savRate + '%.') : ' · Log expenses to compute savings rate.'),
+        action: 'wake'
+      };
+    }
+    if (q.indexOf('spent') > -1 || q.indexOf('spend') > -1 || q.indexOf('expense') > -1 || q.indexOf('month') > -1) {
+      return {
+        text: 'This month you\'ve spent ' + msk(ST.formatMoney(bub.mSpent, state.set)) + ' across ' + bub.mExp.length + ' expenses.',
+        action: 'wake'
+      };
+    }
+
+    // Match category name
+    var allCats = Object.keys(state.cats.e || {}).concat(Object.keys(state.cats.i || {}));
+    for (var ci = 0; ci < allCats.length; ci++) {
+      var cn = allCats[ci];
+      if (q.indexOf(cn.toLowerCase()) > -1) {
+        var cTx = bub.mTx.filter(function (t) { return t.c === cn; });
+        var cSum = ST.sumAmounts(cTx);
+        return {
+          text: cn + ' this month: ' + msk(ST.formatMoney(cSum, state.set)) + ' across ' + cTx.length + ' ' + (cTx.length === 1 ? 'entry' : 'entries') + '.',
+          action: 'wake'
+        };
+      }
+    }
+
+    // Match merchant / note text across this month's entries
+    var matchedNotes = bub.mTx.filter(function (t) { return String(t.n || '').toLowerCase().indexOf(q) > -1; });
+    if (matchedNotes.length) {
+      var nSum = ST.sumAmounts(matchedNotes);
+      return {
+        text: 'Found ' + matchedNotes.length + ' ' + (matchedNotes.length === 1 ? 'entry' : 'entries') + ' matching "' + rawQuery.trim() + '" this month totaling ' + msk(ST.formatMoney(nSum, state.set)) + '.',
+        action: 'wake'
+      };
+    }
+
+    return {
+      text: 'Hmm, I didn\'t spot "' + rawQuery.trim() + '" this month. Try asking: "today", "budget", "bills", "streak", "food", or "sleep".',
+      action: 'wake'
+    };
   }
 
   function renderHome(state, r, L, E, I, ui) {
@@ -473,8 +762,6 @@
         '</div>';
     }
 
-    html += dailyUpdateHTML(state, r, L, E, I, ui, today);
-
     var typeNames = { '': 'All types', e: 'Expense', i: 'Income', t: 'Transfer' };
     var selAcc = ui.filterAcc ? accById(state, ui.filterAcc) : null;
     var filterPopover = '';
@@ -518,6 +805,9 @@
     txListHTML: txListHTML,
     renderHeader: renderHeader,
     summaryCardsHTML: summaryCardsHTML,
+    computeDailyUpdate: computeDailyUpdate,
+    buildBubContext: buildBubContext,
+    answerBubQuestion: answerBubQuestion,
     renderHome: renderHome
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -62,8 +62,8 @@
     };
     var sym = esc(o.currency || '₹');
     var clipId = 'pot-belly-clip' + (o.idSuffix ? '-' + String(o.idSuffix).replace(/[^a-zA-Z0-9_-]/g, '') : '');
-    var hasHand = anim === 'in' || anim === 'out';
-    var viewBox = hasHand ? '0 -24 120 144' : '0 0 120 120';
+    var hasBub = anim === 'in' || anim === 'out';
+    var viewBox = hasBub ? '-4 -34 132 152' : '0 0 120 120';
     var potCls = 'pot-svg' + (anim ? ' pot-anim-' + anim : '') + (expanded ? ' is-open' : '');
     var bellyPath = 'M44 38 C44 43 24 50 24 75 C24 98 38 108 60 108 C82 108 96 98 96 75 C96 50 76 43 76 38 Z';
 
@@ -100,40 +100,63 @@
       });
     });
 
-    var handInHTML = anim === 'in'
-      ? '<g class="pot-hand pot-hand-in">' +
-        '<path d="M89 -16 L112 -24 L118 -8 L95 2 Z" fill="var(--acc)" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>' +
-        '<path d="M84 -12 L92 -15 L97 0 L89 4 Z" fill="#f8fafc" stroke="var(--ink)" stroke-width="1.6" stroke-linejoin="round"/>' +
-        '<path d="M86 -10 L72 -4 C66 -1 62 4 61 10 L59 17 C58.5 19.8 61.5 21 63.5 19 L68 14 L67 20 C66.8 22.8 70.2 23.4 71.8 20.6 L76 13 C78.5 11.5 81 9 83 7 L91 2 Z" fill="#f2c29b" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>' +
-        '<path d="M72 13 C74.5 15 78 14.5 80 12.2" stroke="#c88d61" stroke-width="1.5" stroke-linecap="round" fill="none"/>' +
-        '<path d="M64 3 C60 6 57 10 56 15 C55.4 17.6 58.6 18.8 60.4 16.5 L64.5 11" fill="#e8b288" stroke="var(--ink)" stroke-width="1.8" stroke-linejoin="round"/>' +
-        '<circle cx="71" cy="3" r="1.4" fill="#c88d61" fill-opacity="0.55"/>' +
+    function renderPotBubActor(moodKey) {
+      var isIn = moodKey === 'in';
+      var eyes = isIn
+        ? '<path d="M40 43 Q44.5 38 49 43" stroke="#192436" stroke-width="3.2" stroke-linecap="round" fill="none"/>' +
+          '<path d="M61 43 Q65.5 38 70 43" stroke="#192436" stroke-width="3.2" stroke-linecap="round" fill="none"/>' +
+          '<ellipse cx="38" cy="49" rx="4.4" ry="2.5" fill="#f9a8d4" fill-opacity="0.72"/>' +
+          '<ellipse cx="72" cy="49" rx="4.4" ry="2.5" fill="#f9a8d4" fill-opacity="0.72"/>'
+        : '<ellipse cx="45" cy="42" rx="3.4" ry="4" fill="#192436"/>' +
+          '<circle cx="46.2" cy="40.6" r="1.2" fill="#ffffff"/>' +
+          '<ellipse cx="65" cy="42" rx="3.4" ry="4" fill="#192436"/>' +
+          '<circle cx="66.2" cy="40.6" r="1.2" fill="#ffffff"/>' +
+          '<ellipse cx="38.5" cy="49" rx="4" ry="2.2" fill="#f9a8d4" fill-opacity="0.5"/>' +
+          '<ellipse cx="71.5" cy="49" rx="4" ry="2.2" fill="#f9a8d4" fill-opacity="0.5"/>';
+
+      return '<g class="pot-bub-actor">' +
+        // Standing BUB tucked right behind top-right of the pot rim
+        '<g transform="translate(46 -26) scale(0.56)">' +
+        '<ellipse cx="43" cy="93" rx="10" ry="5.5" fill="#f6ba31" stroke="#192436" stroke-width="2.8"/>' +
+        '<ellipse cx="67" cy="93" rx="10" ry="5.5" fill="#f6ba31" stroke="#192436" stroke-width="2.8"/>' +
+        '<path d="M80 56 C89 62 92 74 87 80 C83 84 77 78 74 68 Z" fill="#25316b" stroke="#192436" stroke-width="3" stroke-linejoin="round"/>' +
+        '<g class="pot-bub-flipper">' +
+        '<path d="M29 55 C16 49 7 55 4 64 C2 70 11 72 22 66 Z" fill="#25316b" stroke="#192436" stroke-width="3" stroke-linejoin="round"/>' +
         '</g>' +
+        '<path d="M55 18 C51 11 46 13 46 19 C43 15 39 17 41 22 C31 27 26 39 27 53 C25 65 25 78 32 86 C39 92 47 93 55 93 C63 93 71 92 78 86 C85 78 85 65 83 53 C84 39 79 27 68 22 C65 19 60 18 55 18 Z" fill="#2c3979" stroke="#192436" stroke-width="3.2" stroke-linejoin="round"/>' +
+        '<path d="M35 30 C41 23 50 21 58 22 C50 24 41 28 36 35 Z" fill="#5264b8" fill-opacity="0.72"/>' +
+        '<path d="M34 45 C33 32 41 26 49 28 C52.5 29 54 32 55 36 C56 32 57.5 29 61 28 C69 26 77 32 76 45 C75.5 51 73 54 71 57 C76 64 76 77 69 84 C65 88 60 89 55 89 C50 89 45 88 41 84 C34 77 34 64 39 57 C37 54 34.5 51 34 45 Z" fill="#f8fbff" stroke="#192436" stroke-width="2.4" stroke-linejoin="round"/>' +
+        '<path d="M39 76 C42 84 48 88 55 88 C62 88 68 84 71 76 C66 81 61 83 55 83 C49 83 44 81 39 76 Z" fill="#dce6f4"/>' +
+        eyes +
+        '<path d="M50 48 C52 44.5 58 44.5 60 48 C58 52.2 52 52.2 50 48 Z" fill="#f6ba31" stroke="#192436" stroke-width="2.4" stroke-linejoin="round"/>' +
+        '<path d="M51.5 48.3 H58.5" stroke="#192436" stroke-width="1.3" stroke-linecap="round"/>' +
+        '</g></g>';
+    }
+
+    var bubInHTML = anim === 'in'
+      ? '<g class="pot-bub pot-bub-in">' + renderPotBubActor('in') + '</g>' +
         '<g class="pot-hand-coin pot-hand-coin-in">' +
-        '<circle cx="60" cy="18" r="8.5" fill="#fbbf24" stroke="#92400e" stroke-width="1.8"/>' +
-        '<circle cx="60" cy="18" r="5.8" fill="none" stroke="#fef3c7" stroke-width="1"/>' +
-        '<text x="60" y="21.5" text-anchor="middle" font-size="10" font-weight="800" fill="#78350f">' + sym + '</text>' +
+        '<circle cx="56" cy="18" r="8.5" fill="#fbbf24" stroke="#92400e" stroke-width="1.8"/>' +
+        '<circle cx="56" cy="18" r="5.8" fill="none" stroke="#fef3c7" stroke-width="1"/>' +
+        '<text x="56" y="21.5" text-anchor="middle" font-size="10" font-weight="800" fill="#78350f">' + sym + '</text>' +
         '</g>'
       : '';
 
-    var handOutHTML = anim === 'out'
-      ? '<g class="pot-hand pot-hand-out">' +
-        '<path d="M89 -16 L112 -24 L118 -8 L95 2 Z" fill="var(--acc)" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>' +
-        '<path d="M84 -12 L92 -15 L97 0 L89 4 Z" fill="#f8fafc" stroke="var(--ink)" stroke-width="1.6" stroke-linejoin="round"/>' +
-        '<path d="M86 -10 L71 -4 C65 -1 60 4 58 10 L54 19 C53 22 56.5 23.4 58.4 20.6 L62.5 14 L62 21.5 C61.8 24.4 65.5 24.8 66.8 21.8 L70.2 14.5 L71 20 C71.5 22.6 74.8 22.5 75.8 19.6 L78.5 11.5 C81.5 9.2 84.5 6.8 91 2 Z" fill="#f2c29b" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>' +
-        '<path d="M62 2 C58 5 55 10 54.5 14.5" stroke="#c88d61" stroke-width="1.5" stroke-linecap="round" fill="none"/>' +
+    var bubOutHTML = anim === 'out'
+      ? '<g class="pot-bub pot-bub-out">' + renderPotBubActor('out') +
         '<g class="pot-hand-grab-coin">' +
-        '<circle cx="60" cy="21" r="8.2" fill="#fb7185" stroke="#881337" stroke-width="1.8"/>' +
-        '<circle cx="60" cy="21" r="5.5" fill="none" stroke="#ffe4e6" stroke-width="1"/>' +
-        '<text x="60" y="24.5" text-anchor="middle" font-size="9.5" font-weight="800" fill="#ffffff">' + sym + '</text>' +
-        '</g>' +
-        '</g>'
+        '<circle cx="54" cy="19" r="8.2" fill="#fb7185" stroke="#881337" stroke-width="1.8"/>' +
+        '<circle cx="54" cy="19" r="5.5" fill="none" stroke="#ffe4e6" stroke-width="1"/>' +
+        '<text x="54" y="22.5" text-anchor="middle" font-size="9.5" font-weight="800" fill="#ffffff">' + sym + '</text>' +
+        '</g></g>'
       : '';
 
     return '<svg class="' + potCls + '" width="' + sz + '" height="' + sz + '" viewBox="' + viewBox + '" fill="none" aria-hidden="true">' +
       '<defs>' +
       '<clipPath id="' + clipId + '"><path d="' + bellyPath + '"/></clipPath>' +
       '</defs>' +
+      bubInHTML +
+      bubOutHTML +
       '<ellipse cx="60" cy="112" rx="30" ry="4.5" fill="var(--hard-shadow)"/>' +
       '<path d="' + bellyPath + '" fill="var(--card-2)"/>' +
       '<g clip-path="url(#' + clipId + ')">' +
@@ -166,8 +189,6 @@
           '<g class="pot-burst pot-burst-out-2"><circle cx="61" cy="27" r="8.2" fill="#fbbf24" stroke="#92400e" stroke-width="1.6"/><text x="61" y="30.5" text-anchor="middle" font-size="9.5" font-weight="800" fill="#78350f">' + sym + '</text></g>' +
           '<g class="pot-burst pot-burst-out-3"><circle cx="71" cy="31" r="7.2" fill="var(--sp)" stroke="var(--ink)" stroke-width="1.6"/><text x="71" y="34" text-anchor="middle" font-size="8.5" font-weight="800" fill="var(--onacc)">' + sym + '</text></g>'
         : '') +
-      handInHTML +
-      handOutHTML +
       '</svg>';
   }
 
@@ -314,6 +335,184 @@
       '</svg>';
   }
 
+  function renderBubSVG(opts) {
+    var o = opts || {};
+    var mood = o.mood || 'sleep';
+    var compact = Boolean(o.compact);
+    var waving = Boolean(o.waving);
+    var isStanding = mood !== 'sleep';
+    var cls = 'bub-svg bub-svg-' + mood +
+      (isStanding ? ' bub-standing' : ' bub-sleeping') +
+      (waving ? ' is-waving' : '') +
+      (compact ? ' bub-compact' : ' bub-large');
+
+    if (isStanding) {
+      var sw = o.width || (compact ? 38 : 124);
+      var sh = o.height || sw;
+      var standEyes = '';
+      if (mood === 'happy' || mood === 'good' || waving) {
+        standEyes =
+          '<path d="M40 43 Q44.5 38 49 43" stroke="#192436" stroke-width="3" stroke-linecap="round" fill="none"/>' +
+          '<path d="M61 43 Q65.5 38 70 43" stroke="#192436" stroke-width="3" stroke-linecap="round" fill="none"/>' +
+          '<ellipse cx="38" cy="49" rx="4.4" ry="2.5" fill="#f9a8d4" fill-opacity="0.72"/>' +
+          '<ellipse cx="72" cy="49" rx="4.4" ry="2.5" fill="#f9a8d4" fill-opacity="0.72"/>';
+      } else if (mood === 'warn') {
+        standEyes =
+          '<ellipse cx="45" cy="42" rx="3.4" ry="4" fill="#192436"/>' +
+          '<circle cx="46.2" cy="40.6" r="1.2" fill="#ffffff"/>' +
+          '<ellipse cx="65" cy="42" rx="3.4" ry="4" fill="#192436"/>' +
+          '<circle cx="66.2" cy="40.6" r="1.2" fill="#ffffff"/>' +
+          '<path d="M40 35 L48 37" stroke="#192436" stroke-width="2.2" stroke-linecap="round"/>' +
+          '<path d="M70 35 L62 37" stroke="#192436" stroke-width="2.2" stroke-linecap="round"/>';
+      } else {
+        standEyes =
+          '<g class="bub-eyes-blink">' +
+          '<ellipse cx="45" cy="42" rx="3.4" ry="3.9" fill="#192436"/>' +
+          '<circle cx="46.2" cy="40.7" r="1.2" fill="#ffffff"/>' +
+          '<ellipse cx="65" cy="42" rx="3.4" ry="3.9" fill="#192436"/>' +
+          '<circle cx="66.2" cy="40.7" r="1.2" fill="#ffffff"/>' +
+          '</g>' +
+          '<ellipse cx="38.5" cy="48.5" rx="3.8" ry="2.1" fill="#f9a8d4" fill-opacity="0.5"/>' +
+          '<ellipse cx="71.5" cy="48.5" rx="3.8" ry="2.1" fill="#f9a8d4" fill-opacity="0.5"/>';
+      }
+
+      var waveMarks = (waving || mood === 'happy' || mood === 'good')
+        ? '<g class="bub-wave-marks" stroke="#192436" stroke-width="2.1" stroke-linecap="round" fill="none">' +
+          '<path d="M97 26 C100 30 100 35 97 39"/>' +
+          '<path d="M103 23 C107 29 107 37 103 43"/>' +
+          '</g>'
+        : '';
+
+      var standSparkle = (mood === 'happy' || mood === 'good' || waving) && !compact
+        ? '<g class="bub-sparkle">' +
+          '<path d="M16 26 l2 4.5 4.5 2 -4.5 2 -2 4.5 -2-4.5 -4.5-2 4.5-2z" fill="#f5b82e"/>' +
+          '<path d="M94 14 l1.5 3.2 3.2 1.5 -3.2 1.5 -1.5 3.2 -1.5-3.2 -3.2-1.5 3.2-1.5z" fill="#52d1ae"/>' +
+          '</g>'
+        : '';
+
+      return '<svg class="' + cls + '" width="' + sw + '" height="' + sh + '" viewBox="0 0 112 108" fill="none" aria-hidden="true">' +
+        // Soft ground shadow
+        '<ellipse cx="55" cy="98" rx="30" ry="5.5" fill="rgba(16, 42, 54, 0.22)"/>' +
+        '<g class="bub-stand-body">' +
+        // Two cute yellow feet
+        '<ellipse cx="43" cy="93" rx="10" ry="5.5" fill="#f6ba31" stroke="#192436" stroke-width="2.8"/>' +
+        '<ellipse cx="67" cy="93" rx="10" ry="5.5" fill="#f6ba31" stroke="#192436" stroke-width="2.8"/>' +
+        // Left resting flipper
+        '<path d="M27 56 C18 62 15 74 20 80 C24 84 30 78 33 68 Z" fill="#25316b" stroke="#192436" stroke-width="3" stroke-linejoin="round"/>' +
+        // Right raised waving flipper
+        '<g class="bub-wave-arm">' +
+        '<path d="M80 57 C90 48 97 37 92 31 C88 26 79 34 73 48 Z" fill="#25316b" stroke="#192436" stroke-width="3" stroke-linejoin="round"/>' +
+        '<path d="M81 51 C86 44 90 38 89 35" stroke="#4556a6" stroke-width="1.8" stroke-linecap="round" stroke-opacity="0.7"/>' +
+        '</g>' +
+        waveMarks +
+        // Main upright chubby navy body with signature head tuft
+        '<path d="M55 18 C51 11 46 13 46 19 C43 15 39 17 41 22 C31 27 26 39 27 53 C25 65 25 78 32 86 C39 92 47 93 55 93 C63 93 71 92 78 86 C85 78 85 65 83 53 C84 39 79 27 68 22 C65 19 60 18 55 18 Z" fill="#2c3979" stroke="#192436" stroke-width="3.2" stroke-linejoin="round"/>' +
+        // Glossy crown highlight
+        '<path d="M35 30 C41 23 50 21 58 22 C50 24 41 28 36 35 Z" fill="#5264b8" fill-opacity="0.72"/>' +
+        // White heart-shaped face connected to cozy belly patch
+        '<path d="M34 45 C33 32 41 26 49 28 C52.5 29 54 32 55 36 C56 32 57.5 29 61 28 C69 26 77 32 76 45 C75.5 51 73 54 71 57 C76 64 76 77 69 84 C65 88 60 89 55 89 C50 89 45 88 41 84 C34 77 34 64 39 57 C37 54 34.5 51 34 45 Z" fill="#f8fbff" stroke="#192436" stroke-width="2.4" stroke-linejoin="round"/>' +
+        // Soft belly shadow crescent
+        '<path d="M39 76 C42 84 48 88 55 88 C62 88 68 84 71 76 C66 81 61 83 55 83 C49 83 44 81 39 76 Z" fill="#dce6f4"/>' +
+        // Eyes
+        standEyes +
+        // Cute golden beak
+        '<path d="M50 48 C52 44.5 58 44.5 60 48 C58 52.2 52 52.2 50 48 Z" fill="#f6ba31" stroke="#192436" stroke-width="2.4" stroke-linejoin="round"/>' +
+        '<path d="M51.5 48.3 H58.5" stroke="#192436" stroke-width="1.3" stroke-linecap="round"/>' +
+        '</g>' +
+        standSparkle +
+        '</svg>';
+    }
+
+    var w = o.width || (compact ? 46 : 158);
+    var h = o.height || Math.round(w * 0.72);
+    var eyesHTML =
+      '<path d="M26 52 Q31.5 57.5 37 52" stroke="#192436" stroke-width="3.2" stroke-linecap="round" fill="none"/>' +
+      '<path d="M49 52 Q54.5 57.5 60 52" stroke="#192436" stroke-width="3.2" stroke-linecap="round" fill="none"/>';
+
+    var zzzHTML =
+      '<g class="bub-zzz" fill="#192436" style="font-family:var(--font-display);font-weight:800">' +
+      '<text class="bub-z1" x="62" y="24" font-size="11">z</text>' +
+      '<text class="bub-z2" x="72" y="14" font-size="14">z</text>' +
+      '</g>';
+
+    return '<svg class="' + cls + '" width="' + w + '" height="' + h + '" viewBox="0 0 140 100" fill="none" aria-hidden="true">' +
+      // Soft ground shadow
+      '<ellipse cx="72" cy="84" rx="52" ry="7.5" fill="rgba(16, 42, 54, 0.2)"/>' +
+      // Yellow feet tucked behind body
+      '<path d="M107 75 C115 72 126 73 128 77 C129 80 120 82 110 81 Z" fill="#f6ba31" stroke="#192436" stroke-width="2.8" stroke-linejoin="round"/>' +
+      '<path d="M108 79 C116 78 124 79 125 82 C125 84.5 116 85 107 83.5 Z" fill="#e5a01b" stroke="#192436" stroke-width="2.4" stroke-linejoin="round"/>' +
+      // Tail nub
+      '<path d="M108 42 C116 39 121 40 122 44 C122 48 117 51 110 53 Z" fill="#2c3979" stroke="#192436" stroke-width="3" stroke-linejoin="round"/>' +
+      // Main cozy penguin body
+      '<g class="bub-body">' +
+      '<path d="M62 36 C70 25 90 22 103 33 C114 42 116 61 108 73 C101 82 84 84 64 83 C44 82 28 82 21 73 C13 62 15 41 26 30 C31 25 38 22 43 22 C44 17 48 16 50 20 C53 16 58 18 57 24 C62 27 65 31 66 36 Z" fill="#2c3979" stroke="#192436" stroke-width="3.2" stroke-linejoin="round"/>' +
+      // Soft glossy crown highlight & back shading
+      '<path d="M24 38 C29 29 39 26 48 27 C42 29 33 34 27 42 Z" fill="#5264b8" fill-opacity="0.72"/>' +
+      '<path d="M74 30 C84 26 95 27 101 34 C93 33 83 36 75 43 Z" fill="#3f509d" fill-opacity="0.65"/>' +
+      // Heart-shaped white face patch
+      '<path d="M20 58 C19 42 27 33 36 35 C40 36 42 40 43 44 C44 40 46 36 50 35 C59 33 66 42 66 57 C66 71 58 79 44 79 C29 79 21 71 20 58 Z" fill="#f8fbff" stroke="#192436" stroke-width="2.4" stroke-linejoin="round"/>' +
+      '<path d="M22 61 C24 72 32 77 44 77 C56 77 63 72 64 62 C59 70 52 73 43 73 C34 73 27 69 22 61 Z" fill="#dce6f4"/>' +
+      // Eyes
+      eyesHTML +
+      // Cute golden beak
+      '<path d="M38 59 C40 56 46 56 48 59 C46 63.2 40 63.2 38 59 Z" fill="#f6ba31" stroke="#192436" stroke-width="2.4" stroke-linejoin="round"/>' +
+      '<path d="M39.5 59.5 H46.5" stroke="#192436" stroke-width="1.3" stroke-linecap="round"/>' +
+      // Head cheek crease / neck fold
+      '<path d="M62 42 C68 50 69 61 65 71" stroke="#192436" stroke-width="2.6" stroke-linecap="round" fill="none"/>' +
+      // Cozy resting flipper
+      '<g class="bub-flipper">' +
+      '<path d="M66 59 C76 58 88 61 92 67 C94 71 89 76 79 76 C70 76 62 72 61 66 C60.5 62 63 59.5 66 59 Z" fill="#25316b" stroke="#192436" stroke-width="3" stroke-linejoin="round"/>' +
+      '<path d="M67 62 C74 61.5 82 63 86 66" stroke="#4556a6" stroke-width="2" stroke-linecap="round" fill="none" stroke-opacity="0.7"/>' +
+      '</g>' +
+      '</g>' +
+      zzzHTML +
+      '</svg>';
+  }
+
+  function renderTimeDotSVG(period) {
+    var p = period || 'night';
+    if (p === 'morning') {
+      return '<svg width="14" height="14" viewBox="0 0 18 18" fill="none" aria-hidden="true">' +
+        '<path d="M9 2.2v2M4 4.3l1.4 1.4M14 4.3l-1.4 1.4" stroke="#f59e0b" stroke-width="1.7" stroke-linecap="round"/>' +
+        '<path d="M4.2 12.2a4.8 4.8 0 0 1 9.6 0Z" fill="#fbbf24" stroke="#d97706" stroke-width="1.1"/>' +
+        '<path d="M2.2 13.8h13.6" stroke="#fb923c" stroke-width="1.6" stroke-linecap="round"/>' +
+        '</svg>';
+    }
+    if (p === 'afternoon') {
+      return '<svg width="14" height="14" viewBox="0 0 18 18" fill="none" aria-hidden="true">' +
+        '<circle cx="9" cy="9" r="3.8" fill="#facc15" stroke="#d97706" stroke-width="1.2"/>' +
+        '<path d="M9 1.8v2M9 14.2v2M1.8 9h2M14.2 9h2M3.9 3.9l1.4 1.4M12.7 12.7l1.4 1.4M14.1 3.9l-1.4 1.4M5.3 12.7l-1.4 1.4" stroke="#f59e0b" stroke-width="1.6" stroke-linecap="round"/>' +
+        '</svg>';
+    }
+    if (p === 'evening') {
+      return '<svg width="14" height="14" viewBox="0 0 18 18" fill="none" aria-hidden="true">' +
+        '<path d="M4.4 11.4a4.6 4.6 0 0 1 9.2 0Z" fill="#fb923c" stroke="#c2410c" stroke-width="1.1"/>' +
+        '<path d="M2 12.8h14" stroke="#f472b6" stroke-width="1.6" stroke-linecap="round"/>' +
+        '<path d="M5 15.1h8" stroke="#a855f7" stroke-width="1.3" stroke-linecap="round" stroke-opacity="0.75"/>' +
+        '</svg>';
+    }
+    return '<svg width="14" height="14" viewBox="0 0 18 18" fill="none" aria-hidden="true">' +
+      '<path d="M11.6 2.8a5.7 5.7 0 1 0 3.6 9.8 4.8 4.8 0 0 1-3.6-9.8Z" fill="#fde68a" stroke="#ca8a04" stroke-width="1.05" stroke-linejoin="round"/>' +
+      '<path d="M13.6 3.2l.45 1.15 1.15.45-1.15.45-.45 1.15-.45-1.15-1.15-.45 1.15-.45Z" fill="#e0e7ff"/>' +
+      '</svg>';
+  }
+
+  function renderBubBadge(opts) {
+    var o = opts || {};
+    var mood = o.mood || 'sleep';
+    var waving = Boolean(o.waving);
+    var timePeriod = o.timePeriod || 'night';
+    var greeting = o.greeting || '';
+    var label = o.label || 'Open BUB assistant';
+    var esc = S.STORE ? S.STORE.esc : function (v) { return String(v || ''); };
+    var isStanding = mood !== 'sleep';
+    return '<button type="button" class="bub-companion bub-mood-' + esc(mood) + (isStanding ? ' is-standing' : ' is-sleeping') + (greeting ? ' is-greeting' : '') + '" data-action="open-bub" aria-label="' + esc(label) + '" title="BUB · Tap for greeting &amp; insights">' +
+      renderBubSVG({ width: isStanding ? 38 : 46, height: isStanding ? 37 : 33, mood: mood, waving: waving, compact: true }) +
+      '<span class="bub-time-dot bub-time-' + esc(timePeriod) + '" aria-hidden="true">' + renderTimeDotSVG(timePeriod) + '</span>' +
+      (greeting ? '<span class="bub-greet-pill" aria-live="polite">' + esc(greeting) + '</span>' : '') +
+      '</button>';
+  }
+
   S.GRAPHICS = {
     renderAvatar: renderAvatar,
     renderBudgetRing: renderBudgetRing,
@@ -323,6 +522,9 @@
     renderBankVaultSVG: renderBankVaultSVG,
     renderAccountCardArt: renderAccountCardArt,
     renderCardChipSVG: renderCardChipSVG,
-    renderContactlessSVG: renderContactlessSVG
+    renderContactlessSVG: renderContactlessSVG,
+    renderBubSVG: renderBubSVG,
+    renderTimeDotSVG: renderTimeDotSVG,
+    renderBubBadge: renderBubBadge
   };
 })(typeof window !== 'undefined' ? window : globalThis);

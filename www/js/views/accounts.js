@@ -2,13 +2,6 @@
   'use strict';
   var S = (globalScope.Spendly = globalScope.Spendly || {});
 
-  function timeGreeting() {
-    var hr = new Date().getHours();
-    if (hr < 12) return 'Good morning';
-    if (hr < 17) return 'Good afternoon';
-    return 'Good evening';
-  }
-
   function maskVal(formatted, hide) {
     return hide ? '••••••' : formatted;
   }
@@ -122,12 +115,10 @@
       });
     }
 
-    var greetName = state.set.userName ? (', ' + state.set.userName) : '';
+    var bub = S.VIEWS.home.buildBubContext(state, ui);
     var html = '<div class="neo-header">' +
-      '<div>' +
-      '<h1 style="font-size:1.28rem">' + ST.esc(timeGreeting() + greetName) + '</h1>' +
-      '<div class="k">Welcome to ' + ST.esc(state.set.appTitle || C.APP_NAME) + '</div>' +
-      '</div>' +
+      '<div class="heading-with-bub"><h1>Accounts</h1>' +
+      S.GRAPHICS.renderBubBadge({ mood: bub.mood, waving: bub.isWaving, timePeriod: bub.timePeriod, greeting: (ui && ui.bubAwake && ui.bubGreeting) || '' }) + '</div>' +
       '<button type="button" class="neo-bell" data-action="open-alerts" aria-label="Account alerts">' +
       IC.svg('bell', 18) +
       (dueAlerts.length ? '<span class="neo-bell-dot" aria-hidden="true"></span>' : '') +

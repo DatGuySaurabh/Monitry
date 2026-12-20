@@ -86,6 +86,7 @@ function bootApp(initialStorage = {}) {
     '#cr-start': makeElement('cr-start', 'input'),
     '#cr-end': makeElement('cr-end', 'input'),
     '#qs': makeElement('qs', 'input'),
+    '#bub-q': makeElement('bub-q', 'input'),
     '#cat-q': makeElement('cat-q', 'input'),
     '#cat-dropdown-grid': makeElement('cat-dropdown-grid', 'div'),
     '#tx-list': makeElement('tx-list', 'div'),
@@ -190,9 +191,56 @@ test('Modular UI renders all tabs, collapsible category/account dropdowns, Theme
   assert.match(app.innerHTML, /<span>Day<\/span>/);
   assert.match(app.innerHTML, /Monthly budget/);
   assert.match(app.innerHTML, /budget-strip/);
-  assert.match(app.innerHTML, /daily-update-card/);
-  assert.match(app.innerHTML, /Your money update/);
-  assert.match(app.innerHTML, /View financial insights/);
+  assert.equal(app.innerHTML.includes('daily-update-card'), false);
+  assert.equal(app.innerHTML.includes('Your money update'), false);
+  assert.match(app.innerHTML, /bub-companion/);
+  assert.match(app.innerHTML, /bub-svg/);
+  assert.match(app.innerHTML, /bub-standing/);
+  assert.match(app.innerHTML, /is-waving/);
+  assert.match(app.innerHTML, /bub-wave-arm/);
+  assert.match(app.innerHTML, /bub-greet-pill/);
+  assert.match(app.innerHTML, /bub-time-dot/);
+  assert.equal(app.innerHTML.includes('bub-status-dot'), false);
+  assert.match(app.innerHTML, /data-action="open-bub"/);
+
+  // Tapping BUB opens the assistant sheet awake with Home insights, tabs, and Ask BUB
+  ctx.clickAction('open-bub');
+  assert.equal(ctx.elements.get('#sheet-dialog').open, true);
+  assert.match(shin.innerHTML, /bub-stage/);
+  assert.match(shin.innerHTML, /bub-standing/);
+  assert.match(shin.innerHTML, /bub-wave-arm/);
+  assert.match(shin.innerHTML, /bub-tabs/);
+  assert.match(shin.innerHTML, /bub-ask-row/);
+  assert.match(shin.innerHTML, /bub-say-box/);
+  assert.match(shin.innerHTML, /Your money update/);
+  assert.match(shin.innerHTML, /bub-stats-grid/);
+  assert.match(shin.innerHTML, /1 \/ \d+/);
+  ctx.clickAction('bub-next-msg');
+  assert.match(shin.innerHTML, /2 \/ \d+/);
+  ctx.clickAction('bub-tab', { 'data-val': 'budget' });
+  assert.match(shin.innerHTML, /Safe to spend today/);
+  ctx.clickAction('bub-tab', { 'data-val': 'bills' });
+  assert.match(shin.innerHTML, /Upcoming bills/);
+  assert.match(shin.innerHTML, /Savings goals/);
+  ctx.clickAction('bub-tab', { 'data-val': 'tips' });
+  assert.match(shin.innerHTML, /Logging streak/);
+  ctx.clickAction('bub-quick-ask', { 'data-val': 'budget' });
+  assert.match(shin.innerHTML, /bub-reply-box/);
+  ctx.dynamicInputs['#bub-q'].value = 'sleep';
+  ctx.clickAction('bub-ask');
+  assert.match(shin.innerHTML, /bub-svg-sleep/);
+  assert.match(shin.innerHTML, /bub-sleeping/);
+  ctx.clickAction('bub-toggle-sleep');
+  assert.equal(shin.innerHTML.includes('bub-svg-sleep'), false);
+  assert.match(shin.innerHTML, /bub-standing/);
+  ctx.clickAction('bub-toggle-sleep');
+  assert.match(shin.innerHTML, /Going to sleep/);
+  ctx.clickAction('bub-next-msg');
+  assert.match(shin.innerHTML, /bub-standing/);
+  assert.equal(shin.innerHTML.includes('Going to sleep'), false);
+  ctx.clickAction('close-sheet');
+  assert.match(app.innerHTML, /See ya!/);
+  assert.match(app.innerHTML, /bub-standing/);
   assert.match(app.innerHTML, /pot-hero/);
   assert.match(app.innerHTML, /pot-svg/);
   assert.match(app.innerHTML, /pot-pile-coin/);
@@ -340,7 +388,7 @@ test('Modular UI renders all tabs, collapsible category/account dropdowns, Theme
   assert.equal(potOverlay.hidden, false);
   assert.match(potOverlay.innerHTML, /Taken from your pot/);
   assert.match(potOverlay.innerHTML, /pot-anim-out/);
-  assert.match(potOverlay.innerHTML, /pot-hand-out/);
+  assert.match(potOverlay.innerHTML, /pot-bub-out/);
   ctx.clickAction('dismiss-pot-overlay');
   assert.equal(potOverlay.hidden, true);
   assert.match(app.innerHTML, /Supermarket/);
@@ -360,7 +408,7 @@ test('Modular UI renders all tabs, collapsible category/account dropdowns, Theme
   assert.equal(potOverlay.hidden, false);
   assert.match(potOverlay.innerHTML, /Added to your pot/);
   assert.match(potOverlay.innerHTML, /pot-anim-in/);
-  assert.match(potOverlay.innerHTML, /pot-hand-in/);
+  assert.match(potOverlay.innerHTML, /pot-bub-in/);
   assert.match(potOverlay.innerHTML, /pot-hand-coin-in/);
   ctx.clickAction('dismiss-pot-overlay');
   assert.match(app.innerHTML, /Bonus/);
@@ -377,6 +425,7 @@ test('Modular UI renders all tabs, collapsible category/account dropdowns, Theme
   assert.match(app.innerHTML, /dom-sp/);
   assert.match(app.innerHTML, /dom-mix|dom-in/);
   assert.match(app.innerHTML, /cal-vals/);
+  assert.match(app.innerHTML, /bub-companion/);
   ctx.clickAction('select-cal-day', { 'data-date': '2026-12-10' });
   assert.match(app.innerHTML, /2026-12-10/);
 
@@ -386,6 +435,7 @@ test('Modular UI renders all tabs, collapsible category/account dropdowns, Theme
   assert.match(app.innerHTML, /<span>Day<\/span>/);
   ctx.clickAction('nav', { 'data-tab': 'ins' });
   assert.match(app.innerHTML, /<span>Month<\/span>/);
+  assert.match(app.innerHTML, /bub-companion/);
   assert.match(app.innerHTML, /Frequent items &amp; merchants/);
   ctx.clickAction('chart-hit', { 'data-chart': 'cashflow', 'data-idx': '0' });
   assert.match(app.innerHTML, /chart-tip/);
@@ -394,7 +444,13 @@ test('Modular UI renders all tabs, collapsible category/account dropdowns, Theme
 
   // Accounts bank storage vault, visual card graphics, privacy eye toggle, alerts, and savings goals
   ctx.clickAction('nav', { 'data-tab': 'acc' });
+  assert.match(app.innerHTML, /<h1>Accounts<\/h1>/);
+  assert.equal(app.innerHTML.includes('Welcome to '), false);
+  assert.equal(app.innerHTML.includes('Good morning</h1>'), false);
+  assert.equal(app.innerHTML.includes('Good afternoon</h1>'), false);
+  assert.equal(app.innerHTML.includes('Good evening</h1>'), false);
   assert.match(app.innerHTML, /Bank storage/);
+  assert.match(app.innerHTML, /bub-companion/);
   assert.match(app.innerHTML, /Your balance/);
   assert.match(app.innerHTML, /vault-hero/);
   assert.match(app.innerHTML, /vault-svg/);
@@ -447,6 +503,7 @@ test('Modular UI renders all tabs, collapsible category/account dropdowns, Theme
   // Settings Hub -> separate sub-pages (Profile edit, Currency, Notifications, Categories, Themes, Data, Security)
   ctx.clickAction('nav', { 'data-tab': 'more' });
   assert.match(app.innerHTML, /<h1>Settings<\/h1>/);
+  assert.match(app.innerHTML, /bub-companion/);
   assert.match(app.innerHTML, /settings-menu-group/);
   assert.equal(app.innerHTML.includes('id="bud"'), false);
 

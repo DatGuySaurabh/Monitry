@@ -309,10 +309,12 @@
           var ym = y + '-' + D.pad2(m);
           if (ym > nowYM) break;
           var d = ym + '-' + D.pad2(Math.min(Number(r.day) || 1, D.daysInMonth(y, m)));
+          if (r.end && d > r.end) break;
           var genId = 'r' + r.id + '-' + ym;
+          var toAccId = r.t === 't' ? (state.acc.some(function (a) { return a.id === r.to; }) ? r.to : (state.acc.filter(function (a) { return a.id !== acId; })[0] || state.acc[0]).id) : undefined;
           if (d <= today && !state.gen[genId]) {
             state.gen[genId] = 1;
-            state.tx.push({ id: genId, t: r.t || 'e', ac: acId, to: r.t === 't' ? r.to : undefined, a: Number(r.a), c: r.c || 'Other', n: r.n || '', d: d, tm: '09:00', recId: String(r.id) });
+            state.tx.push({ id: genId, t: r.t || 'e', ac: acId, to: toAccId, a: Math.round(Number(r.a) * 100) / 100, c: r.c || 'Other', n: r.n || '', d: d, tm: '09:00', recId: String(r.id) });
             changed = true;
           }
         }
@@ -343,8 +345,13 @@
     return changed;
   }
 
+  function roundCents(n) {
+    var r = Math.round((Number(n) || 0) * 100) / 100;
+    return r === 0 ? 0 : r;
+  }
+
   function sumAmounts(list) {
-    return list.reduce(function (acc, t) { return acc + (Number(t.a) || 0); }, 0);
+    return roundCents(list.reduce(function (acc, t) { return acc + (Number(t.a) || 0); }, 0));
   }
 
   function accountBalances(state) {
@@ -360,6 +367,7 @@
         if (b[t.to] !== undefined) b[t.to] += t.a;
       }
     });
+    Object.keys(b).forEach(function (k) { b[k] = roundCents(b[k]); });
     return b;
   }
 
@@ -372,16 +380,18 @@
       if (v >= 0) assets += v;
       else debt += Math.abs(v);
     });
-    return { balances: b, assets: assets, debt: debt, net: assets - debt };
+    assets = roundCents(assets);
+    debt = roundCents(debt);
+    return { balances: b, assets: assets, debt: debt, net: roundCents(assets - debt) };
   }
 
   function carryBalanceBefore(state, startDate, accId) {
     if (!startDate || startDate <= '0000-01-01') {
       if (accId) {
         var found = state.acc.filter(function (a) { return a.id === accId; })[0];
-        return found ? (Number(found.open) || 0) : 0;
+        return roundCents(found ? (Number(found.open) || 0) : 0);
       }
-      return state.acc.reduce(function (sum, a) { return sum + (Number(a.open) || 0); }, 0);
+      return roundCents(state.acc.reduce(function (sum, a) { return sum + (Number(a.open) || 0); }, 0));
     }
 
     var n = 0;
@@ -398,7 +408,7 @@
           }
         }
       });
-      return n;
+      return roundCents(n);
     }
 
     state.acc.forEach(function (a) { n += Number(a.open) || 0; });
@@ -408,16 +418,16 @@
         else if (t.t === 'i') n += t.a;
       }
     });
-    return n;
+    return roundCents(n);
   }
 
   function effectiveMonthlyBudget(state, anchorDate, refToday) {
     if (!(state.budget > 0)) return [0, 0];
-    if (!state.set || !state.set.bcarry || !state.tx.length) return [state.budget, 0];
+    if (!state.set || !state.set.bcarry || !state.tx.length) return [roundCents(state.budget), 0];
     var today = refToday || D.todayStr();
     var earliestYM = state.tx.reduce(function (m, t) { return t.d < m ? t.d : m; }, today).slice(0, 7);
     var targetYM = anchorDate.slice(0, 7);
-    if (earliestYM >= targetYM) return [state.budget, 0];
+    if (earliestYM >= targetYM) return [roundCents(state.budget), 0];
 
     var carry = 0;
     var ym = earliestYM;
@@ -426,13 +436,13 @@
       state.tx.forEach(function (t) {
         if (t.t === 'e' && t.d.slice(0, 7) === ym) spent += t.a;
       });
-      carry = state.budget + carry - spent;
+      carry = roundCents(state.budget + carry - spent);
       var y = +ym.slice(0, 4);
       var m = +ym.slice(5, 7) + 1;
       if (m > 12) { m = 1; y++; }
       ym = y + '-' + D.pad2(m);
     }
-    return [state.budget + carry, carry];
+    return [roundCents(state.budget + carry), carry];
   }
 
   function creditCardDueInfo(acc, balance, refToday) {
@@ -481,8 +491,8 @@
     var text = String(rawText || '').replace(/\s+/g, ' ').trim();
     if (!text) return null;
 
-    var amtMatch = /(?:rs\.?|inr|₹|\$|€|£|amount(?:\s+of)?)\s*([0-9][0-9,]*(?:\.\d{1,2})?)/i.exec(text) ||
-      /([0-9][0-9,]*(?:\.\d{1,2})?)\s*(?:rs\.?|inr|debited|credited|spent|paid)/i.exec(text);
+    var amtMatch = /(?:rs\.?|inr|usd|eur|₹|\$|€|£|amount(?:\s+of)?)\s*([0-9][0-9,]*(?:\.\d{1,2})?)/i.exec(text) ||
+      /([0-9][0-9,]*(?:\.\d{1,2})?)\s*(?:rs\.?|inr|usd|eur|debited|credited|spent|paid)/i.exec(text);
     if (!amtMatch) return null;
     var amt = parseFloat(amtMatch[1].replace(/,/g, ''));
     if (!(amt > 0) || !isFinite(amt)) return null;
@@ -634,6 +644,7 @@
 
   S.STORE = {
     cloneObj: cloneObj,
+    roundCents: roundCents,
     evalAmountExpr: evalAmountExpr,
     formatMoney: formatMoney,
     formatSigned: formatSigned,

@@ -2012,18 +2012,31 @@ dialog::backdrop {
   animation: potSquashOut 0.72s 0.4s ease;
 }
 
-.pot-hand {
+.pot-bub {
   transform-box: fill-box;
-  transform-origin: 85% 15%;
+  transform-origin: center bottom;
   pointer-events: none;
 }
 
-.pot-hand-in {
-  animation: potHandDeposit 1.65s cubic-bezier(0.25, 0.85, 0.3, 1) forwards;
+.pot-bub-in {
+  animation: potBubDeposit 1.65s cubic-bezier(0.25, 0.85, 0.3, 1) forwards;
 }
 
-.pot-hand-out {
-  animation: potHandWithdraw 1.65s cubic-bezier(0.25, 0.85, 0.3, 1) forwards;
+.pot-bub-out {
+  animation: potBubWithdraw 1.65s cubic-bezier(0.25, 0.85, 0.3, 1) forwards;
+}
+
+.pot-bub-flipper {
+  transform-box: fill-box;
+  transform-origin: right center;
+}
+
+.pot-bub-in .pot-bub-flipper {
+  animation: potBubFlipDrop 1.65s ease-in-out forwards;
+}
+
+.pot-bub-out .pot-bub-flipper {
+  animation: potBubFlipGrab 1.65s ease-in-out forwards;
 }
 
 .pot-hand-coin-in {
@@ -2054,34 +2067,50 @@ dialog::backdrop {
 .pot-burst-out-2 { animation: potBurstLift 0.84s 0.56s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
 .pot-burst-out-3 { animation: potBurstLift 0.8s 0.64s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
 
-@keyframes potHandDeposit {
-  0% { opacity: 0; transform: translate(28px, -22px) rotate(12deg); }
-  22% { opacity: 1; transform: translate(2px, -2px) rotate(-3deg); }
-  42% { opacity: 1; transform: translate(0px, -1px) rotate(-5deg); }
-  58% { opacity: 1; transform: translate(8px, -12px) rotate(4deg); }
-  88% { opacity: 0.9; transform: translate(22px, -22px) rotate(10deg); }
-  100% { opacity: 0; transform: translate(30px, -26px) rotate(12deg); }
+@keyframes potBubDeposit {
+  0% { opacity: 0; transform: translate(18px, 16px) scale(0.84); }
+  22% { opacity: 1; transform: translate(0, -2px) scale(1.03); }
+  38% { opacity: 1; transform: translate(-2px, 0) scale(1); }
+  58% { opacity: 1; transform: translate(0, -5px) scale(1.04); }
+  88% { opacity: 0.95; transform: translate(10px, 6px) scale(0.95); }
+  100% { opacity: 0; transform: translate(18px, 16px) scale(0.85); }
 }
 
-@keyframes potHandWithdraw {
-  0% { opacity: 0; transform: translate(28px, -24px) rotate(10deg); }
-  24% { opacity: 1; transform: translate(0px, 14px) rotate(-3deg); }
-  42% { opacity: 1; transform: translate(0px, 16px) rotate(-1deg); }
-  74% { opacity: 1; transform: translate(18px, -16px) rotate(9deg); }
-  100% { opacity: 0; transform: translate(30px, -26px) rotate(12deg); }
+@keyframes potBubWithdraw {
+  0% { opacity: 0; transform: translate(18px, 16px) scale(0.84); }
+  24% { opacity: 1; transform: translate(-2px, 6px) scale(0.98); }
+  40% { opacity: 1; transform: translate(-2px, 8px) scale(1); }
+  66% { opacity: 1; transform: translate(4px, -6px) scale(1.03); }
+  90% { opacity: 0.92; transform: translate(14px, 0) scale(0.95); }
+  100% { opacity: 0; transform: translate(22px, 8px) scale(0.86); }
+}
+
+@keyframes potBubFlipDrop {
+  0%, 100% { transform: rotate(0deg); }
+  30% { transform: rotate(-18deg); }
+  50% { transform: rotate(24deg); }
+  75% { transform: rotate(-12deg); }
+}
+
+@keyframes potBubFlipGrab {
+  0%, 100% { transform: rotate(0deg); }
+  32% { transform: rotate(-28deg); }
+  52% { transform: rotate(18deg); }
+  80% { transform: rotate(12deg); }
 }
 
 @keyframes potHandCoinDrop {
-  0% { opacity: 0; transform: translate(28px, -22px) scale(0.9); }
-  22% { opacity: 1; transform: translate(2px, -1px) scale(1); }
-  36% { opacity: 1; transform: translate(0px, 0px) scale(1); }
-  58% { opacity: 1; transform: translate(0px, 22px) scale(0.88); }
-  66%, 100% { opacity: 0; transform: translate(0px, 28px) scale(0.5); }
+  0% { opacity: 0; transform: translate(16px, -6px) scale(0.9); }
+  22% { opacity: 1; transform: translate(0, -1px) scale(1); }
+  36% { opacity: 1; transform: translate(0, 0) scale(1); }
+  58% { opacity: 1; transform: translate(2px, 22px) scale(0.88); }
+  66%, 100% { opacity: 0; transform: translate(2px, 28px) scale(0.5); }
 }
 
 @keyframes potHandGrabCoin {
-  0%, 34% { opacity: 0; transform: scale(0.6); }
-  40%, 100% { opacity: 1; transform: scale(1); }
+  0%, 34% { opacity: 0; transform: translate(2px, 8px) scale(0.6); }
+  42% { opacity: 1; transform: translate(0, 0) scale(1.04); }
+  100% { opacity: 1; transform: translate(-2px, -4px) scale(1); }
 }
 
 @keyframes potPileBounceIn {
@@ -2320,8 +2349,9 @@ button.pot-stat-line.active {
   .pot-burst-out-1,
   .pot-burst-out-2,
   .pot-burst-out-3,
-  .pot-hand-in,
-  .pot-hand-out,
+  .pot-bub-in,
+  .pot-bub-out,
+  .pot-bub-flipper,
   .pot-hand-coin-in,
   .pot-hand-grab-coin,
   .pot-coin-pile,
@@ -2864,6 +2894,594 @@ button.pot-stat-line.active {
 
 .cat-opt.is-today-ym {
   border-color: var(--acc);
+}
+
+/* BUB Penguin Companion & Assistant Sheet */
+.heading-with-bub {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.heading-with-bub h1 {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bub-companion {
+  position: relative;
+  display: inline-grid;
+  align-items: end;
+  justify-items: center;
+  min-width: 48px;
+  height: 40px;
+  flex: none;
+  padding: 2px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+  line-height: 1;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.16s ease;
+}
+
+.bub-companion:hover {
+  transform: translateY(-1px) scale(1.06);
+}
+
+.bub-companion:active {
+  transform: scale(0.94);
+}
+
+.bub-time-dot {
+  position: absolute;
+  top: -2px;
+  right: -3px;
+  width: 19px;
+  height: 19px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  border: 1.5px solid var(--bg);
+  background: var(--card);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+  pointer-events: none;
+}
+
+.bub-time-dot svg {
+  display: block;
+}
+
+.bub-time-morning {
+  background: #fff4d6;
+  border-color: #fde68a;
+}
+
+.bub-time-afternoon {
+  background: #fef9c3;
+  border-color: #facc15;
+}
+
+.bub-time-evening {
+  background: #3b2442;
+  border-color: #f472b6;
+}
+
+.bub-time-night {
+  background: #172038;
+  border-color: #6366f1;
+}
+
+.bub-greet-pill {
+  position: absolute;
+  left: calc(100% + 4px);
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--card);
+  border: 1.5px solid var(--acc);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 0.7rem;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 2px 2px 0 var(--hard-shadow);
+  pointer-events: none;
+  z-index: 6;
+  animation: bubGreetIn 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+}
+
+@keyframes bubGreetIn {
+  from { opacity: 0; transform: translate(-6px, -50%) scale(0.9); }
+  to { opacity: 1; transform: translate(0, -50%) scale(1); }
+}
+
+.bub-ask-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 7px;
+}
+
+.bub-ask-row input {
+  flex: 1;
+  min-width: 0;
+  margin-bottom: 0;
+  min-height: 40px;
+  padding: 8px 11px;
+  font-size: 0.84rem;
+}
+
+.bub-quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.bub-qchip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--card-2);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.bub-qchip:hover {
+  border-color: var(--acc);
+  color: var(--acc);
+}
+
+.bub-reply-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 11px;
+  margin-bottom: 10px;
+  border-radius: 11px;
+  border: 1.5px solid var(--acc);
+  background: color-mix(in oklab, var(--acc) 10%, var(--card));
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+.bub-reply-tag {
+  flex: none;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--acc);
+  color: var(--onacc);
+  font-family: var(--font-display);
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.bub-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  margin-bottom: 10px;
+}
+
+.bub-tab {
+  min-height: 34px;
+  padding: 5px 4px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--card-2);
+  color: var(--mut);
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.bub-tab.on {
+  background: var(--acc);
+  color: var(--onacc);
+  border-color: var(--acc);
+}
+
+.bub-hero-stat {
+  padding: 12px 13px;
+  margin-bottom: 9px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--card-2);
+}
+
+.bub-hero-stat b {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 800;
+  margin-top: 2px;
+}
+
+.bub-sec-title {
+  font-family: var(--font-display);
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--acc);
+  margin: 0 2px 6px;
+}
+
+.bub-list-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  margin-bottom: 6px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--card);
+}
+
+.bub-goal-row {
+  padding: 9px 11px;
+  margin-bottom: 6px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--card);
+}
+
+.bub-goal-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.84rem;
+}
+
+.bub-empty-line {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px dashed var(--line-strong);
+  color: var(--mut);
+  font-size: 0.8rem;
+}
+
+.bub-action-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.bub-act-btn {
+  min-height: 38px;
+  padding: 7px 6px;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+  background: var(--card-2);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.77rem;
+  cursor: pointer;
+}
+
+.bub-act-btn.sp {
+  color: var(--sp);
+  border-color: color-mix(in oklab, var(--sp) 42%, var(--line-strong));
+  background: color-mix(in oklab, var(--sp) 10%, var(--card));
+}
+
+.bub-act-btn.in {
+  color: var(--in);
+  border-color: color-mix(in oklab, var(--in) 42%, var(--line-strong));
+  background: color-mix(in oklab, var(--in) 10%, var(--card));
+}
+
+.bub-act-btn.tr {
+  color: var(--tr);
+  border-color: color-mix(in oklab, var(--tr) 42%, var(--line-strong));
+  background: color-mix(in oklab, var(--tr) 10%, var(--card));
+}
+
+.bub-svg {
+  display: block;
+  overflow: visible;
+}
+
+.bub-body {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: bubBreathe 3.4s ease-in-out infinite;
+}
+
+.bub-stand-body {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: bubStandIn 0.36s cubic-bezier(0.2, 0.9, 0.3, 1.1), bubBreathe 2.8s 0.36s ease-in-out infinite;
+}
+
+.bub-wave-arm {
+  transform-box: fill-box;
+  transform-origin: 18% 82%;
+  animation: bubStandWave 1.2s ease-in-out infinite;
+}
+
+.bub-wave-marks {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bubWaveMarks 0.9s ease-in-out infinite;
+}
+
+.bub-flipper {
+  transform-box: fill-box;
+  transform-origin: left center;
+}
+
+.bub-companion:hover .bub-flipper,
+.bub-svg-happy .bub-flipper,
+.bub-svg-good .bub-flipper {
+  animation: bubWave 1.8s ease-in-out infinite;
+}
+
+@keyframes bubStandIn {
+  0% { opacity: 0.7; transform: scaleY(0.72) scaleX(1.18) translateY(8px); }
+  55% { opacity: 1; transform: scaleY(1.06) scaleX(0.95) translateY(-4px); }
+  100% { opacity: 1; transform: scaleY(1) scaleX(1) translateY(0); }
+}
+
+@keyframes bubStandWave {
+  0%, 100% { transform: rotate(-10deg); }
+  50% { transform: rotate(18deg); }
+}
+
+@keyframes bubWaveMarks {
+  0%, 100% { opacity: 0.35; transform: scale(0.92); }
+  50% { opacity: 0.95; transform: scale(1.08); }
+}
+
+.bub-eyes-blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bubBlink 4.6s ease-in-out infinite;
+}
+
+.bub-z1 {
+  animation: bubFloatZ 2.6s ease-in-out infinite;
+}
+
+.bub-z2 {
+  animation: bubFloatZ 2.6s 0.7s ease-in-out infinite;
+}
+
+.bub-sparkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: vaultTwinkle 2.2s ease-in-out infinite;
+}
+
+@keyframes bubBreathe {
+  0%, 100% { transform: scaleY(1) translateY(0); }
+  50% { transform: scaleY(1.03) translateY(-1px); }
+}
+
+@keyframes bubWave {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-7deg); }
+  75% { transform: rotate(4deg); }
+}
+
+@keyframes bubBlink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  96% { transform: scaleY(0.12); }
+}
+
+@keyframes bubFloatZ {
+  0% { opacity: 0; transform: translate(0, 3px) scale(0.8); }
+  35% { opacity: 0.9; }
+  100% { opacity: 0; transform: translate(5px, -8px) scale(1.08); }
+}
+
+.bub-bubble {
+  position: relative;
+}
+
+.bub-bubble-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.bub-mini-trigger {
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 10px;
+  background: color-mix(in oklab, #6bf2ee 24%, var(--card-2));
+  cursor: pointer;
+  flex: none;
+}
+
+.bub-bubble-meta {
+  min-width: 0;
+}
+
+.bub-bubble-greet {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--mut);
+}
+
+.bub-bubble-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.bub-chat-pill {
+  font-size: 0.74rem;
+  padding: 4px 10px;
+}
+
+.bub-mood-pill {
+  font-family: var(--font-sans);
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in oklab, #6bf2ee 26%, var(--card-2));
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+
+.bub-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 162px;
+  padding: 16px 16px 12px;
+  margin-bottom: 10px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 16px;
+  background: radial-gradient(circle at 50% 42%, #8ef6f2 0%, #6cece8 58%, #58dce0 100%);
+  cursor: pointer;
+}
+
+.bub-stage-sky {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.45);
+  pointer-events: none;
+}
+
+.bub-stage-sky svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+.bub-sky-night .bub-stage-sky {
+  background: rgba(23, 32, 56, 0.72);
+}
+
+.bub-sky-evening .bub-stage-sky {
+  background: rgba(59, 36, 66, 0.68);
+}
+
+.bub-stage:active {
+  transform: scale(0.985);
+}
+
+.bub-tap-label {
+  margin-top: 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #163042;
+  opacity: 0.78;
+}
+
+.bub-say-box {
+  padding: 11px 13px;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--card-2);
+}
+
+.bub-say-greet {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.96rem;
+  color: var(--ink);
+}
+
+.bub-say-text {
+  margin: 4px 0 8px;
+  font-size: 0.84rem;
+  line-height: 1.44;
+  color: var(--ink);
+}
+
+.bub-say-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bub-sheet-insight {
+  margin-bottom: 10px;
+}
+
+.bub-alert-strip {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 11px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in oklab, var(--sp) 45%, var(--line));
+  background: color-mix(in oklab, var(--sp) 10%, var(--card));
+  font-size: 0.79rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.bub-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.bub-stats-grid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--card);
+}
+
+.bub-stats-grid b {
+  font-family: var(--font-display);
+  font-size: 0.88rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bub-body,
+  .bub-stand-body,
+  .bub-wave-arm,
+  .bub-wave-marks,
+  .bub-flipper,
+  .bub-eyes-blink,
+  .bub-z1,
+  .bub-z2,
+  .bub-sparkle,
+  .bub-greet-pill {
+    animation: none !important;
+  }
 }
 
 

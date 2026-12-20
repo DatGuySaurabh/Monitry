@@ -114,6 +114,7 @@
   }
 
   function renderBalanceLine(points, chartId, chartFocus, set) {
+    if (!points || !points.length) return '';
     var ST = S.STORE;
     var W = 340;
     var H = 148;

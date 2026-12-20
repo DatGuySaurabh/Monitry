@@ -339,7 +339,8 @@
         }
       }
 
-      var fp = [it.d, it.t, it.a, it.c.toLowerCase(), (it.accName || '').toLowerCase(), (it.toName || '').toLowerCase(), (it.n || '').toLowerCase()].join('|');
+      var resolvedToName = it.t === 't' ? ((state.acc.filter(function (a) { return a.id === toId; })[0] || {}).name || it.toName || '') : '';
+      var fp = [it.d, it.t, it.a, it.c.toLowerCase(), (it.accName || '').toLowerCase(), resolvedToName.toLowerCase(), (it.n || '').toLowerCase()].join('|');
       if (dedupe && !replaceMode && seen[fp]) {
         duplicates++;
         return;

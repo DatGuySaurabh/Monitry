@@ -84,7 +84,7 @@
     var E2 = ST.sumAmounts(expTx);
     var I2 = ST.sumAmounts(incTx);
 
-    html += H.summaryCardsHTML(state, E2, I2, r, ui.insAccount, ui.mode);
+    html += H.summaryCardsHTML(state, E2, I2, r, ui.insAccount, ui.mode, scoped);
 
     if (!scoped.length) {
       return html + '<div class="empty-art">' + S.GRAPHICS.renderEmptyArt('insights') +
@@ -133,8 +133,13 @@
       '</div>';
 
     var buckets = buildBuckets(state, r, ui.mode, ui.anchor, ui.insAccount);
+    var balStartDate = ui.mode === 'd'
+      ? D.addDays(ui.anchor, -6)
+      : ((ui.mode === 'all' || ui.mode === 'c') && buckets.length && /^\d{4}-\d{2}$/.test(buckets[0].key)
+        ? (buckets[0].key + '-01')
+        : (ui.mode === 'all' ? '0000-01-01' : r[0]));
     var startBal = state.set.carry
-      ? ST.carryBalanceBefore(state, ui.mode === 'd' ? D.addDays(ui.anchor, -6) : (ui.mode === 'all' ? '0000-01-01' : r[0]), ui.insAccount)
+      ? ST.carryBalanceBefore(state, balStartDate, ui.insAccount)
       : 0;
     var run = startBal;
     var balPoints = buckets.map(function (b) {

@@ -20,9 +20,10 @@
 
     function closeSheetDialog() {
       var dlg = $('#sheet-dialog');
-      if (dlg && dlg.open) dlg.close();
+      if (ctx.finalizeBubClose) ctx.finalizeBubClose();
       ctx.sheetState = null;
       ctx.importPreview = null;
+      if (dlg && dlg.open) dlg.close();
     }
 
     function openTxSheet(id, preset) {
@@ -332,6 +333,160 @@
         '<button type="button" class="btn alt" data-action="open-tour" style="margin-top:8px">View welcome card</button>';
     }
 
+    function openBubSheet() {
+      ctx.bubSheetOpen = true;
+      ctx.sheetState = { kind: 'bub', msgIdx: 0, tab: 'overview', reply: '', query: '' };
+      drawBubSheet();
+      openSheetDialog();
+    }
+
+    function drawBubSheet() {
+      var state = ctx.state;
+      var s = ctx.sheetState || { kind: 'bub', msgIdx: 0, tab: 'overview', reply: '', query: '' };
+      var bub = H.buildBubContext(state, ctx.ui);
+      var msgs = bub.messages && bub.messages.length ? bub.messages : [bub.greeting];
+      var idx = (s.msgIdx || 0) % msgs.length;
+      var tab = s.tab || 'overview';
+      var hide = Boolean(state.set.hideBalances);
+      var msk = function (v) { return hide ? '••••••' : v; };
+      var upd = bub.update;
+
+      var tabBar = '<div class="bub-tabs" role="tablist" aria-label="BUB sections">' +
+        [['overview', 'Overview'], ['budget', 'Safe spend'], ['bills', 'Bills & goals'], ['tips', 'Streak']].map(function (it) {
+          return '<button type="button" role="tab" aria-selected="' + (tab === it[0] ? 'true' : 'false') + '" class="bub-tab' + (tab === it[0] ? ' on' : '') + '" data-action="bub-tab" data-val="' + it[0] + '">' + it[1] + '</button>';
+        }).join('') +
+        '</div>';
+
+      var replyHTML = s.reply
+        ? '<div class="bub-reply-box" role="status">' +
+          '<span class="bub-reply-tag">BUB</span>' +
+          '<span>' + ST.esc(s.reply) + '</span>' +
+          '</div>'
+        : '';
+
+      var bodyHTML = '';
+      if (tab === 'budget') {
+        var bFill = bub.effB > 0 ? Math.min(100, Math.max(0, bub.budgetPct)) : 0;
+        var bCol = bub.budgetLeft < 0 ? 'var(--sp)' : bub.budgetPct >= 85 ? 'var(--warn)' : 'var(--in)';
+        bodyHTML =
+          '<div class="bub-hero-stat">' +
+          '<span class="k">' + (bub.effB > 0 ? (bub.budgetLeft < 0 ? 'Over monthly budget' : 'Safe to spend today') : 'Monthly budget not set') + '</span>' +
+          '<b class="num ' + (bub.budgetLeft < 0 ? 'sp' : 'in') + '">' +
+          (bub.effB > 0 ? (bub.budgetLeft < 0 ? msk('−' + ST.formatMoney(Math.abs(bub.budgetLeft), state.set)) : msk(ST.formatMoney(bub.safeDaily, state.set))) : '–') +
+          '</b>' +
+          (bub.effB > 0
+            ? '<div class="bar" style="margin-top:8px"><i style="width:' + bFill + '%;background:' + bCol + '"></i></div>' +
+              '<div class="k" style="margin-top:5px">' + msk(ST.formatMoney(bub.mSpent, state.set)) + ' / ' + msk(ST.formatMoney(bub.effB, state.set)) + ' (' + bub.budgetPct + '%) · ' + bub.remDays + ' day' + (bub.remDays === 1 ? '' : 's') + ' left</div>'
+            : '<div class="k" style="margin-top:4px">Set a limit in Settings → Budgets &amp; carry over.</div>') +
+          '</div>' +
+          '<div class="bub-stats-grid">' +
+          '<div><span class="k">Today spent</span><b class="num sp">' + msk('−' + ST.formatMoney(bub.todaySpent, state.set)) + '</b></div>' +
+          '<div><span class="k">Today income</span><b class="num in">' + msk('+' + ST.formatMoney(bub.todayInc, state.set)) + '</b></div>' +
+          '<div><span class="k">Est. month end</span><b class="num">' + msk(ST.formatMoney(bub.projectedMonth, state.set)) + '</b></div>' +
+          '<div><span class="k">' + (bub.budgetLeft < 0 ? 'Deficit' : 'Remaining') + '</span><b class="num ' + (bub.budgetLeft < 0 ? 'sp' : 'in') + '">' + (bub.effB > 0 ? msk(ST.formatMoney(Math.abs(bub.budgetLeft), state.set)) : '–') + '</b></div>' +
+          '</div>';
+      } else if (tab === 'bills') {
+        var billsHTML = bub.dueAlerts.length
+          ? bub.dueAlerts.map(function (al) {
+            return '<div class="bub-list-row">' +
+              '<div><b>' + ST.esc(al.name) + '</b><div class="k">Due ' + (al.daysLeft === 0 ? 'today' : ('in ' + al.daysLeft + ' day' + (al.daysLeft === 1 ? '' : 's'))) + ' · ' + msk(ST.formatMoney(al.owed, state.set)) + '</div></div>' +
+              '<button type="button" class="pill-btn primary" data-action="bub-pay-bill" data-id="' + ST.esc(al.id) + '" data-amt="' + Math.round(al.owed * 100) / 100 + '">Pay</button>' +
+              '</div>';
+          }).join('')
+          : '<div class="bub-empty-line">All clear — no credit bills due soon!</div>';
+        var goalsHTML = bub.goals.length
+          ? bub.goals.map(function (g) {
+            return '<div class="bub-goal-row">' +
+              '<div class="bub-goal-top"><b>' + IC.renderCategoryIcon(g.emoji, g.name, 14) + ' ' + ST.esc(g.name) + '</b><b class="num">' + g.pct + '%</b></div>' +
+              '<div class="bar" style="margin-top:4px"><i style="width:' + g.pct + '%;background:' + (g.pct >= 100 ? 'var(--in)' : 'var(--acc)') + '"></i></div>' +
+              '<div class="k" style="margin-top:3px">' + msk(ST.formatMoney(g.saved, state.set)) + ' of ' + msk(ST.formatMoney(g.target, state.set)) + '</div>' +
+              '</div>';
+          }).join('')
+          : '<div class="bub-empty-line">No savings goals yet. Create one in Accounts!</div>';
+        bodyHTML =
+          '<div class="bub-sec-title">Upcoming bills</div>' + billsHTML +
+          '<div class="bub-sec-title" style="margin-top:10px">Savings goals</div>' + goalsHTML;
+      } else if (tab === 'tips') {
+        bodyHTML =
+          '<div class="bub-stats-grid">' +
+          '<div><span class="k">Logging streak</span><b class="num in">' + bub.streakDays + ' day' + (bub.streakDays === 1 ? '' : 's') + '</b></div>' +
+          '<div><span class="k">Total entries</span><b class="num">' + state.tx.length + '</b></div>' +
+          '<div><span class="k">Biggest this month</span><b class="num sp">' + (bub.biggestExp ? msk(ST.formatMoney(bub.biggestExp.a, state.set)) : '–') + '</b>' +
+          (bub.biggestExp ? '<small class="k">' + ST.esc(bub.biggestExp.c) + '</small>' : '') + '</div>' +
+          '<div><span class="k">Top merchant</span><b style="text-transform:capitalize">' + (bub.topMerchant ? ST.esc(bub.topMerchant.name) : '–') + '</b>' +
+          (bub.topMerchant ? '<small class="k">' + bub.topMerchant.count + 'x · ' + msk(ST.formatMoney(bub.topMerchant.total, state.set)) + '</small>' : '') + '</div>' +
+          '</div>' +
+          '<div class="bub-say-box" style="margin-top:10px;margin-bottom:0">' +
+          '<div class="bub-say-greet">BUB\'s note #' + (idx + 1) + '</div>' +
+          '<p class="bub-say-text">' + ST.esc(msgs[idx]) + '</p>' +
+          '<div class="bub-say-foot"><span class="k">' + (idx + 1) + ' / ' + msgs.length + '</span>' +
+          '<button type="button" class="pill-btn" data-action="bub-next-msg">Next tip →</button></div></div>';
+      } else {
+        var dueHTML = bub.dueAlerts.length
+          ? '<div class="bub-alert-strip">' +
+            IC.svg('bell', 14) +
+            '<span>' + ST.esc(bub.dueAlerts[0].name) + ' bill due ' +
+            (bub.dueAlerts[0].daysLeft === 0 ? 'today' : ('in ' + bub.dueAlerts[0].daysLeft + 'd')) +
+            ' · ' + msk(ST.formatMoney(bub.dueAlerts[0].owed, state.set)) + '</span></div>'
+          : '';
+        bodyHTML =
+          '<div class="bub-say-box">' +
+          '<div class="bub-say-greet">' + ST.esc(bub.greeting) + '</div>' +
+          '<p class="bub-say-text">' + ST.esc(msgs[idx]) + '</p>' +
+          '<div class="bub-say-foot">' +
+          '<span class="k">' + (idx + 1) + ' / ' + msgs.length + '</span>' +
+          '<button type="button" class="pill-btn" data-action="bub-next-msg">Next note →</button>' +
+          '</div></div>' +
+          '<div class="daily-update-card bub-sheet-insight ' + upd.tone + '">' +
+          '<div class="daily-kicker">' + IC.svg('sparkles', 12) + '<span>Your money update</span></div>' +
+          '<div class="daily-headline">' + ST.esc(upd.headline) + '</div>' +
+          '<p class="daily-msg">' + ST.esc(upd.body) + '</p>' +
+          '</div>' +
+          dueHTML +
+          '<div class="bub-stats-grid">' +
+          '<div><span class="k">This month spent</span><b class="num sp">' + msk('−' + ST.formatMoney(bub.mSpent, state.set)) + '</b></div>' +
+          '<div><span class="k">This month income</span><b class="num in">' + msk('+' + ST.formatMoney(bub.mInc, state.set)) + '</b></div>' +
+          '<div><span class="k">Savings rate</span><b class="num ' + (bub.savRate !== null && bub.savRate < 0 ? 'sp' : 'in') + '">' + (bub.savRate !== null ? bub.savRate + '%' : '–') + '</b></div>' +
+          '<div><span class="k">Top spend</span><b>' + (bub.topCat ? ST.esc(bub.topCat) : '–') + '</b></div>' +
+          '</div>';
+      }
+
+      $('#shin').innerHTML =
+        '<div class="sheet-head">' +
+        '<h1 id="sheet-title" style="font-size:18px;display:flex;align-items:center;gap:8px">BUB <span class="bub-mood-pill">' + ST.esc(bub.moodLabel) + '</span></h1>' +
+        '<div style="display:flex;align-items:center;gap:6px">' +
+        '<button type="button" class="pill-btn" data-action="bub-toggle-sleep">' + (bub.isAwake ? 'Nap' : 'Wake') + '</button>' +
+        '<button type="button" class="neo-eye-btn" style="width:32px;height:32px" data-action="bub-toggle-privacy" aria-label="' + (hide ? 'Show balances' : 'Hide balances') + '">' + IC.svg(hide ? 'eyeOff' : 'eye', 14) + '</button>' +
+        '<button type="button" class="pill-btn" data-action="close-sheet">Close</button>' +
+        '</div></div>' +
+        '<button type="button" class="bub-stage bub-stage-' + ST.esc(bub.mood) + ' bub-sky-' + ST.esc(bub.timePeriod) + '" data-action="bub-next-msg" aria-label="Tap BUB for next message">' +
+        '<span class="bub-stage-sky" aria-hidden="true">' + S.GRAPHICS.renderTimeDotSVG(bub.timePeriod) + '</span>' +
+        S.GRAPHICS.renderBubSVG({ width: bub.isAwake ? 128 : 158, height: bub.isAwake ? 124 : 113, mood: bub.mood, waving: bub.isWaving, compact: false }) +
+        '<span class="bub-tap-label">' + (bub.isAwake ? 'Tap BUB for another note' : 'Shh… tap BUB to wake him') + '</span>' +
+        '</button>' +
+        '<div class="bub-ask-row">' +
+        '<input id="bub-q" type="text" placeholder="Ask BUB: today, food, budget, bills, streak…" value="' + ST.esc(s.query || '') + '" autocomplete="off">' +
+        '<button type="button" class="pill-btn primary" data-action="bub-ask">Ask</button>' +
+        '</div>' +
+        '<div class="bub-quick-chips">' +
+        [['today', 'Today'], ['budget', 'Safe spend'], ['bills', 'Bills'], ['streak', 'Streak']].map(function (c) {
+          return '<button type="button" class="bub-qchip" data-action="bub-quick-ask" data-val="' + c[0] + '">' + c[1] + '</button>';
+        }).join('') +
+        '</div>' +
+        replyHTML +
+        tabBar +
+        bodyHTML +
+        '<div class="bub-action-grid">' +
+        '<button type="button" class="bub-act-btn sp" data-action="bub-add-tx" data-type="e">− Expense</button>' +
+        '<button type="button" class="bub-act-btn in" data-action="bub-add-tx" data-type="i">+ Income</button>' +
+        '<button type="button" class="bub-act-btn tr" data-action="bub-add-tx" data-type="t">⇄ Transfer</button>' +
+        '</div>' +
+        '<div class="btn-row" style="margin-top:8px">' +
+        '<button type="button" class="btn alt" data-action="bub-open-cal">Calendar</button>' +
+        '<button type="button" class="btn alt" data-action="bub-open-insights">View financial insights →</button>' +
+        '</div>';
+    }
+
     function openPeriodPicker() {
       var curAnchor = ctx.ui.tab === 'ins' ? (ctx.ui.insAnchor || ctx.ui.anchor) : ctx.ui.anchor;
       var p = D.parseYMD(curAnchor);
@@ -515,7 +670,7 @@
       if (acc.type === 'credit') {
         infoItems +=
           '<div class="acc-info-item"><span class="k">Credit limit</span><b class="num">' + (acc.limit > 0 ? mask(ST.formatMoney(acc.limit, state.set)) : 'Not set') + '</b></div>' +
-          '<div class="acc-info-item"><span class="k">Available credit</span><b class="num">' + (acc.limit > 0 ? mask(ST.formatMoney(Math.max(0, acc.limit + bal), state.set)) : '—') + '</b></div>';
+          '<div class="acc-info-item"><span class="k">Available credit</span><b class="num">' + (acc.limit > 0 && cc && cc.available !== null ? mask(ST.formatMoney(cc.available, state.set)) : '—') + '</b></div>';
         if (cc && cc.dueDate) {
           infoItems += '<div class="acc-info-item"><span class="k">Next due date</span><b>' + ST.esc(D.formatShortDate(cc.dueDate, state.set.locale, cc.dueDate.slice(0, 4) !== today.slice(0, 4))) + '</b></div>';
         }
@@ -807,6 +962,8 @@
       drawPeriodPicker: drawPeriodPicker,
       openProfileSheet: openProfileSheet,
       drawProfileSheet: drawProfileSheet,
+      openBubSheet: openBubSheet,
+      drawBubSheet: drawBubSheet,
       openAlertsSheet: openAlertsSheet,
       openTourSheet: openTourSheet,
       openAccountDetail: openAccountDetail,
