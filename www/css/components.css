@@ -233,8 +233,9 @@
   font-family: var(--font-sans);
   font-weight: 700;
   font-size: 0.76rem;
+  letter-spacing: 0.01em;
   color: var(--mut);
-  margin: 14px 4px 6px;
+  margin: 12px 4px 6px;
   display: flex;
   justify-content: space-between;
   align-items: baseline;
@@ -674,7 +675,7 @@ svg .hit { cursor: pointer; }
   flex: none;
   width: 52px;
   height: 52px;
-  margin: -22px 4px 2px;
+  margin: -22px 6px 2px;
   border-radius: 16px;
   border: 2px solid var(--ink);
   background: var(--acc);
@@ -683,6 +684,31 @@ svg .hit { cursor: pointer; }
   place-items: center;
   box-shadow: 0 3px 0 var(--hard-shadow), 0 0 0 4px var(--bg);
   cursor: pointer;
+}
+
+/* Small Floating Voice Icon (Home only) */
+.voice-float-btn {
+  position: fixed;
+  right: max(14px, calc(50% - 256px));
+  bottom: calc(70px + env(safe-area-inset-bottom, 0px));
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1.5px solid color-mix(in oklab, var(--acc) 48%, var(--line-strong));
+  background: color-mix(in oklab, var(--card) 92%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--acc);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 0 var(--hard-shadow), 0 6px 14px rgba(0, 0, 0, 0.14);
+  cursor: pointer;
+  z-index: 5;
+}
+
+#app.is-home {
+  padding-bottom: 52px;
 }
 
 @media (min-width: 560px) {
@@ -694,17 +720,33 @@ svg .hit { cursor: pointer; }
     box-shadow: var(--shadow-crisp);
     padding: 6px 10px;
   }
+  .voice-float-btn {
+    bottom: 82px;
+  }
+}
+
+@media (hover: hover) {
+  .voice-float-btn:hover {
+    transform: translateY(-2px);
+    border-color: var(--acc);
+    box-shadow: 0 4px 0 var(--hard-shadow), 0 8px 18px rgba(0, 0, 0, 0.18);
+  }
+  .row:hover {
+    background: color-mix(in oklab, var(--acc) 5%, transparent);
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .fab,
+  .voice-float-btn,
   .btn,
   .pill-btn,
   .chip-btn,
   .cal-cell {
-    transition: transform 0.12s ease, background-color 0.14s ease, border-color 0.14s ease;
+    transition: transform 0.12s ease, background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
   }
   .fab:active,
+  .voice-float-btn:active,
   .btn:active {
     transform: translate(1px, 1px);
   }
@@ -1596,7 +1638,7 @@ dialog::backdrop {
 
 .nav-strip-wrap {
   position: relative;
-  margin: 2px 0 12px;
+  margin: 2px 0 11px;
 }
 
 .nav-strip {
@@ -1718,8 +1760,8 @@ dialog::backdrop {
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  padding: 10px 14px;
-  margin-bottom: 10px;
+  padding: 11px 14px;
+  margin-bottom: 12px;
 }
 
 .budget-strip-top {
@@ -1766,8 +1808,9 @@ dialog::backdrop {
 
 .budget-strip-sub {
   font-size: 0.72rem;
+  font-weight: 500;
   color: var(--mut);
-  margin-top: 5px;
+  margin-top: 6px;
 }
 
 .mini-heat-wrap {
@@ -1850,7 +1893,7 @@ dialog::backdrop {
 }
 
 .tx-sec-bar {
-  margin: 10px 0 4px;
+  margin: 14px 0 6px;
 }
 
 .tx-sec-head {
@@ -1872,6 +1915,12 @@ dialog::backdrop {
   gap: 6px;
 }
 
+.tx-filter-pills .pill-dropdown {
+  min-height: 32px;
+  padding: 5px 9px;
+  font-size: 0.74rem;
+}
+
 .tx-sec-bar .popover-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
@@ -1879,6 +1928,50 @@ dialog::backdrop {
 /* Interactive Money Pot Hero & Expanded Info Cards */
 .pot-hero {
   padding: 10px 12px;
+  margin-bottom: 11px;
+  background: linear-gradient(155deg, color-mix(in oklab, var(--acc) 7%, var(--card)) 0%, var(--card) 58%);
+}
+
+.pot-glance {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid var(--line);
+}
+
+.pot-glance-btn {
+  flex: 1;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  cursor: pointer;
+}
+
+.pot-glance-btn.active {
+  background: var(--card-2);
+  border-color: var(--acc);
+}
+
+.pot-glance-btn b {
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.pot-glance-sep {
+  width: 1px;
+  background: var(--line);
+  margin: 3px 0;
 }
 
 .pot-stage {
@@ -2894,6 +2987,195 @@ button.pot-stat-line.active {
 
 .cat-opt.is-today-ym {
   border-color: var(--acc);
+}
+
+/* Payment Screenshot Scanner (G Pay, PhonePe, BHIM, Paytm) */
+.scan-panel {
+  margin-bottom: 10px;
+  border: 1.5px solid color-mix(in oklab, var(--acc) 36%, var(--line-strong));
+}
+
+.scan-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.scan-drop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1.5px dashed var(--acc);
+  background: color-mix(in oklab, var(--acc) 9%, var(--card-2));
+  color: var(--acc);
+  font-family: var(--font-display);
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  margin-bottom: 8px;
+}
+
+.scan-drop:hover {
+  background: color-mix(in oklab, var(--acc) 14%, var(--card-2));
+}
+
+.scan-thumb-wrap {
+  display: flex;
+  justify-content: center;
+  margin: 6px 0 8px;
+}
+
+.scan-thumb {
+  max-height: 150px;
+  max-width: 100%;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+  object-fit: contain;
+  background: var(--card-2);
+}
+
+.scan-progress {
+  margin: 6px 0 8px;
+}
+
+.scan-progress-txt {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  color: var(--mut);
+  margin-bottom: 4px;
+}
+
+.scan-summary {
+  margin-top: 8px;
+  padding: 10px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+  background: var(--card-2);
+}
+
+.scan-summary-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.scan-summary-head b {
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+}
+
+.scan-app-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--acc) 16%, var(--card));
+  border: 1px solid color-mix(in oklab, var(--acc) 40%, var(--line));
+  color: var(--acc);
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.scan-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 10px;
+}
+
+.scan-grid > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.scan-grid b {
+  font-size: 0.8rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.scan-text-details {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+}
+
+.scan-text-details summary {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--mut);
+  cursor: pointer;
+  margin-bottom: 6px;
+}
+
+/* Voice Entry Panel */
+.voice-panel {
+  margin-bottom: 10px;
+  border: 1.5px solid color-mix(in oklab, var(--acc) 36%, var(--line-strong));
+}
+
+.voice-mic-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1.5px solid var(--acc);
+  background: color-mix(in oklab, var(--acc) 12%, var(--card-2));
+  color: var(--acc);
+  font-family: var(--font-display);
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.14s ease, background 0.14s ease;
+}
+
+.voice-mic-btn:active {
+  transform: scale(0.98);
+}
+
+.voice-mic-btn.is-listening {
+  background: color-mix(in oklab, var(--sp) 18%, var(--card));
+  border-color: var(--sp);
+  color: var(--sp);
+  animation: voicePulse 1.3s ease-in-out infinite;
+}
+
+@keyframes voicePulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--sp) 35%, transparent); }
+  50% { box-shadow: 0 0 0 8px color-mix(in oklab, var(--sp) 0%, transparent); }
+}
+
+.voice-text-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.voice-text-row input {
+  flex: 1;
+  min-width: 0;
+  margin-bottom: 0;
+  min-height: 40px;
+  padding: 8px 10px;
+  font-size: 0.84rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .voice-mic-btn.is-listening {
+    animation: none !important;
+  }
 }
 
 /* BUB Penguin Companion & Assistant Sheet */

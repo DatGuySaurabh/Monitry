@@ -84,8 +84,19 @@
     toastTimer: null,
     potOverlayTimer: null,
     bubTimer: null,
-    bubSheetOpen: false
+    bubSheetOpen: false,
+    voiceRec: null
   };
+
+  function stopVoice() {
+    if (ctx.voiceRec) {
+      try { ctx.voiceRec.abort ? ctx.voiceRec.abort() : ctx.voiceRec.stop(); } catch (e) {}
+      ctx.voiceRec = null;
+    }
+    if (ctx.sheetState && ctx.sheetState.kind === 'tx') {
+      ctx.sheetState.voiceListening = false;
+    }
+  }
 
   function clearBubTimer() {
     if (ctx.bubTimer) {
@@ -282,7 +293,9 @@
 
     var slideCls = ui.periodSlide ? (' slide-' + ui.periodSlide) : '';
     ui.periodSlide = '';
-    $('#app').innerHTML = headerHTML + '<div class="view-stage' + slideCls + '">' + bodyHTML + '</div>';
+    var appEl = $('#app');
+    appEl.className = ui.tab === 'home' ? 'is-home' : '';
+    appEl.innerHTML = headerHTML + '<div class="view-stage' + slideCls + '">' + bodyHTML + '</div>';
 
     var navItems = [
       ['home', 'home', 'Home'],
@@ -299,6 +312,11 @@
 
     $('#fab').innerHTML = S.ICONS.svg('plus', 24);
     $('#fab').style.display = 'grid';
+    var vFab = $('#voice-fab');
+    if (vFab) {
+      vFab.innerHTML = S.ICONS.svg('mic', 18);
+      vFab.style.display = ui.tab === 'home' ? 'grid' : 'none';
+    }
     runCountUps();
   }
 
@@ -306,6 +324,7 @@
   ctx.showToast = showToast;
   ctx.render = render;
   ctx.finalizeBubClose = finalizeBubClose;
+  ctx.stopVoice = stopVoice;
   var dlg = S.DIALOGS.createDialogs(ctx);
 
   function setupDialogFallbacks() {
@@ -322,6 +341,7 @@
     }
     var sheetDlg = $('#sheet-dialog');
     sheetDlg.addEventListener('close', function () {
+      stopVoice();
       finalizeBubClose();
       sheetDlg.returnValue = '';
       ctx.sheetState = null;
@@ -835,23 +855,132 @@
       dlg.drawTxSheet();
       return;
     }
-    if (act === 'toggle-sms') { ctx.sheetState.smsOpen = !ctx.sheetState.smsOpen; dlg.drawTxSheet(); return; }
-    if (act === 'parse-sms') {
-      var smsRaw = ($('#sms-inp') && $('#sms-inp').value) || ctx.sheetState.smsText || '';
-      var parsedSms = ST.parseAlertSMS(smsRaw, state);
-      if (!parsedSms) {
-        $('#she').textContent = 'Could not detect an amount in that alert text.';
+    if (act === 'toggle-scan') {
+      stopVoice();
+      dlg.syncTxDraftInputs();
+      ctx.sheetState.scanOpen = !ctx.sheetState.scanOpen;
+      if (ctx.sheetState.scanOpen) ctx.sheetState.voiceOpen = false;
+      dlg.drawTxSheet();
+      return;
+    }
+    if (act === 'toggle-voice') {
+      dlg.syncTxDraftInputs();
+      ctx.sheetState.voiceOpen = !ctx.sheetState.voiceOpen;
+      if (ctx.sheetState.voiceOpen) ctx.sheetState.scanOpen = false;
+      else stopVoice();
+      dlg.drawTxSheet();
+      return;
+    }
+    if (act === 'clear-voice') {
+      stopVoice();
+      if (ctx.sheetState && ctx.sheetState.kind === 'tx') {
+        dlg.syncTxDraftInputs();
+        ctx.sheetState.voiceText = '';
+        ctx.sheetState.voiceError = '';
+        ctx.sheetState.voiceParsed = null;
+        dlg.drawTxSheet();
+      }
+      return;
+    }
+    if (act === 'apply-voice' && ctx.sheetState && ctx.sheetState.voiceParsed) {
+      var vp = ctx.sheetState.voiceParsed;
+      stopVoice();
+      dlg.syncTxDraftInputs();
+      ctx.sheetState.a = String(vp.a);
+      ctx.sheetState.t = vp.t;
+      ctx.sheetState.ac = vp.ac;
+      if (vp.t === 't' && vp.to) ctx.sheetState.to = vp.to;
+      if (vp.t !== 't') ctx.sheetState.c = vp.c;
+      if (vp.n) ctx.sheetState.n = vp.n;
+      if (vp.d) ctx.sheetState.d = vp.d;
+      if (vp.tm) ctx.sheetState.tm = vp.tm;
+      ctx.sheetState.voiceOpen = false;
+      dlg.drawTxSheet();
+      showToast('Filled from voice');
+      return;
+    }
+    if (act === 'parse-voice-text') {
+      if (!ctx.sheetState || ctx.sheetState.kind !== 'tx') return;
+      dlg.syncTxDraftInputs();
+      var vRaw = ($('#voice-text') && $('#voice-text').value) || ctx.sheetState.voiceText || '';
+      ctx.sheetState.voiceText = vRaw;
+      var parsedV = S.VOICE && S.VOICE.parseVoiceText(vRaw, state);
+      if (!parsedV) {
+        ctx.sheetState.voiceParsed = null;
+        ctx.sheetState.voiceError = 'Could not detect an amount. Try e.g. "Paid 250 for food from Cash".';
+        dlg.drawTxSheet();
         return;
       }
-      ctx.sheetState.a = String(parsedSms.a);
-      ctx.sheetState.t = parsedSms.t;
-      ctx.sheetState.ac = parsedSms.ac;
-      ctx.sheetState.c = parsedSms.c;
-      if (parsedSms.n) ctx.sheetState.n = parsedSms.n;
-      ctx.sheetState.d = parsedSms.d;
-      ctx.sheetState.smsOpen = false;
+      ctx.sheetState.voiceError = '';
+      ctx.sheetState.voiceParsed = parsedV;
+      ctx.sheetState.a = String(parsedV.a);
+      ctx.sheetState.t = parsedV.t;
+      ctx.sheetState.ac = parsedV.ac;
+      if (parsedV.t === 't' && parsedV.to) ctx.sheetState.to = parsedV.to;
+      if (parsedV.t !== 't') ctx.sheetState.c = parsedV.c;
+      if (parsedV.n) ctx.sheetState.n = parsedV.n;
+      if (parsedV.d) ctx.sheetState.d = parsedV.d;
+      if (parsedV.tm) ctx.sheetState.tm = parsedV.tm;
       dlg.drawTxSheet();
-      showToast('Filled from alert');
+      showToast('Filled from voice');
+      return;
+    }
+    if (act === 'voice-listen') {
+      startVoiceSession();
+      return;
+    }
+    if (act === 'clear-scan') {
+      if (ctx.sheetState && ctx.sheetState.kind === 'tx') {
+        dlg.syncTxDraftInputs();
+        ctx.sheetState.scanBusy = false;
+        ctx.sheetState.scanStatus = '';
+        ctx.sheetState.scanProgress = 0;
+        ctx.sheetState.scanError = '';
+        ctx.sheetState.scanText = '';
+        ctx.sheetState.scanImgUrl = '';
+        ctx.sheetState.scanParsed = null;
+        dlg.drawTxSheet();
+      }
+      return;
+    }
+    if (act === 'apply-receipt' && ctx.sheetState && ctx.sheetState.scanParsed) {
+      var rp = ctx.sheetState.scanParsed;
+      dlg.syncTxDraftInputs();
+      ctx.sheetState.a = String(rp.a);
+      ctx.sheetState.t = rp.t;
+      ctx.sheetState.ac = rp.ac;
+      ctx.sheetState.c = rp.c;
+      if (rp.n) ctx.sheetState.n = rp.n;
+      if (rp.d) ctx.sheetState.d = rp.d;
+      if (rp.tm) ctx.sheetState.tm = rp.tm;
+      ctx.sheetState.scanOpen = false;
+      dlg.drawTxSheet();
+      showToast('Filled from ' + (rp.app || 'screenshot'));
+      return;
+    }
+    if (act === 'parse-receipt-text') {
+      if (!ctx.sheetState || ctx.sheetState.kind !== 'tx') return;
+      dlg.syncTxDraftInputs();
+      var scanRaw = ($('#scan-text') && $('#scan-text').value) || ctx.sheetState.scanText || '';
+      var parsedRc = S.RECEIPT && S.RECEIPT.parsePaymentScreenshot(scanRaw, state);
+      ctx.sheetState.scanText = scanRaw;
+      if (!parsedRc) {
+        ctx.sheetState.scanParsed = null;
+        ctx.sheetState.scanError = 'Could not detect a payment amount in that text. Check the amount line and try again.';
+        dlg.drawTxSheet();
+        return;
+      }
+      ctx.sheetState.scanError = '';
+      ctx.sheetState.scanParsed = parsedRc;
+      ctx.sheetState.a = String(parsedRc.a);
+      ctx.sheetState.t = parsedRc.t;
+      ctx.sheetState.ac = parsedRc.ac;
+      ctx.sheetState.c = parsedRc.c;
+      if (parsedRc.n) ctx.sheetState.n = parsedRc.n;
+      if (parsedRc.d) ctx.sheetState.d = parsedRc.d;
+      if (parsedRc.tm) ctx.sheetState.tm = parsedRc.tm;
+      dlg.drawTxSheet();
+      showToast('Filled from ' + (parsedRc.app || 'receipt'));
       return;
     }
     if (act === 'apply-merchant-guess') {
@@ -1415,8 +1544,10 @@
           ? '<div style="margin:-4px 0 8px"><button type="button" class="pill-btn" data-action="apply-merchant-guess" data-cat="' + ST.esc(mg.c) + '" data-acc="' + ST.esc(mg.ac) + '" data-t="' + ST.esc(mg.t) + '">Remembered: ' + ST.esc(mg.c) + ' · ' + ST.esc(VH.accById(ctx.state, mg.ac).name) + '</button></div>'
           : '';
       }
-    } else if (t.id === 'sms-inp' && ctx.sheetState) {
-      ctx.sheetState.smsText = t.value;
+    } else if (t.id === 'scan-text' && ctx.sheetState) {
+      ctx.sheetState.scanText = t.value;
+    } else if (t.id === 'voice-text' && ctx.sheetState) {
+      ctx.sheetState.voiceText = t.value;
     } else if (t.id === 'cat-q' && ctx.sheetState) {
       dlg.filterCatMenu(t.value);
     } else if (t.id === 'bub-q' && ctx.sheetState && ctx.sheetState.kind === 'bub') {
@@ -1425,6 +1556,30 @@
   });
 
   document.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && e.target && e.target.id === 'voice-text' && ctx.sheetState && ctx.sheetState.kind === 'tx') {
+      e.preventDefault();
+      var vEnter = e.target.value;
+      ctx.sheetState.voiceText = vEnter;
+      var parsedEnter = S.VOICE && S.VOICE.parseVoiceText(vEnter, ctx.state);
+      if (!parsedEnter) {
+        ctx.sheetState.voiceParsed = null;
+        ctx.sheetState.voiceError = 'Could not detect an amount. Try e.g. "Paid 250 for food from Cash".';
+      } else {
+        ctx.sheetState.voiceError = '';
+        ctx.sheetState.voiceParsed = parsedEnter;
+        ctx.sheetState.a = String(parsedEnter.a);
+        ctx.sheetState.t = parsedEnter.t;
+        ctx.sheetState.ac = parsedEnter.ac;
+        if (parsedEnter.t === 't' && parsedEnter.to) ctx.sheetState.to = parsedEnter.to;
+        if (parsedEnter.t !== 't') ctx.sheetState.c = parsedEnter.c;
+        if (parsedEnter.n) ctx.sheetState.n = parsedEnter.n;
+        if (parsedEnter.d) ctx.sheetState.d = parsedEnter.d;
+        if (parsedEnter.tm) ctx.sheetState.tm = parsedEnter.tm;
+        showToast('Filled from voice');
+      }
+      dlg.drawTxSheet();
+      return;
+    }
     if (e.key === 'Enter' && e.target && e.target.id === 'bub-q' && ctx.sheetState && ctx.sheetState.kind === 'bub') {
       e.preventDefault();
       var bubCtx = VH.buildBubContext(ctx.state, ctx.ui);
@@ -1458,6 +1613,51 @@
       ctx.state.set.weekStart = Number(t.value) === 0 ? 0 : 1;
       saveState();
       render();
+    } else if (t.id === 'scan-file' && t.files && t.files[0] && ctx.sheetState && ctx.sheetState.kind === 'tx') {
+      var scanFile = t.files[0];
+      var scanSession = ctx.sheetState;
+      dlg.syncTxDraftInputs();
+      scanSession.scanOpen = true;
+      scanSession.scanBusy = true;
+      scanSession.scanError = '';
+      scanSession.scanParsed = null;
+      scanSession.scanStatus = 'Loading screenshot…';
+      scanSession.scanProgress = 8;
+      dlg.drawTxSheet();
+
+      S.RECEIPT.scanScreenshotFile(scanFile, ctx.state, function (statusText, pct) {
+        if (ctx.sheetState !== scanSession) return;
+        scanSession.scanStatus = statusText;
+        scanSession.scanProgress = pct;
+        dlg.drawTxSheet();
+      }).then(function (res) {
+        if (ctx.sheetState !== scanSession) return;
+        scanSession.scanBusy = false;
+        scanSession.scanImgUrl = res.dataUrl || '';
+        scanSession.scanText = res.text || '';
+        if (res.parsed) {
+          scanSession.scanParsed = res.parsed;
+          scanSession.scanError = '';
+          scanSession.a = String(res.parsed.a);
+          scanSession.t = res.parsed.t;
+          scanSession.ac = res.parsed.ac;
+          scanSession.c = res.parsed.c;
+          if (res.parsed.n) scanSession.n = res.parsed.n;
+          if (res.parsed.d) scanSession.d = res.parsed.d;
+          if (res.parsed.tm) scanSession.tm = res.parsed.tm;
+          dlg.drawTxSheet();
+          showToast('Filled from ' + (res.parsed.app || 'screenshot'));
+        } else {
+          scanSession.scanParsed = null;
+          scanSession.scanError = 'Text was read, but no payment amount was detected. Check or edit the scanned text below.';
+          dlg.drawTxSheet();
+        }
+      }).catch(function (err) {
+        if (ctx.sheetState !== scanSession) return;
+        scanSession.scanBusy = false;
+        scanSession.scanError = (err && err.message) || 'Could not scan that screenshot.';
+        dlg.drawTxSheet();
+      });
     } else if (t.id === 'csv-file' && t.files && t.files[0]) {
       var reader = new FileReader();
       reader.onload = function () {
@@ -1485,9 +1685,83 @@
     }
   });
 
+  function startVoiceSession() {
+    if (!ctx.sheetState || ctx.sheetState.kind !== 'tx' || !S.VOICE) return;
+    var vSession = ctx.sheetState;
+    if (vSession.voiceListening && ctx.voiceRec) {
+      try { ctx.voiceRec.stop(); } catch (e) {}
+      vSession.voiceListening = false;
+      dlg.drawTxSheet();
+      return;
+    }
+    dlg.syncTxDraftInputs();
+    vSession.voiceError = '';
+    vSession.voiceParsed = null;
+    vSession.voiceText = '';
+    vSession.voiceListening = true;
+    dlg.drawTxSheet();
+
+    var state = ctx.state;
+    var rec = S.VOICE.startListening({
+      lang: state.set.locale || (state.set.currency === '$' ? 'en-US' : state.set.currency === '€' ? 'en-IE' : 'en-IN'),
+      onInterim: function (txt) {
+        if (ctx.sheetState !== vSession) return;
+        vSession.voiceText = txt;
+        var inp = $('#voice-text');
+        if (inp) inp.value = txt;
+      },
+      onResult: function (finalTxt) {
+        ctx.voiceRec = null;
+        if (ctx.sheetState !== vSession) return;
+        vSession.voiceListening = false;
+        vSession.voiceText = finalTxt;
+        var parsedRes = S.VOICE.parseVoiceText(finalTxt, ctx.state);
+        if (parsedRes) {
+          vSession.voiceParsed = parsedRes;
+          vSession.voiceError = '';
+          vSession.a = String(parsedRes.a);
+          vSession.t = parsedRes.t;
+          vSession.ac = parsedRes.ac;
+          if (parsedRes.t === 't' && parsedRes.to) vSession.to = parsedRes.to;
+          if (parsedRes.t !== 't') vSession.c = parsedRes.c;
+          if (parsedRes.n) vSession.n = parsedRes.n;
+          if (parsedRes.d) vSession.d = parsedRes.d;
+          if (parsedRes.tm) vSession.tm = parsedRes.tm;
+          dlg.drawTxSheet();
+          showToast('Filled from voice');
+        } else {
+          vSession.voiceParsed = null;
+          vSession.voiceError = 'Heard "' + finalTxt + '", but no amount was detected. Edit below and tap Fill.';
+          dlg.drawTxSheet();
+        }
+      },
+      onError: function (msg) {
+        ctx.voiceRec = null;
+        if (ctx.sheetState !== vSession) return;
+        vSession.voiceListening = false;
+        vSession.voiceError = msg;
+        dlg.drawTxSheet();
+      },
+      onEnd: function () {
+        ctx.voiceRec = null;
+        if (ctx.sheetState !== vSession) return;
+        vSession.voiceListening = false;
+        dlg.drawTxSheet();
+      }
+    });
+    ctx.voiceRec = rec;
+  }
+
   $('#fab').addEventListener('click', function () {
     dlg.openTxSheet(null);
   });
+
+  if ($('#voice-fab')) {
+    $('#voice-fab').addEventListener('click', function () {
+      dlg.openTxSheet(null, { voiceOpen: true });
+      if (S.VOICE && S.VOICE.isSupported()) startVoiceSession();
+    });
+  }
 
   // Boot
   setupDialogFallbacks();

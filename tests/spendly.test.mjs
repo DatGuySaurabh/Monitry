@@ -20,7 +20,9 @@ function loadSpendlyModules() {
     'www/js/graphics.js',
     'www/js/dates.js',
     'www/js/store.js',
-    'www/js/csv.js'
+    'www/js/csv.js',
+    'www/js/receipt.js',
+    'www/js/voice.js'
   ];
   for (const rel of files) {
     const src = fs.readFileSync(path.join(rootDir, rel), 'utf8');
@@ -162,7 +164,7 @@ test('actual user MyMoney export file parses cleanly with zero skipped rows if p
   assert.equal(parsed.items.length, 973);
 });
 
-test('all 10 themes, minimal SVG icon resolver, graphics, SMS parser, merchant memory, and PIN validate cleanly', async () => {
+test('all 10 themes, minimal SVG icon resolver, graphics, UPI screenshot parser, merchant memory, and PIN validate cleanly', async () => {
   assert.equal(S.CONSTANTS.THEMES.length, 10);
   for (const th of S.CONSTANTS.THEMES) {
     assert.ok(th.dark.bg && th.dark.surface && th.dark.accent);
@@ -191,18 +193,172 @@ test('all 10 themes, minimal SVG icon resolver, graphics, SMS parser, merchant m
   assert.equal(guess.c, 'Food');
   assert.equal(guess.ac, 'a2');
 
-  const smsExp = S.STORE.parseAlertSMS('Rs. 450.00 debited from SBI A/c XX1234 via UPI to Swiggy on 16-12-2026', s);
-  assert.equal(smsExp.a, 450);
-  assert.equal(smsExp.t, 'e');
-  assert.equal(smsExp.ac, 'a2');
-  assert.equal(smsExp.c, 'Food');
-  assert.equal(smsExp.n, 'Swiggy');
-  assert.equal(smsExp.d, '2026-12-16');
+  const gpay = S.RECEIPT.parsePaymentScreenshot([
+    'G Pay',
+    'Payment Successful',
+    '₹1,500',
+    'Rupees One Thousand Five Hundred Only',
+    'Paid to',
+    'Rahul Sharma',
+    'rahulsharma@okicici',
+    'UPI Transaction ID',
+    'UPI123456789',
+    'Date & Time',
+    '21 Nov 2026, 10:30 AM',
+    'Payment Method',
+    'Bank of Baroda - XXXX 1234'
+  ].join('\n'), s);
+  assert.equal(gpay.app, 'G Pay');
+  assert.equal(gpay.a, 1500);
+  assert.equal(gpay.t, 'e');
+  assert.equal(gpay.d, '2026-11-21');
+  assert.equal(gpay.tm, '10:30');
+  assert.equal(gpay.payee, 'Rahul Sharma');
+  assert.equal(gpay.last4, '1234');
 
-  const smsInc = S.STORE.parseAlertSMS('Credited INR 65,000.00 to SBI A/c (Salary)', s);
-  assert.equal(smsInc.a, 65000);
-  assert.equal(smsInc.t, 'i');
-  assert.equal(smsInc.c, 'Salary');
+  const phonepe = S.RECEIPT.parsePaymentScreenshot([
+    'Transaction Successful',
+    '01:20 PM on 25 Sep 2026',
+    'Paid to',
+    'RISHABH KOTHARI ₹10,500',
+    'Banking Name : Rishabh Kothari',
+    'PhonePe Transaction ID',
+    'T2609251320441711881621',
+    'Debited from',
+    'XXXXXX7768 ₹10,500',
+    'UTR: 454198496709',
+    'Contact PhonePe Support'
+  ].join('\n'), s);
+  assert.equal(phonepe.app, 'PhonePe');
+  assert.equal(phonepe.a, 10500);
+  assert.equal(phonepe.t, 'e');
+  assert.equal(phonepe.d, '2026-09-25');
+  assert.equal(phonepe.tm, '13:20');
+  assert.equal(phonepe.payee, 'Rishabh Kothari');
+  assert.equal(phonepe.last4, '7768');
+
+  const bhim = S.RECEIPT.parsePaymentScreenshot([
+    'BHIM - Bharat\'s Own Payments App',
+    'Paid',
+    '₹13400.00',
+    'Banking Name',
+    'Manipal Hospitals',
+    'Transaction ID',
+    '172139565343',
+    'Date & Time',
+    '16th Dec 26, 05:21 pm',
+    'To UPI ID',
+    'paytm.d87165011@pty',
+    'Remarks',
+    'NO REMARK',
+    'Debited account',
+    'State Bank Of India',
+    'XXXX6615',
+    'Payment received by Manipal Hospitals'
+  ].join('\n'), s);
+  assert.equal(bhim.app, 'BHIM');
+  assert.equal(bhim.a, 13400);
+  assert.equal(bhim.t, 'e');
+  assert.equal(bhim.d, '2026-12-16');
+  assert.equal(bhim.tm, '17:21');
+  assert.equal(bhim.payee, 'Manipal Hospitals');
+  assert.equal(bhim.remark, '');
+  assert.equal(bhim.ac, 'a2');
+  assert.equal(bhim.c, 'Health');
+
+  const paytm = S.RECEIPT.parsePaymentScreenshot([
+    'Paid Successfully',
+    'Rupees Two Hundred Only',
+    'To: Mr Jahirul Islam',
+    'UPI ID: 10jahirul8679@sbi',
+    'From: Surya Darshan P A',
+    'Karnataka Bank - 6901',
+    'UPI Ref No: 686476692289',
+    '11:44 PM, 14 Jun 2025'
+  ].join('\n'), s);
+  assert.equal(paytm.app, 'Paytm');
+  assert.equal(paytm.a, 200);
+  assert.equal(paytm.t, 'e');
+  assert.equal(paytm.d, '2025-06-14');
+  assert.equal(paytm.tm, '23:44');
+  assert.equal(paytm.payee, 'Mr Jahirul Islam');
+  assert.equal(paytm.last4, '6901');
+
+  const received = S.RECEIPT.parsePaymentScreenshot('Google Pay\nReceived from Acme Corp\n₹65,000\nCredited to SBI\n01 Dec 2026, 09:00 AM', s);
+  assert.equal(received.t, 'i');
+  assert.equal(received.a, 65000);
+  assert.equal(received.d, '2026-12-01');
+  assert.equal(S.STORE.parseAlertSMS, undefined);
+
+  // Voice entry natural-language parser tests
+  const vs = S.STORE.normalizeState({
+    acc: [
+      { id: 'a1', name: 'Cash', type: 'cash', open: 0 },
+      { id: 'a2', name: 'SBI', type: 'bank', open: 0 },
+      { id: 'a3', name: 'Savings', type: 'savings', open: 0 },
+      { id: 'a4', name: 'Credit card', type: 'credit', open: 0 }
+    ]
+  });
+  const vTr = S.VOICE.parseVoiceText('I transferred 8000 from SBI to Savings', vs);
+  assert.equal(vTr.t, 't');
+  assert.equal(vTr.a, 8000);
+  assert.equal(vTr.ac, 'a2');
+  assert.equal(vTr.to, 'a3');
+  assert.equal(vTr.c, 'Transfer');
+
+  const vPersonExp = S.VOICE.parseVoiceText('I transferred 500 from SBI to Rahul for food', vs);
+  assert.equal(vPersonExp.t, 'e');
+  assert.equal(vPersonExp.a, 500);
+  assert.equal(vPersonExp.ac, 'a2');
+  assert.equal(vPersonExp.c, 'Food');
+  assert.equal(vPersonExp.n, 'Rahul · food');
+
+  const vPronoun = S.VOICE.parseVoiceText('transferred 120 to him for coffee', vs);
+  assert.equal(vPronoun.t, 'e');
+  assert.equal(vPronoun.a, 120);
+  assert.equal(vPronoun.c, 'Coffee');
+  assert.equal(vPronoun.n, 'coffee');
+
+  const vInc = S.VOICE.parseVoiceText('received 65000 salary into SBI', vs);
+  assert.equal(vInc.t, 'i');
+  assert.equal(vInc.a, 65000);
+  assert.equal(vInc.ac, 'a2');
+  assert.equal(vInc.c, 'Salary');
+
+  const vShort = S.VOICE.parseVoiceText('spent 1.5k on shopping using credit card', vs);
+  assert.equal(vShort.t, 'e');
+  assert.equal(vShort.a, 1500);
+  assert.equal(vShort.ac, 'a4');
+  assert.equal(vShort.c, 'Shopping');
+
+  const vWords = S.VOICE.parseVoiceText('paid five hundred for lunch from cash', vs);
+  assert.equal(vWords.t, 'e');
+  assert.equal(vWords.a, 500);
+  assert.equal(vWords.ac, 'a1');
+  assert.equal(vWords.c, 'Food');
+
+  const vBareTransfer = S.VOICE.parseVoiceText('transfer money 500', vs);
+  assert.equal(vBareTransfer.t, 't');
+  assert.equal(vBareTransfer.a, 500);
+  assert.notEqual(vBareTransfer.ac, vBareTransfer.to);
+
+  const vTransferNote = S.VOICE.parseVoiceText('transferred 1000 to savings note monthly reserve', vs);
+  assert.equal(vTransferNote.t, 't');
+  assert.equal(vTransferNote.a, 1000);
+  assert.equal(vTransferNote.to, 'a3');
+  assert.equal(vTransferNote.n, 'monthly reserve');
+
+  const vTransferMissingWallet = S.VOICE.parseVoiceText('transfer 500 from SBI to wallet', vs);
+  assert.equal(vTransferMissingWallet.t, 't');
+  assert.equal(vTransferMissingWallet.a, 500);
+  assert.notEqual(vTransferMissingWallet.ac, vTransferMissingWallet.to);
+
+  const vExplicitNote = S.VOICE.parseVoiceText('paid 250 from cash note lunch with team', vs);
+  assert.equal(vExplicitNote.t, 'e');
+  assert.equal(vExplicitNote.a, 250);
+  assert.equal(vExplicitNote.ac, 'a1');
+  assert.equal(vExplicitNote.c, 'Food');
+  assert.equal(vExplicitNote.n, 'lunch with team');
 
   const h1 = await S.STORE.hashPinAsync('2580', 'abc123');
   const h2 = await S.STORE.hashPinAsync('2580', 'abc123');

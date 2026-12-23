@@ -20,6 +20,7 @@
 
     function closeSheetDialog() {
       var dlg = $('#sheet-dialog');
+      if (ctx.stopVoice) ctx.stopVoice();
       if (ctx.finalizeBubClose) ctx.finalizeBubClose();
       ctx.sheetState = null;
       ctx.importPreview = null;
@@ -43,8 +44,19 @@
           tm: existing.tm || '',
           freq: '',
           calcOpen: false,
-          smsOpen: false,
-          smsText: '',
+          scanOpen: false,
+          scanBusy: false,
+          scanStatus: '',
+          scanProgress: 0,
+          scanError: '',
+          scanText: '',
+          scanImgUrl: '',
+          scanParsed: null,
+          voiceOpen: Boolean(preset && preset.voiceOpen),
+          voiceListening: false,
+          voiceText: '',
+          voiceError: '',
+          voiceParsed: null,
           splitOpen: false,
           splitAmt: '',
           splitCat: Object.keys(state.cats.e)[1] || Object.keys(state.cats.e)[0] || 'Other',
@@ -70,8 +82,19 @@
           tm: (preset && preset.tm != null) ? preset.tm : D.nowTimeStr(),
           freq: '',
           calcOpen: false,
-          smsOpen: false,
-          smsText: '',
+          scanOpen: false,
+          scanBusy: false,
+          scanStatus: '',
+          scanProgress: 0,
+          scanError: '',
+          scanText: '',
+          scanImgUrl: '',
+          scanParsed: null,
+          voiceOpen: Boolean(preset && preset.voiceOpen),
+          voiceListening: false,
+          voiceText: '',
+          voiceError: '',
+          voiceParsed: null,
           splitOpen: false,
           splitAmt: '',
           splitCat: Object.keys(state.cats.e)[1] || Object.keys(state.cats.e)[0] || 'Other',
@@ -104,7 +127,8 @@
       if ($('#sp-amt')) s.splitAmt = $('#sp-amt').value;
       if ($('#sp-cat')) s.splitCat = $('#sp-cat').value;
       if ($('#sp-note')) s.splitNote = $('#sp-note').value;
-      if ($('#sms-inp')) s.smsText = $('#sms-inp').value;
+      if ($('#scan-text')) s.scanText = $('#scan-text').value;
+      if ($('#voice-text')) s.voiceText = $('#voice-text').value;
     }
 
     function renderCatGridHTML(catsMap, selectedCat, query) {
@@ -225,13 +249,92 @@
       var today = D.todayStr();
       var yest = D.addDays(today, -1);
 
-      var smsBox = !s.id && s.smsOpen
-        ? '<div class="card" style="margin-bottom:10px">' +
-          '<label for="sms-inp">Paste bank SMS or UPI alert (parsed locally on-device)</label>' +
-          '<textarea id="sms-inp" rows="2" placeholder="e.g. Rs 450 debited from SBI via UPI to Swiggy">' + ST.esc(s.smsText || '') + '</textarea>' +
-          '<button type="button" class="btn alt" data-action="parse-sms" style="margin-top:0;min-height:38px;padding:8px">Auto-fill from alert</button>' +
-          '</div>'
-        : '';
+      var scanBox = '';
+      if (!s.id && s.scanOpen) {
+        var pInfo = s.scanParsed;
+        var summaryHTML = '';
+        if (pInfo) {
+          var pAcc = H.accById(state, pInfo.ac);
+          summaryHTML = '<div class="scan-summary">' +
+            '<div class="scan-summary-head">' +
+            '<span class="scan-app-pill">' + ST.esc(pInfo.app || 'UPI') + '</span>' +
+            '<b class="num ' + (pInfo.t === 'i' ? 'in' : 'sp') + '">' + (pInfo.t === 'i' ? '+' : '−') + ST.formatMoney(pInfo.a, state.set) + '</b>' +
+            '</div>' +
+            '<div class="scan-grid">' +
+            '<div><span class="k">' + (pInfo.t === 'i' ? 'From' : 'Paid to') + '</span><b>' + ST.esc(pInfo.payee || pInfo.n || '—') + '</b></div>' +
+            '<div><span class="k">Date &amp; time</span><b>' + ST.esc(pInfo.d + (pInfo.tm ? (' ' + D.formatTime12(pInfo.tm)) : '')) + '</b></div>' +
+            '<div><span class="k">Account</span><b>' + ST.esc(pAcc.name + (pInfo.last4 ? (' · ' + pInfo.last4) : '')) + '</b></div>' +
+            '<div><span class="k">Category</span><b>' + ST.esc(pInfo.c) + '</b></div>' +
+            (pInfo.refId ? '<div style="grid-column:span 2"><span class="k">Ref / UTR</span><b class="num" style="font-size:0.78rem">' + ST.esc(pInfo.refId) + '</b></div>' : '') +
+            '</div>' +
+            '<button type="button" class="btn alt" data-action="apply-receipt" style="margin-top:8px;min-height:38px;padding:8px">Apply to form</button>' +
+            '</div>';
+        }
+        scanBox = '<div class="card scan-panel" id="scan-panel">' +
+          '<div class="scan-head"><b>Scan payment screenshot</b>' +
+          (s.scanImgUrl || s.scanText || pInfo ? '<button type="button" class="pill-btn" data-action="clear-scan">Clear</button>' : '') +
+          '</div>' +
+          '<div class="k" style="margin:2px 0 8px">Supports G Pay, PhonePe, BHIM &amp; Paytm screenshots. Processed locally in your browser.</div>' +
+          '<label class="scan-drop" for="scan-file">' +
+          IC.svg('scan', 18) +
+          '<span>' + (s.scanBusy ? 'Scanning…' : 'Choose payment screenshot') + '</span>' +
+          '<input id="scan-file" type="file" accept="image/*" style="display:none"' + (s.scanBusy ? ' disabled' : '') + '>' +
+          '</label>' +
+          (s.scanImgUrl ? '<div class="scan-thumb-wrap"><img class="scan-thumb" src="' + s.scanImgUrl + '" alt="Selected payment screenshot"></div>' : '') +
+          (s.scanBusy
+            ? '<div class="scan-progress" role="status"><div class="scan-progress-txt">' + ST.esc(s.scanStatus || 'Scanning screenshot…') + ' <b class="num">' + Math.min(100, Math.max(0, s.scanProgress || 0)) + '%</b></div>' +
+              '<div class="bar"><i style="width:' + Math.min(100, Math.max(4, s.scanProgress || 0)) + '%;background:var(--acc)"></i></div></div>'
+            : '') +
+          (s.scanError ? '<div class="err" role="alert" style="margin-top:6px">' + ST.esc(s.scanError) + '</div>' : '') +
+          summaryHTML +
+          '<details class="scan-text-details"' + (s.scanError || (s.scanText && !pInfo) ? ' open' : '') + '>' +
+          '<summary>Edit scanned text / paste from Google Lens</summary>' +
+          '<textarea id="scan-text" rows="3" placeholder="Paste extracted text from a G Pay, PhonePe, BHIM, or Paytm screenshot…">' + ST.esc(s.scanText || '') + '</textarea>' +
+          '<button type="button" class="btn alt" data-action="parse-receipt-text" style="margin-top:0;min-height:38px;padding:8px">Extract details</button>' +
+          '</details>' +
+          '</div>';
+      }
+
+      var voiceBox = '';
+      if (!s.id && s.voiceOpen) {
+        var vp = s.voiceParsed;
+        var vSummary = '';
+        if (vp) {
+          var vAcc = H.accById(state, vp.ac);
+          var vTo = vp.t === 't' && vp.to ? H.accById(state, vp.to) : null;
+          var vTypeLbl = vp.t === 't' ? 'Transfer' : vp.t === 'i' ? 'Income' : 'Expense';
+          vSummary = '<div class="scan-summary">' +
+            '<div class="scan-summary-head">' +
+            '<span class="scan-app-pill">' + vTypeLbl + '</span>' +
+            '<b class="num ' + (vp.t === 'i' ? 'in' : vp.t === 't' ? 'tr' : 'sp') + '">' + (vp.t === 'i' ? '+' : vp.t === 't' ? '⇄ ' : '−') + ST.formatMoney(vp.a, state.set) + '</b>' +
+            '</div>' +
+            '<div class="scan-grid">' +
+            '<div><span class="k">' + (vp.t === 't' ? 'From → To' : 'Account') + '</span><b>' + ST.esc(vTo ? (vAcc.name + ' → ' + vTo.name) : vAcc.name) + '</b></div>' +
+            '<div><span class="k">Category</span><b>' + ST.esc(vp.c) + '</b></div>' +
+            '<div><span class="k">Date &amp; time</span><b>' + ST.esc(vp.d + (vp.tm ? (' ' + D.formatTime12(vp.tm)) : '')) + '</b></div>' +
+            '<div><span class="k">Note</span><b>' + ST.esc(vp.n || '—') + '</b></div>' +
+            '</div>' +
+            '<button type="button" class="btn alt" data-action="apply-voice" style="margin-top:8px;min-height:38px;padding:8px">Apply to form</button>' +
+            '</div>';
+        }
+        voiceBox = '<div class="card voice-panel" id="voice-panel">' +
+          '<div class="scan-head"><b>Voice entry</b>' +
+          (s.voiceText || vp ? '<button type="button" class="pill-btn" data-action="clear-voice">Clear</button>' : '') +
+          '</div>' +
+          '<div class="k" style="margin:2px 0 8px">Say e.g. &ldquo;Transferred 500 from Bank to Savings&rdquo; or &ldquo;Paid 250 for food from Cash&rdquo;.</div>' +
+          '<button type="button" class="voice-mic-btn' + (s.voiceListening ? ' is-listening' : '') + '" data-action="voice-listen" aria-pressed="' + (s.voiceListening ? 'true' : 'false') + '">' +
+          IC.svg('mic', 19) +
+          '<span>' + (s.voiceListening ? 'Listening… Tap to stop' : 'Tap to speak') + '</span>' +
+          '</button>' +
+          (s.voiceError ? '<div class="err" role="alert" style="margin-top:6px">' + ST.esc(s.voiceError) + '</div>' : '') +
+          '<label for="voice-text" style="margin-top:8px">Transcript (editable)</label>' +
+          '<div class="voice-text-row">' +
+          '<input id="voice-text" type="text" value="' + ST.esc(s.voiceText || '') + '" placeholder="e.g. Transferred 500 from Cash to Savings" autocomplete="off">' +
+          '<button type="button" class="pill-btn primary" data-action="parse-voice-text">Fill</button>' +
+          '</div>' +
+          vSummary +
+          '</div>';
+      }
 
       var merchantGuess = !isTr && !s.id && s.n ? ST.guessMerchantMatch(state, s.n) : null;
       var guessPill = (merchantGuess && (merchantGuess.c !== s.c || merchantGuess.ac !== s.ac))
@@ -240,10 +343,12 @@
 
       $('#shin').innerHTML =
         '<div class="sheet-head"><h1 id="sheet-title" style="font-size:18px">' + (s.id ? 'Edit transaction' : 'New transaction') + '</h1>' +
-        '<div style="display:flex;gap:6px">' +
-        (!s.id ? '<button type="button" class="pill-btn ' + (s.smsOpen ? 'primary' : '') + '" data-action="toggle-sms">Paste SMS</button>' : '') +
-        '<button type="button" class="pill-btn" data-action="close-sheet">' + IC.svg('close', 14) + ' Close</button></div></div>' +
-        smsBox +
+        '<div style="display:flex;gap:5px;flex-wrap:nowrap">' +
+        (!s.id ? '<button type="button" class="pill-btn ' + (s.voiceOpen ? 'primary' : '') + '" data-action="toggle-voice" aria-label="Voice entry">' + IC.svg('mic', 14) + ' Voice</button>' : '') +
+        (!s.id ? '<button type="button" class="pill-btn ' + (s.scanOpen ? 'primary' : '') + '" data-action="toggle-scan" aria-label="Scan receipt">' + IC.svg('scan', 14) + ' Scan</button>' : '') +
+        '<button type="button" class="pill-btn" data-action="close-sheet" aria-label="Close">' + IC.svg('close', 14) + '</button></div></div>' +
+        voiceBox +
+        scanBox +
         '<div class="seg">' +
         [['e', 'Expense'], ['i', 'Income'], ['t', 'Transfer']].map(function (x) {
           return '<button type="button" class="' + (s.t === x[0] ? 'on ' + x[0] : '') + '" data-action="tx-type" data-val="' + x[0] + '">' + x[1] + '</button>';

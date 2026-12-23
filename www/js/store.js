@@ -487,88 +487,6 @@
     return exact || partial;
   }
 
-  function parseAlertSMS(rawText, state) {
-    var text = String(rawText || '').replace(/\s+/g, ' ').trim();
-    if (!text) return null;
-
-    var amtMatch = /(?:rs\.?|inr|usd|eur|₹|\$|€|£|amount(?:\s+of)?)\s*([0-9][0-9,]*(?:\.\d{1,2})?)/i.exec(text) ||
-      /([0-9][0-9,]*(?:\.\d{1,2})?)\s*(?:rs\.?|inr|usd|eur|debited|credited|spent|paid)/i.exec(text);
-    if (!amtMatch) return null;
-    var amt = parseFloat(amtMatch[1].replace(/,/g, ''));
-    if (!(amt > 0) || !isFinite(amt)) return null;
-
-    var isCredit = /\b(credited|received|deposited|refunded|cashback)\b/i.test(text) &&
-      !/\b(debited|spent|paid|sent|withdrawn|purchase|deducted)\b/i.test(text);
-    var t = isCredit ? 'i' : 'e';
-
-    var dateVal = D.todayStr();
-    var isoM = /\b(\d{4})-(\d{2})-(\d{2})\b/.exec(text);
-    var dmyM = /\b(\d{1,2})[-/](\d{1,2})[-/](\d{2,4})\b/.exec(text);
-    if (isoM && D.isValidYMD(isoM[0])) {
-      dateVal = isoM[0];
-    } else if (dmyM) {
-      var yr = +dmyM[3];
-      if (yr < 100) yr += 2000;
-      var cand = D.ymd(yr, +dmyM[2], +dmyM[1]);
-      if (D.isValidYMD(cand)) dateVal = cand;
-    }
-
-    var noteMatch = /\b(?:to|at|vpa|merchant|info[:\s]+)\s+([A-Za-z0-9 &._'-]{2,36}?)(?=\s+(?:on|ref|utr|avl|bal|from|using|via|dated)\b|[.,;]|$)/i.exec(text);
-    var note = noteMatch ? noteMatch[1].replace(/^(?:upi[/:\s-]*)/i, '').trim() : '';
-
-    // Match existing account names or credit card keywords
-    var acId = state && state.acc && state.acc.length ? state.acc[0].id : 'a1';
-    if (state && Array.isArray(state.acc)) {
-      var low = text.toLowerCase();
-      var accMatch = state.acc.filter(function (a) { return low.indexOf(a.name.toLowerCase()) > -1; })[0];
-      if (!accMatch && /\bcredit\s*card\b|\bcc\b/.test(low)) {
-        accMatch = state.acc.filter(function (a) { return a.type === 'credit'; })[0];
-      }
-      if (!accMatch && /\bupi\b|\bwallet\b|\bphonepe\b|\bgpay\b/.test(low)) {
-        accMatch = state.acc.filter(function (a) { return a.type === 'wallet' || a.type === 'bank'; })[0];
-      }
-      if (accMatch) acId = accMatch.id;
-    }
-
-    var cat = null;
-    var learned = guessMerchantMatch(state, note || text);
-    if (learned && learned.t === t) cat = learned.c;
-
-    if (!cat && state && state.cats) {
-      var catMap = t === 'i' ? state.cats.i : state.cats.e;
-      var pickIfExists = function (names) {
-        for (var i = 0; i < names.length; i++) {
-          var key = Object.keys(catMap).filter(function (k) { return k.toLowerCase() === names[i]; })[0];
-          if (key) return key;
-        }
-        return null;
-      };
-      var combined = (note + ' ' + text).toLowerCase();
-      if (t === 'i') {
-        if (/salary|payroll|stipend/.test(combined)) cat = pickIfExists(['salary']);
-        else if (/dividend|interest|mutual/.test(combined)) cat = pickIfExists(['investments', 'bonus', 'other']);
-        else if (/refund|reversal|cashback/.test(combined)) cat = pickIfExists(['refund', 'refunds', 'bonus', 'other']);
-      } else {
-        if (/blinkit|zepto|instamart|bigbasket|grocery|supermarket/.test(combined)) cat = pickIfExists(['groceries', 'food']);
-        else if (/coffee|chai|cafe|starbucks|bakery/.test(combined)) cat = pickIfExists(['coffee', 'food']);
-        else if (/swiggy|zomato|food|restaurant|hotel|pizza|biryani|lunch|dinner/.test(combined)) cat = pickIfExists(['food']);
-        else if (/petrol|diesel|fuel|hpcl|iocl|bpcl|shell/.test(combined)) cat = pickIfExists(['fuel', 'transport', 'car']);
-        else if (/uber|ola|rapido|metro|irctc|auto|cab/.test(combined)) cat = pickIfExists(['transport', 'transportation', 'car']);
-        else if (/amazon|flipkart|myntra|ajio|nykaa|store|shop/.test(combined)) cat = pickIfExists(['shopping']);
-        else if (/rent|landlord|society/.test(combined)) cat = pickIfExists(['rent', 'bills']);
-        else if (/netflix|spotify|youtube|prime|hotstar|icloud|subscription/.test(combined)) cat = pickIfExists(['subscriptions', 'fun', 'entertainment']);
-        else if (/electricity|bescom|airtel|jio|vi|wifi|broadband|recharge|bill/.test(combined)) cat = pickIfExists(['bills', 'electricity']);
-        else if (/gym|cult|fitness|yoga/.test(combined)) cat = pickIfExists(['fitness', 'health', 'gym']);
-        else if (/pharmacy|medplus|apollo|pharmeasy|clinic|doctor/.test(combined)) cat = pickIfExists(['health']);
-        else if (/bookmyshow|pvr|inox|movie/.test(combined)) cat = pickIfExists(['fun', 'entertainment']);
-        else if (/udemy|coursera|tuition|books|exam/.test(combined)) cat = pickIfExists(['education']);
-      }
-      if (!cat) cat = Object.keys(catMap)[0] || 'Other';
-    }
-
-    return { a: Math.round(amt * 100) / 100, t: t, ac: acId, c: cat || 'Other', n: note, d: dateVal };
-  }
-
   function seedDemoData(state, refToday) {
     var today = refToday || D.todayStr();
     var p = D.parseYMD(today);
@@ -664,7 +582,6 @@
     creditCardDueInfo: creditCardDueInfo,
     sortTxDesc: sortTxDesc,
     guessMerchantMatch: guessMerchantMatch,
-    parseAlertSMS: parseAlertSMS,
     seedDemoData: seedDemoData
   };
 })(typeof window !== 'undefined' ? window : globalThis);

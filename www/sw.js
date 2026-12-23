@@ -1,4 +1,4 @@
-const CACHE_NAME = 'monitry-v3.7.1';
+const CACHE_NAME = 'monitry-v3.9.2';
 const ASSETS = [
   './',
   './index.html',
@@ -15,6 +15,8 @@ const ASSETS = [
   './js/dates.js',
   './js/store.js',
   './js/csv.js',
+  './js/receipt.js',
+  './js/voice.js',
   './js/charts.js',
   './js/views/home.js',
   './js/views/calendar.js',

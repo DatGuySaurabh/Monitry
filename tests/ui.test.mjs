@@ -37,6 +37,7 @@ function bootApp(initialStorage = {}) {
     ['#app', makeElement('app', 'main')],
     ['#nav', makeElement('nav', 'nav')],
     ['#fab', makeElement('fab', 'button')],
+    ['#voice-fab', makeElement('voice-fab', 'button')],
     ['#sheet-dialog', makeElement('sheet-dialog', 'dialog')],
     ['#shin', makeElement('shin', 'div')],
     ['#confirm-dialog', makeElement('confirm-dialog', 'dialog')],
@@ -50,7 +51,8 @@ function bootApp(initialStorage = {}) {
   ]);
 
   const dynamicInputs = {
-    '#sms-inp': makeElement('sms-inp', 'textarea'),
+    '#scan-text': makeElement('scan-text', 'textarea'),
+    '#voice-text': makeElement('voice-text', 'input'),
     '#merchant-guess': makeElement('merchant-guess', 'div'),
     '#pf-name': makeElement('pf-name', 'input'),
     '#pf-title': makeElement('pf-title', 'input'),
@@ -148,6 +150,8 @@ function bootApp(initialStorage = {}) {
     'www/js/dates.js',
     'www/js/store.js',
     'www/js/csv.js',
+    'www/js/receipt.js',
+    'www/js/voice.js',
     'www/js/charts.js',
     'www/js/views/home.js',
     'www/js/views/calendar.js',
@@ -249,11 +253,15 @@ test('Modular UI renders all tabs, collapsible category/account dropdowns, Theme
   assert.match(app.innerHTML, /Period net/);
   assert.equal(app.innerHTML.includes('Opening:'), false);
   assert.equal(app.innerHTML.includes('incl. opening'), false);
+  assert.match(app.innerHTML, /pot-glance/);
   assert.equal(app.innerHTML.includes('pot-stats-panel'), false);
+  assert.equal(ctx.elements.get('#voice-fab').style.display, 'grid');
+  assert.equal(app.className, 'is-home');
 
   // Clicking the pot expands interactive stats (without account cards), clicking again collapses
   ctx.clickAction('toggle-pot-cards');
   assert.match(app.innerHTML, /pot-stats-panel/);
+  assert.equal(app.innerHTML.includes('pot-glance'), false);
   assert.match(app.innerHTML, /pot-gauge-svg/);
   assert.match(app.innerHTML, /Deposited/);
   assert.match(app.innerHTML, /Withdrawn/);
@@ -362,12 +370,36 @@ test('Modular UI renders all tabs, collapsible category/account dropdowns, Theme
   ctx.clickAction('tx-acc', { 'data-field': 'ac', 'data-val': 'a1' });
   assert.equal(shin.innerHTML.includes('data-action="tx-acc"'), false);
 
-  // SMS alert quick parse
-  ctx.clickAction('toggle-sms');
-  ctx.dynamicInputs['#sms-inp'].value = 'INR 320 spent on Credit card at Cafe Coffee Day on 16-12-2026';
-  ctx.clickAction('parse-sms');
-  assert.equal(ctx.dynamicInputs['#amt'].value, '');
-  assert.match(shin.innerHTML, /320/);
+  // Payment screenshot scanner (replaces SMS fill)
+  assert.equal(shin.innerHTML.includes('Paste SMS'), false);
+  assert.equal(shin.innerHTML.includes('toggle-sms'), false);
+  ctx.clickAction('toggle-scan');
+  assert.match(shin.innerHTML, /id="scan-panel"/);
+  assert.match(shin.innerHTML, /id="scan-file"/);
+  ctx.dynamicInputs['#scan-text'].value = 'G Pay\nPayment Successful\n₹1,500\nPaid to\nRahul Sharma\n21 Nov 2026, 10:30 AM\nPayment Method\nBank of Baroda - XXXX 1234';
+  ctx.clickAction('parse-receipt-text');
+  assert.match(shin.innerHTML, /scan-summary/);
+  assert.match(shin.innerHTML, /G Pay/);
+  assert.match(shin.innerHTML, /1500/);
+  assert.match(shin.innerHTML, /Rahul Sharma/);
+  ctx.clickAction('apply-receipt');
+  assert.equal(shin.innerHTML.includes('id="scan-panel"'), false);
+
+  // Voice entry flow via small floating #voice-fab icon on Home
+  assert.equal(ctx.elements.get('#voice-fab').style.display, 'grid');
+  ctx.elements.get('#voice-fab').listeners.click.forEach((fn) => fn());
+  assert.equal(ctx.elements.get('#sheet-dialog').open, true);
+  assert.match(shin.innerHTML, /id="voice-panel"/);
+  assert.match(shin.innerHTML, /voice-mic-btn/);
+  ctx.dynamicInputs['#voice-text'].value = 'I transferred 500 from Current account to Rahul for food';
+  ctx.clickAction('parse-voice-text');
+  assert.match(shin.innerHTML, /Rahul · food/);
+  assert.match(shin.innerHTML, /Food/);
+  ctx.dynamicInputs['#voice-text'].value = 'paid 250 from cash note office lunch';
+  ctx.clickAction('parse-voice-text');
+  assert.match(shin.innerHTML, /office lunch/);
+  ctx.clickAction('apply-voice');
+  assert.equal(shin.innerHTML.includes('id="voice-panel"'), false);
   ctx.clickAction('close-sheet');
 
   // Open FAB -> split bill transaction
@@ -419,6 +451,8 @@ test('Modular UI renders all tabs, collapsible category/account dropdowns, Theme
 
   // Calendar tab uses intensity-gradient income/expense & mixed color cells
   ctx.clickAction('nav', { 'data-tab': 'cal' });
+  assert.equal(ctx.elements.get('#voice-fab').style.display, 'none');
+  assert.equal(app.className, '');
   assert.equal(app.innerHTML.includes('cal-spike-svg'), false);
   assert.match(app.innerHTML, /linear-gradient\((155|135)deg/);
   assert.match(app.innerHTML, /--cal-sp|--cal-in/);

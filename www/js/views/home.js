@@ -289,6 +289,22 @@
       IC.svg(hide ? 'eyeOff' : 'eye', 15) + '</button>' +
       '</div>';
 
+    if (!expanded) {
+      html += '<div class="pot-glance">' +
+        '<button type="button" class="pot-glance-btn' + (ui.filterType === 'e' ? ' active' : '') + '" data-action="set-ftype" data-val="' + (ui.filterType === 'e' ? '' : 'e') + '">' +
+        '<span class="stat-dot" style="background:var(--sp)"></span>' +
+        '<span class="k">Spent</span>' +
+        '<b class="num sp">' + msk('−' + ST.formatMoney(E, state.set)) + '</b>' +
+        '</button>' +
+        '<span class="pot-glance-sep" aria-hidden="true"></span>' +
+        '<button type="button" class="pot-glance-btn' + (ui.filterType === 'i' ? ' active' : '') + '" data-action="set-ftype" data-val="' + (ui.filterType === 'i' ? '' : 'i') + '">' +
+        '<span class="stat-dot" style="background:var(--in)"></span>' +
+        '<span class="k">Income</span>' +
+        '<b class="num in">' + msk('+' + ST.formatMoney(I, state.set)) + '</b>' +
+        '</button>' +
+        '</div>';
+    }
+
     if (expanded) {
       var expTx = L.filter(function (t) { return t.t === 'e' && (!accFilter || t.ac === accFilter); });
       var incTx = L.filter(function (t) { return t.t === 'i' && (!accFilter || t.ac === accFilter); });

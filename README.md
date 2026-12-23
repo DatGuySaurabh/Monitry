@@ -2,7 +2,7 @@
 
 An offline-first personal expense tracker for **Web / PWA** and **Android (Capacitor)** — built with plain HTML, CSS, and vanilla JavaScript, with all data stored locally on your device.
 
-- **Version:** `3.5.0` (`package.json`) · **Service Worker Cache:** `monitry-v3.7.1`
+- **Version:** `3.5.0` (`package.json`) · **Service Worker Cache:** `monitry-v3.9.2`
 - **Currencies:** `₹` INR, `$` USD, `€` EUR
 - **Storage:** 100% local (`localStorage` — no backend, no account signup, no analytics)
 
@@ -12,7 +12,7 @@ An offline-first personal expense tracker for **Web / PWA** and **Android (Capac
 
 ### Home & Interactive Money Pot
 - Opens on **Day (Today)** by default, with smooth period navigation (`Day`, `Week`, `Month`, `Year`, `All`, `Custom`) and a clickable month/year picker.
-- **Interactive Coin-Filled Money Pot**: Tap the pot to expand live stats (savings-rate gauge, Deposited / Withdrawn / Net flow, inflow vs. outflow bar, daily average, top spend, biggest expense) and quick actions (`Deposit`, `Withdraw`, `Transfer`). Adding a new income or expense triggers a full-screen pot animation with **BUB** dropping or pulling coins out.
+- **Interactive Coin-Filled Money Pot**: Shows balance, period net, and a compact Spent/Income glance strip (tap either stat to filter) when collapsed. Tap the pot to expand live stats (savings-rate gauge, Deposited / Withdrawn / Net flow, inflow vs. outflow bar, daily average, top spend, biggest expense) and quick actions (`Deposit`, `Withdraw`, `Transfer`). Adding a new income or expense triggers a full-screen pot animation with **BUB** dropping or pulling coins out.
 - **Monthly Budget Strip**: Slim progress bar showing exact usage percentage (including `>100%` over-budget states), remaining amount or overshoot, daily allowance, and optional carry-over.
 - **Compact Search & Filters**: Top-bar search toggle supporting text, category, account, and amount operators (`>500`, `<=1000`, etc.), plus compact type/account filter pills and privacy balance masking (`••••••`).
 
@@ -32,7 +32,8 @@ An offline-first personal expense tracker for **Web / PWA** and **Android (Capac
 - Supports **Expense**, **Income**, and **Transfer** entries with collapsible searchable category & account dropdowns and note suggestions.
 - **Built-in Money Keypad**: The amount field uses `inputmode="none" readonly` so tapping it opens the in-app calculator keypad instead of the phone's soft keyboard. Includes quick-add pills (`+50`, `+100`, `+500`, `+1,000`), `C`, `⌫`, `÷`, `×`, `−`, `+`, `=`, `00`, `0`, `.`, `Done`, and a live expression preview (e.g., `120+45` → `= ₹165`).
 - **Split Bills & Repeating Entries**: Split an expense across two categories or schedule daily, weekly, monthly, or yearly recurring transactions.
-- **Local SMS / UPI Alert Parser**: Paste a bank or UPI alert (`Rs`, `INR`, `USD`, `EUR`, `₹`, `$`, `€`, `£`) to auto-fill amount, type, account, category, merchant, and date.
+- **Payment Screenshot Autofill**: Tap **Scan** in the transaction sheet to pick a **G Pay**, **PhonePe**, **BHIM**, or **Paytm** screenshot and auto-fill amount, type, category, account, payee/remark, date, and time. Uses client-side OCR (lazy-loaded `tesseract.js` cached after first use, with dark-mode/banner contrast preprocessing and number-words fallback) plus an editable text box for corrections or offline paste from Google Lens / Live Text.
+- **Voice Entry**: Tap the small floating **Mic** icon on Home (above the bottom dock on the right) or **Voice** inside the transaction sheet and speak naturally (e.g., *"Transferred 8000 from Current account to Savings"*, *"Transfer money 500 note rent"*, *"I transferred 500 from Bank to Rahul for food"*, *"Paid 250 from Cash note office lunch"*). Extracts explicit `note` / `remark` / `memo` clauses, reliably classifies transfers vs. expenses paid to a person, handles spoken numbers/shorthand (`5k`, `five hundred`) and relative dates/times, and includes an editable transcript fallback when the Web Speech API isn't available.
 - **Merchant Memory & Undo**: Remembers prior category/account choices by note text and shows an undo toast after deleting a transaction.
 
 ### Calendar
@@ -168,7 +169,7 @@ Monitry/
 └── www/
     ├── index.html                 # App shell, dock/FAB, and native <dialog> containers
     ├── manifest.json              # PWA manifest
-    ├── sw.js                      # Offline Service Worker (monitry-v3.7.1)
+    ├── sw.js                      # Offline Service Worker (monitry-v3.9.2)
     ├── icons/                     # SVG + 192px/512px PNG app icons
     ├── css/
     │   ├── themes.css             # 10 Light & Dark palettes
@@ -179,8 +180,10 @@ Monitry/
         ├── icons.js               # Geometric SVG icon library & resolvers
         ├── graphics.js            # Money pot, bank vault, card art, avatars, BUB & sky icons
         ├── dates.js               # Date/time parsing, ranges, and period formatting
-        ├── store.js               # Normalization, cent-rounded balances, budgets, SMS parser, PIN
+        ├── store.js               # Normalization, cent-rounded balances, budgets, merchant memory, PIN
         ├── csv.js                 # CSV/TSV parser, MyMoney mapper, importer & exporter
+        ├── receipt.js             # G Pay / PhonePe / BHIM / Paytm screenshot OCR & parser
+        ├── voice.js               # Web Speech API voice entry & natural-language parser
         ├── charts.js              # Interactive SVG bar, line, and donut charts
         ├── views/
         │   ├── home.js            # Header, pot hero, BUB brain & Q&A, transactions
