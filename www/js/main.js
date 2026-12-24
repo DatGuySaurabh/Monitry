@@ -708,19 +708,37 @@
       return;
     }
     if (act === 'open-profile') { dlg.openProfileSheet(); return; }
-    if (act === 'toggle-privacy-profile') {
-      state.set.hideBalances = !state.set.hideBalances;
-      saveState();
+    if (act === 'toggle-profile-edit') {
+      if (!ctx.sheetState || ctx.sheetState.kind !== 'profile-view') return;
+      ctx.sheetState.editing = !ctx.sheetState.editing;
+      if (ctx.sheetState.editing) {
+        ctx.sheetState.draftAvatar = state.set.avatar || 'orb';
+        ctx.sheetState.draftName = state.set.userName || '';
+        ctx.sheetState.draftTitle = state.set.appTitle || C.APP_NAME;
+      }
       dlg.drawProfileSheet();
-      render();
       return;
     }
-    if (act === 'profile-theme-mode') {
-      state.set.theme = btn.getAttribute('data-val');
-      applyTheme(state.set.theme, state.set.palette);
-      saveState();
+    if (act === 'pick-profile-avatar') {
+      if (!ctx.sheetState || ctx.sheetState.kind !== 'profile-view') return;
+      if ($('#pf-modal-name')) ctx.sheetState.draftName = $('#pf-modal-name').value || '';
+      if ($('#pf-modal-title')) ctx.sheetState.draftTitle = $('#pf-modal-title').value || '';
+      ctx.sheetState.draftAvatar = btn.getAttribute('data-val') || 'orb';
       dlg.drawProfileSheet();
+      return;
+    }
+    if (act === 'save-profile-modal') {
+      if (!ctx.sheetState || ctx.sheetState.kind !== 'profile-view') return;
+      var mName = $('#pf-modal-name') ? $('#pf-modal-name').value : ctx.sheetState.draftName;
+      var mTitle = $('#pf-modal-title') ? $('#pf-modal-title').value : ctx.sheetState.draftTitle;
+      state.set.avatar = ctx.sheetState.draftAvatar || state.set.avatar || 'orb';
+      state.set.userName = String(mName || '').trim().slice(0, 32);
+      state.set.appTitle = String(mTitle || '').trim().slice(0, 24) || C.APP_NAME;
+      ctx.sheetState.editing = false;
+      saveState();
       render();
+      dlg.drawProfileSheet();
+      showToast('Profile saved');
       return;
     }
     if (act === 'open-settings-from-profile') {

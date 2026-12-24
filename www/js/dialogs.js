@@ -395,47 +395,89 @@
     }
 
     function openProfileSheet() {
-      ctx.sheetState = { kind: 'profile-view' };
+      ctx.sheetState = {
+        kind: 'profile-view',
+        editing: false,
+        draftAvatar: ctx.state.set.avatar || 'orb',
+        draftName: ctx.state.set.userName || '',
+        draftTitle: ctx.state.set.appTitle || C.APP_NAME
+      };
       drawProfileSheet();
       openSheetDialog();
     }
 
     function drawProfileSheet() {
       var state = ctx.state;
+      var s = ctx.sheetState || {
+        kind: 'profile-view',
+        editing: false,
+        draftAvatar: state.set.avatar || 'orb',
+        draftName: state.set.userName || '',
+        draftTitle: state.set.appTitle || C.APP_NAME
+      };
       var curPal = C.THEMES.filter(function (t) { return t.id === state.set.palette; })[0] || C.THEMES[0];
+      var palSw = (state.set.theme === 'light' ? curPal.light : curPal.dark) || { accent: 'var(--acc)' };
       var curName = state.set.currency === '$' ? 'USD ($)' : state.set.currency === '€' ? 'EUR (€)' : 'INR (₹)';
-      var hide = Boolean(state.set.hideBalances);
+      var bub = H.buildBubContext(state, ctx.ui);
+      var appTitle = state.set.appTitle || C.APP_NAME;
+      var displayName = state.set.userName || 'Your Profile';
+
+      if (s.editing) {
+        var avLabels = S.GRAPHICS.AVATAR_LABELS || {};
+        var draftAv = s.draftAvatar || state.set.avatar || 'orb';
+        var draftTitle = s.draftTitle !== undefined ? s.draftTitle : appTitle;
+        var draftName = s.draftName !== undefined ? s.draftName : (state.set.userName || '');
+        $('#shin').innerHTML =
+          '<div class="sheet-head"><h1 id="sheet-title" style="font-size:18px">Edit profile</h1>' +
+          '<button type="button" class="pill-btn" data-action="toggle-profile-edit">Cancel</button></div>' +
+          '<div class="profile-hero profile-hero-compact">' +
+          '<div class="profile-avatar-ring">' + S.GRAPHICS.renderAvatar(draftAv, 68) + '</div>' +
+          '<div class="profile-hero-name">' + ST.esc(draftName || 'Your Profile') + '</div>' +
+          '<div class="profile-hero-sub">' + ST.esc(draftTitle || C.APP_NAME) + '</div>' +
+          '</div>' +
+          '<label>Choose avatar <span class="k" style="font-weight:500">(' + C.AVATARS.length + ' styles)</span></label>' +
+          '<div class="avatar-picker-grid in-sheet">' + C.AVATARS.map(function (av) {
+            var isOn = draftAv === av;
+            return '<button type="button" class="avatar-tile' + (isOn ? ' on' : '') + '" data-action="pick-profile-avatar" data-val="' + av + '" aria-pressed="' + (isOn ? 'true' : 'false') + '">' +
+              S.GRAPHICS.renderAvatar(av, 38) +
+              '<span>' + ST.esc(avLabels[av] || av) + '</span></button>';
+          }).join('') + '</div>' +
+          '<label for="pf-modal-name">Display name (optional)</label>' +
+          '<input id="pf-modal-name" placeholder="e.g. Saurabh" value="' + ST.esc(draftName) + '">' +
+          '<label for="pf-modal-title">App / ledger title</label>' +
+          '<input id="pf-modal-title" placeholder="' + ST.esc(C.APP_NAME) + '" value="' + ST.esc(draftTitle) + '">' +
+          '<div class="profile-edit-actions">' +
+          '<button type="button" class="btn" data-action="save-profile-modal">Save profile</button>' +
+          '<button type="button" class="btn alt" data-action="toggle-profile-edit">Cancel</button>' +
+          '</div>';
+        return;
+      }
+
       $('#shin').innerHTML =
         '<div class="sheet-head"><h1 id="sheet-title" style="font-size:18px">Profile</h1>' +
-        '<button type="button" class="pill-btn" data-action="close-sheet">Close</button></div>' +
-        '<div class="profile-view-card">' +
-        S.GRAPHICS.renderAvatar(state.set.avatar, 56) +
-        '<div class="profile-view-main">' +
-        '<b>' + ST.esc(state.set.userName || 'Your Profile') + '</b>' +
-        '<div class="k">' + ST.esc(state.set.appTitle || C.APP_NAME) + ' · 100% local &amp; offline</div>' +
+        '<div style="display:flex;align-items:center;gap:6px">' +
+        '<button type="button" class="pill-btn primary" data-action="toggle-profile-edit">' + IC.svg('edit', 13) + ' Edit</button>' +
+        '<button type="button" class="pill-btn" data-action="close-sheet">Close</button>' +
+        '</div></div>' +
+        '<div class="profile-hero">' +
+        '<div class="profile-avatar-ring">' + S.GRAPHICS.renderAvatar(state.set.avatar, 78) + '</div>' +
+        '<div class="profile-hero-name">' + ST.esc(displayName) + '</div>' +
+        '<div class="profile-hero-sub">' + ST.esc(appTitle) + ' · Local &amp; Private</div>' +
         '</div>' +
+        '<div class="profile-kpi-row">' +
+        '<div class="profile-kpi"><b class="num">' + state.acc.length + '</b><span>Accounts</span></div>' +
+        '<div class="profile-kpi"><b class="num">' + state.tx.length + '</b><span>Entries</span></div>' +
+        '<div class="profile-kpi"><b class="num">' + bub.streakDays + 'd</b><span>Streak</span></div>' +
         '</div>' +
-        '<div class="profile-view-stats">' +
-        '<div><span class="k">Currency</span><b>' + ST.esc(curName) + '</b></div>' +
-        '<div><span class="k">Theme</span><b>' + ST.esc(curPal.name) + '</b></div>' +
-        '<div><span class="k">Accounts</span><b class="num">' + state.acc.length + '</b></div>' +
-        '<div><span class="k">Entries</span><b class="num">' + state.tx.length + '</b></div>' +
+        '<div class="profile-meta-list">' +
+        '<div class="profile-meta-row"><span class="k">Currency</span><b>' + ST.esc(curName) + '</b></div>' +
+        '<div class="profile-meta-row"><span class="k">Palette</span><b class="profile-pal-badge"><i style="background:' + ST.esc(palSw.accent) + '"></i>' + ST.esc(curPal.name) + '</b></div>' +
+        '<div class="profile-meta-row"><span class="k">Storage</span><b>On-device only</b></div>' +
         '</div>' +
-        '<details class="profile-quick-sec" open>' +
-        '<summary>Quick settings</summary>' +
-        '<div class="profile-quick-body">' +
-        '<div class="profile-quick-row">' +
-        '<span>Hide balances</span>' +
-        '<button type="button" class="pill-btn' + (hide ? ' primary' : '') + '" data-action="toggle-privacy-profile">' + (hide ? 'Hidden' : 'Visible') + '</button>' +
-        '</div>' +
-        '<div class="seg" style="margin:8px 0">' +
-        [['system', 'System'], ['dark', 'Dark'], ['light', 'Light']].map(function (m) {
-          return '<button type="button" class="' + (state.set.theme === m[0] ? 'on' : '') + '" data-action="profile-theme-mode" data-val="' + m[0] + '">' + m[1] + '</button>';
-        }).join('') +
-        '</div>' +
-        '<button type="button" class="btn alt" data-action="open-settings-from-profile">Open full Settings →</button>' +
-        '</div></details>' +
-        '<button type="button" class="btn alt" data-action="open-tour" style="margin-top:8px">View welcome card</button>';
+        '<div class="profile-action-row">' +
+        '<button type="button" class="btn alt" data-action="open-settings-from-profile">' + IC.svg('more', 15) + ' Go to Settings</button>' +
+        '<button type="button" class="btn alt" data-action="open-tour">' + IC.svg('sparkles', 15) + ' View welcome card</button>' +
+        '</div>';
     }
 
     function openBubSheet() {

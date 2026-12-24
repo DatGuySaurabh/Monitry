@@ -82,11 +82,14 @@
     }
 
     if (sec === 'profile') {
+      var avLabels = S.GRAPHICS.AVATAR_LABELS || {};
       html += '<div class="card"><h2>Edit profile &amp; identity</h2>' +
-        '<label>Choose geometric avatar</label>' +
-        '<div class="chips">' + C.AVATARS.map(function (av) {
-          return '<button type="button" class="' + (set.avatar === av ? 'on' : '') + '" data-action="pick-avatar" data-val="' + av + '" style="padding:5px">' +
-            S.GRAPHICS.renderAvatar(av, 34) + '</button>';
+        '<label>Choose avatar <span class="k" style="font-weight:500">(' + C.AVATARS.length + ' styles)</span></label>' +
+        '<div class="avatar-picker-grid">' + C.AVATARS.map(function (av) {
+          var isOn = set.avatar === av;
+          return '<button type="button" class="avatar-tile' + (isOn ? ' on' : '') + '" data-action="pick-avatar" data-val="' + av + '" aria-pressed="' + (isOn ? 'true' : 'false') + '">' +
+            S.GRAPHICS.renderAvatar(av, 38) +
+            '<span>' + ST.esc(avLabels[av] || av) + '</span></button>';
         }).join('') + '</div>' +
         '<label for="pf-name">Display name (optional)</label>' +
         '<input id="pf-name" placeholder="e.g. Saurabh" value="' + ST.esc(set.userName) + '">' +

@@ -184,7 +184,12 @@
   };
 
   var PRESET_COLORS = ['#e07a3f', '#3a5ba0', '#b5446e', '#6c5b7b', '#2a9d8f', '#d99b26', '#4c9f70', '#be2646', '#2563eb', '#7c3aed', '#0891b2', '#6d7f7c'];
-  var AVATARS = ['orb', 'waves', 'prism', 'leaf', 'peak', 'grid'];
+  var AVATARS = [
+    'orb', 'waves', 'prism', 'leaf', 'peak', 'grid', 'moon', 'sun',
+    'comet', 'lotus', 'compass', 'hex', 'rings', 'flame', 'crown', 'bub',
+    'cat', 'fox', 'owl', 'whale', 'bear', 'planet', 'cloud', 'bolt',
+    'gem', 'flower', 'anchor', 'music'
+  ];
 
   S.CONSTANTS = {
     APP_NAME: 'Monitry',

@@ -56,6 +56,8 @@ function bootApp(initialStorage = {}) {
     '#merchant-guess': makeElement('merchant-guess', 'div'),
     '#pf-name': makeElement('pf-name', 'input'),
     '#pf-title': makeElement('pf-title', 'input'),
+    '#pf-modal-name': makeElement('pf-modal-name', 'input'),
+    '#pf-modal-title': makeElement('pf-modal-title', 'input'),
     '#amt': makeElement('amt', 'input'),
     '#amt-eval': makeElement('amt-eval', 'span'),
     '#nt': makeElement('nt', 'input'),
@@ -274,8 +276,11 @@ test('Modular UI renders all tabs, collapsible category/account dropdowns, Theme
   ctx.clickAction('toggle-pot-cards');
   assert.equal(app.innerHTML.includes('pot-stats-panel'), false);
 
-  // Compact header: search input hidden until topbar magnifying glass tapped
+  // Search icon sits inline on the right of Transactions and toggles search bar below it
   assert.equal(app.innerHTML.includes('id="qs"'), false);
+  assert.match(app.innerHTML, /class="tx-filter-pills"[\s\S]*data-action="toggle-search"/);
+  const topbarHtml = (app.innerHTML.match(/<div class="topbar">[\s\S]*?<\/div><div class="nav-strip-wrap">/) || [''])[0];
+  assert.equal(topbarHtml.includes('toggle-search'), false);
   ctx.clickAction('toggle-search');
   assert.equal(app.innerHTML.includes('id="qs"'), true);
   ctx.clickAction('toggle-search');
@@ -311,20 +316,37 @@ test('Modular UI renders all tabs, collapsible category/account dropdowns, Theme
   assert.equal(app.innerHTML.includes('id="tx-filter-panel"'), false);
   ctx.clickAction('set-ftype', { 'data-val': '' });
 
-  // Home top-right has 3 icons: search, read-only profile, and settings
+  // Home top-right has borderless Profile and Settings (3 vertical lines); search moved inline with Transactions
   assert.match(app.innerHTML, /data-action="toggle-search"/);
   assert.match(app.innerHTML, /data-action="open-profile"/);
+  assert.match(app.innerHTML, /topbar-ghost-btn/);
   assert.match(app.innerHTML, /data-action="nav" data-tab="more"/);
+  assert.match(app.innerHTML, /M6\.5 4v16M12 4v16M17\.5 4v16/);
   assert.equal(app.innerHTML.includes('home-overflow-menu'), false);
 
-  // Profile modal is read-only (no edit inputs) and expands quick settings
+  // Profile modal has classy hero, Go to Settings, View welcome card, and in-place Edit (no quick settings toggles)
   ctx.clickAction('open-profile');
   assert.equal(ctx.elements.get('#sheet-dialog').open, true);
-  assert.match(shin.innerHTML, /profile-view-card/);
-  assert.match(shin.innerHTML, /profile-quick-sec/);
-  assert.equal(shin.innerHTML.includes('id="pf-name"'), false);
-  assert.equal(shin.innerHTML.includes('save-profile'), false);
-  assert.equal(shin.innerHTML.includes('open-themes'), false);
+  assert.match(shin.innerHTML, /profile-hero/);
+  assert.match(shin.innerHTML, /profile-kpi-row/);
+  assert.match(shin.innerHTML, /profile-meta-list/);
+  assert.match(shin.innerHTML, /Go to Settings/);
+  assert.match(shin.innerHTML, /open-settings-from-profile/);
+  assert.match(shin.innerHTML, /View welcome card/);
+  assert.match(shin.innerHTML, /toggle-profile-edit/);
+  assert.equal(shin.innerHTML.includes('profile-quick-sec'), false);
+  assert.equal(shin.innerHTML.includes('toggle-privacy-profile'), false);
+  assert.equal(shin.innerHTML.includes('profile-theme-mode'), false);
+  assert.equal(shin.innerHTML.includes('id="pf-modal-name"'), false);
+  ctx.clickAction('toggle-profile-edit');
+  assert.match(shin.innerHTML, /id="pf-modal-name"/);
+  assert.match(shin.innerHTML, /28 styles/);
+  ctx.clickAction('pick-profile-avatar', { 'data-val': 'fox' });
+  ctx.dynamicInputs['#pf-modal-name'].value = 'Saurabh';
+  ctx.clickAction('save-profile-modal');
+  assert.equal(shin.innerHTML.includes('id="pf-modal-name"'), false);
+  assert.match(shin.innerHTML, /Saurabh/);
+  assert.match(shin.innerHTML, /#ea580c/);
   ctx.clickAction('close-sheet');
 
   // Open FAB -> category & account lists are collapsed inside dropdowns until clicked open
@@ -541,14 +563,19 @@ test('Modular UI renders all tabs, collapsible category/account dropdowns, Theme
   assert.match(app.innerHTML, /settings-menu-group/);
   assert.equal(app.innerHTML.includes('id="bud"'), false);
 
-  // Edit profile inside Settings -> Profile
+  // Edit profile inside Settings -> Profile (28 avatars including BUB)
   ctx.clickAction('set-settings-sec', { 'data-val': 'profile' });
-  ctx.clickAction('pick-avatar', { 'data-val': 'leaf' });
+  assert.match(app.innerHTML, /avatar-picker-grid/);
+  assert.match(app.innerHTML, /28 styles/);
+  assert.match(app.innerHTML, /data-val="bub"/);
+  assert.match(app.innerHTML, /data-val="whale"/);
+  ctx.clickAction('pick-avatar', { 'data-val': 'bub' });
   ctx.dynamicInputs['#pf-name'].value = 'Saurabh';
   ctx.dynamicInputs['#pf-title'].value = 'Monitry';
   ctx.clickAction('save-profile');
   ctx.clickAction('open-profile');
   assert.match(shin.innerHTML, /Saurabh/);
+  assert.match(shin.innerHTML, /#6ee7e7/);
   ctx.clickAction('close-sheet');
 
   // 3 Currencies inside Settings -> Currency & Calendar

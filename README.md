@@ -2,7 +2,7 @@
 
 An offline-first personal expense tracker for **Web / PWA** and **Android (Capacitor)** — built with plain HTML, CSS, and vanilla JavaScript, with all data stored locally on your device.
 
-- **Version:** `3.5.0` (`package.json`) · **Service Worker Cache:** `monitry-v3.9.2`
+- **Version:** `3.5.0` (`package.json`) · **Service Worker Cache:** `monitry-v3.9.5`
 - **Currencies:** `₹` INR, `$` USD, `€` EUR
 - **Storage:** 100% local (`localStorage` — no backend, no account signup, no analytics)
 
@@ -14,7 +14,7 @@ An offline-first personal expense tracker for **Web / PWA** and **Android (Capac
 - Opens on **Day (Today)** by default, with smooth period navigation (`Day`, `Week`, `Month`, `Year`, `All`, `Custom`) and a clickable month/year picker.
 - **Interactive Coin-Filled Money Pot**: Shows balance, period net, and a compact Spent/Income glance strip (tap either stat to filter) when collapsed. Tap the pot to expand live stats (savings-rate gauge, Deposited / Withdrawn / Net flow, inflow vs. outflow bar, daily average, top spend, biggest expense) and quick actions (`Deposit`, `Withdraw`, `Transfer`). Adding a new income or expense triggers a full-screen pot animation with **BUB** dropping or pulling coins out.
 - **Monthly Budget Strip**: Slim progress bar showing exact usage percentage (including `>100%` over-budget states), remaining amount or overshoot, daily allowance, and optional carry-over.
-- **Compact Search & Filters**: Top-bar search toggle supporting text, category, account, and amount operators (`>500`, `<=1000`, etc.), plus compact type/account filter pills and privacy balance masking (`••••••`).
+- **Inline Search & Filters**: Search icon sits inline on the right of the **Transactions** row beside compact type/account filter pills, expanding a search bar directly beneath (supporting text, category, account, and amount operators like `>500` or `<=1000`), plus privacy balance masking (`••••••`).
 
 ### BUB — Local Penguin Assistant
 - Sits beside the heading on **Home**, **Calendar**, **Insights**, **Accounts**, and **Settings**.
@@ -54,7 +54,7 @@ An offline-first personal expense tracker for **Web / PWA** and **Android (Capac
 
 ### Settings Hub & Theme Studio
 Divided into focused sub-pages:
-- **Profile & identity** — Geometric avatar picker, display name, and app/ledger title (Home top-right Profile icon opens a read-only summary with quick settings).
+- **Profile & identity** — 28-avatar picker (geometric marks, animals, celestial emblems, and BUB), display name, and app/ledger title. Home top-right borderless Profile & 3-vertical-lines Settings icons open a Profile page with a layered gradient hero, Accounts/Entries/Streak KPIs, currency/palette/storage info, **Go to Settings**, **View welcome card**, and an in-place **Edit** mode right on the page.
 - **Themes & appearance** — `System`, `Dark`, or `Light` mode plus **Theme Studio** with 10 dual-mode palettes.
 - **Currency & calendar** — `INR (₹)`, `USD ($)`, `EUR (€)` and week start (`Monday` / `Sunday`).
 - **Budgets & carry over** — Overall monthly budget, per-category budgets, balance carry-over, and budget carry-over toggles.
@@ -169,7 +169,7 @@ Monitry/
 └── www/
     ├── index.html                 # App shell, dock/FAB, and native <dialog> containers
     ├── manifest.json              # PWA manifest
-    ├── sw.js                      # Offline Service Worker (monitry-v3.9.2)
+    ├── sw.js                      # Offline Service Worker (monitry-v3.9.5)
     ├── icons/                     # SVG + 192px/512px PNG app icons
     ├── css/
     │   ├── themes.css             # 10 Light & Dark palettes

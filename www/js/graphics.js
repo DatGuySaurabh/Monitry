@@ -2,24 +2,125 @@
   'use strict';
   var S = (globalScope.Spendly = globalScope.Spendly || {});
 
+  var AVATAR_LABELS = {
+    orb: 'Orb',
+    waves: 'Waves',
+    prism: 'Prism',
+    leaf: 'Leaf',
+    peak: 'Peak',
+    grid: 'Grid',
+    moon: 'Moon',
+    sun: 'Sun',
+    comet: 'Comet',
+    lotus: 'Lotus',
+    compass: 'Compass',
+    hex: 'Hex',
+    rings: 'Rings',
+    flame: 'Spark',
+    crown: 'Crown',
+    bub: 'BUB',
+    cat: 'Cat',
+    fox: 'Fox',
+    owl: 'Owl',
+    whale: 'Whale',
+    bear: 'Bear',
+    planet: 'Saturn',
+    cloud: 'Cloud',
+    bolt: 'Bolt',
+    gem: 'Gem',
+    flower: 'Bloom',
+    anchor: 'Anchor',
+    music: 'Note'
+  };
+
   function renderAvatar(id, size) {
     var sz = size || 28;
     var key = id || 'orb';
     var inner = '';
+    var bg = 'var(--card-2)';
     if (key === 'waves') {
-      inner = '<path d="M4 18c4-5 8 5 12 0s8 5 12 0" stroke="var(--acc)" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M4 12c4-5 8 5 12 0s8 5 12 0" stroke="var(--ink)" stroke-opacity="0.55" stroke-width="1.8" fill="none" stroke-linecap="round"/>';
+      bg = 'linear-gradient(155deg, color-mix(in oklab, var(--acc) 16%, var(--card-2)), var(--card-2))';
+      inner = '<path d="M3 19c4-5 8 5 12 0s8 5 14 0" stroke="var(--acc)" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M3 12.5c4-5 8 5 12 0s8 5 14 0" stroke="var(--ink)" stroke-opacity="0.52" stroke-width="1.8" fill="none" stroke-linecap="round"/>';
     } else if (key === 'prism') {
-      inner = '<polygon points="16,5 26,24 6,24" fill="var(--acc)" fill-opacity="0.22" stroke="var(--acc)" stroke-width="2" stroke-linejoin="round"/><line x1="16" y1="5" x2="16" y2="24" stroke="var(--acc)" stroke-width="1.6"/>';
+      bg = 'linear-gradient(160deg, color-mix(in oklab, var(--acc) 12%, var(--card-2)), var(--card-2))';
+      inner = '<polygon points="16,5 26,24 6,24" fill="var(--acc)" fill-opacity="0.22" stroke="var(--acc)" stroke-width="2" stroke-linejoin="round"/><line x1="16" y1="5" x2="16" y2="24" stroke="var(--acc)" stroke-width="1.5"/>';
     } else if (key === 'leaf') {
+      bg = 'linear-gradient(150deg, color-mix(in oklab, var(--in) 14%, var(--card-2)), var(--card-2))';
       inner = '<path d="M8 24C8 13 15 7 25 7c0 10-6 17-17 17z" fill="var(--acc)" fill-opacity="0.24" stroke="var(--acc)" stroke-width="2" stroke-linejoin="round"/><path d="M8 24L20 12" stroke="var(--acc)" stroke-width="1.6" stroke-linecap="round"/>';
     } else if (key === 'peak') {
-      inner = '<path d="M4 23l8-11 5 6 4-5 7 10z" fill="var(--acc)" fill-opacity="0.24" stroke="var(--acc)" stroke-width="2" stroke-linejoin="round"/>';
+      bg = 'linear-gradient(180deg, color-mix(in oklab, var(--acc) 15%, var(--card-2)), var(--card-2))';
+      inner = '<circle cx="22.5" cy="9.5" r="2.2" fill="var(--warn)" fill-opacity="0.85"/><path d="M4 23l8-11 5 6 4-5 7 10z" fill="var(--acc)" fill-opacity="0.25" stroke="var(--acc)" stroke-width="2" stroke-linejoin="round"/>';
     } else if (key === 'grid') {
-      inner = '<rect x="7" y="7" width="7.5" height="7.5" rx="2" fill="var(--acc)"/><rect x="17.5" y="7" width="7.5" height="7.5" rx="2" fill="var(--acc)" fill-opacity="0.35"/><rect x="7" y="17.5" width="7.5" height="7.5" rx="2" fill="var(--acc)" fill-opacity="0.35"/><rect x="17.5" y="17.5" width="7.5" height="7.5" rx="2" fill="var(--acc)" fill-opacity="0.7"/>';
+      inner = '<rect x="7" y="7" width="7.5" height="7.5" rx="2" fill="var(--acc)"/><rect x="17.5" y="7" width="7.5" height="7.5" rx="2" fill="var(--acc)" fill-opacity="0.35"/><rect x="7" y="17.5" width="7.5" height="7.5" rx="2" fill="var(--acc)" fill-opacity="0.35"/><rect x="17.5" y="17.5" width="7.5" height="7.5" rx="2" fill="var(--acc)" fill-opacity="0.72"/>';
+    } else if (key === 'moon') {
+      bg = 'linear-gradient(145deg, color-mix(in oklab, #3b5998 22%, var(--card-2)), var(--card-2))';
+      inner = '<path d="M19.5 6.8a8.6 8.6 0 1 0 5.7 13.8 7 7 0 0 1-5.7-13.8z" fill="var(--acc)" fill-opacity="0.28" stroke="var(--acc)" stroke-width="1.9" stroke-linejoin="round"/><path d="M22 7.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z" fill="var(--warn)"/>';
+    } else if (key === 'sun') {
+      bg = 'linear-gradient(145deg, color-mix(in oklab, var(--warn) 18%, var(--card-2)), var(--card-2))';
+      inner = '<circle cx="16" cy="16" r="5.2" fill="var(--warn)" fill-opacity="0.35" stroke="var(--warn)" stroke-width="2"/><path d="M16 5.5v2.4M16 24.1v2.4M5.5 16h2.4M24.1 16h2.4M8.6 8.6l1.7 1.7M21.7 21.7l1.7 1.7M23.4 8.6l-1.7 1.7M10.3 21.7l-1.7 1.7" stroke="var(--warn)" stroke-width="1.9" stroke-linecap="round"/>';
+    } else if (key === 'comet') {
+      bg = 'linear-gradient(135deg, color-mix(in oklab, var(--acc) 18%, var(--card-2)), var(--card-2))';
+      inner = '<path d="M7 25L18.5 13.5" stroke="var(--acc)" stroke-opacity="0.45" stroke-width="2.4" stroke-linecap="round"/><path d="M11 26L20.5 16.5" stroke="var(--acc)" stroke-opacity="0.28" stroke-width="1.6" stroke-linecap="round"/><circle cx="21" cy="11" r="4.5" fill="var(--acc)" fill-opacity="0.28" stroke="var(--acc)" stroke-width="1.9"/><circle cx="22" cy="10" r="1.4" fill="var(--warn)"/>';
+    } else if (key === 'lotus') {
+      bg = 'linear-gradient(160deg, color-mix(in oklab, var(--sp) 14%, var(--card-2)), var(--card-2))';
+      inner = '<path d="M16 7c3 4 3.5 9.5 0 14.5-3.5-5-3-10.5 0-14.5z" fill="var(--acc)" fill-opacity="0.28" stroke="var(--acc)" stroke-width="1.7" stroke-linejoin="round"/><path d="M16 21.5c-4.5-1.5-8.5-5.2-8.5-9.5 3.6.5 6.8 3.2 8.5 9.5z" fill="var(--acc)" fill-opacity="0.16" stroke="var(--acc)" stroke-width="1.6" stroke-linejoin="round"/><path d="M16 21.5c4.5-1.5 8.5-5.2 8.5-9.5-3.6.5-6.8 3.2-8.5 9.5z" fill="var(--acc)" fill-opacity="0.16" stroke="var(--acc)" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 24h14" stroke="var(--acc)" stroke-width="1.7" stroke-linecap="round"/>';
+    } else if (key === 'compass') {
+      bg = 'linear-gradient(155deg, color-mix(in oklab, var(--acc) 14%, var(--card-2)), var(--card-2))';
+      inner = '<circle cx="16" cy="16" r="9.5" fill="none" stroke="var(--acc)" stroke-opacity="0.45" stroke-width="1.5"/><polygon points="16,7.5 19.2,16 16,24.5 12.8,16" fill="var(--acc)" fill-opacity="0.22" stroke="var(--acc)" stroke-width="1.7" stroke-linejoin="round"/><polygon points="16,7.5 18.6,15.5 16,16 13.4,15.5" fill="var(--acc)"/>';
+    } else if (key === 'hex') {
+      inner = '<polygon points="16,5 25.5,10.5 25.5,21.5 16,27 6.5,21.5 6.5,10.5" fill="var(--acc)" fill-opacity="0.16" stroke="var(--acc)" stroke-width="1.9" stroke-linejoin="round"/><polygon points="16,10 21.2,13 21.2,19 16,22 10.8,19 10.8,13" fill="var(--acc)" fill-opacity="0.32" stroke="var(--acc)" stroke-width="1.5" stroke-linejoin="round"/><circle cx="16" cy="16" r="2" fill="var(--acc)"/>';
+    } else if (key === 'rings') {
+      inner = '<circle cx="13" cy="16" r="6.8" fill="var(--acc)" fill-opacity="0.16" stroke="var(--acc)" stroke-width="1.9"/><circle cx="19" cy="16" r="6.8" fill="var(--warn)" fill-opacity="0.14" stroke="var(--ink)" stroke-opacity="0.6" stroke-width="1.8"/>';
+    } else if (key === 'flame') {
+      bg = 'linear-gradient(160deg, color-mix(in oklab, var(--sp) 14%, var(--card-2)), var(--card-2))';
+      inner = '<path d="M16.5 5.5c2.2 4.2 6 6.8 6 12a6.5 6.5 0 1 1-13 0c0-3.2 1.8-5.6 3.2-7.3-.1 1.6.7 2.8 1.9 3.3-.6-2.8.1-5.6 1.9-8z" fill="var(--warn)" fill-opacity="0.28" stroke="var(--sp)" stroke-width="1.85" stroke-linejoin="round"/><path d="M16 14.5c1.5 2 2.5 3.1 2.5 4.8a2.5 2.5 0 0 1-5 0c0-1.4 1-2.8 2.5-4.8z" fill="var(--warn)" fill-opacity="0.7"/>';
+    } else if (key === 'crown') {
+      bg = 'linear-gradient(160deg, color-mix(in oklab, var(--warn) 16%, var(--card-2)), var(--card-2))';
+      inner = '<path d="M6.5 22L8 10.5l5.2 4.8L16 8.5l2.8 6.8 5.2-4.8L25.5 22z" fill="var(--warn)" fill-opacity="0.28" stroke="var(--warn)" stroke-width="1.9" stroke-linejoin="round"/><line x1="7" y1="24.5" x2="25" y2="24.5" stroke="var(--acc)" stroke-width="2" stroke-linecap="round"/>';
+    } else if (key === 'bub') {
+      bg = 'linear-gradient(160deg, #6ee7e7 0%, #3ec4d4 100%)';
+      inner = '<ellipse cx="12.5" cy="25.5" rx="3.4" ry="1.8" fill="#f6ba31" stroke="#192436" stroke-width="1.2"/><ellipse cx="19.5" cy="25.5" rx="3.4" ry="1.8" fill="#f6ba31" stroke="#192436" stroke-width="1.2"/><path d="M16 6.2c-1-1.6-2.5-1-2.3.5-4.2 1.2-6.5 5.4-6.2 10.8-.2 4 2.2 7.5 8.5 7.5s8.7-3.5 8.5-7.5c.3-5.4-2-9.6-6.2-10.8.2-1.5-1.3-2.1-2.3-.5z" fill="#2c3979" stroke="#192436" stroke-width="1.5" stroke-linejoin="round"/><path d="M9.7 15.2c0-3.4 2.4-5.2 4.6-4.7 1 .2 1.5 1 1.7 1.9.2-.9.7-1.7 1.7-1.9 2.2-.5 4.6 1.3 4.6 4.7 0 2-.8 2.9-1.4 3.5 1.1 1.6.9 4.8-1.4 5.8-.9.4-2.2.5-3.5.5s-2.6-.1-3.5-.5c-2.3-1-2.5-4.2-1.4-5.8-.6-.6-1.4-1.5-1.4-3.5z" fill="#f8fbff"/><circle cx="13" cy="14.6" r="1.2" fill="#192436"/><circle cx="19" cy="14.6" r="1.2" fill="#192436"/><ellipse cx="11.2" cy="16.8" rx="1.4" ry="0.8" fill="#f9a8d4" fill-opacity="0.72"/><ellipse cx="20.8" cy="16.8" rx="1.4" ry="0.8" fill="#f9a8d4" fill-opacity="0.72"/><path d="M14.2 16.4c.8-1.1 2.8-1.1 3.6 0-.8 1.4-2.8 1.4-3.6 0z" fill="#f6ba31" stroke="#192436" stroke-width="1.1" stroke-linejoin="round"/>';
+    } else if (key === 'cat') {
+      bg = 'linear-gradient(155deg, #fde68a 0%, #f5c6aa 100%)';
+      inner = '<polygon points="7.5,14 9,6.5 14.2,11.2" fill="#334155" stroke="#1e293b" stroke-width="1.3" stroke-linejoin="round"/><polygon points="24.5,14 23,6.5 17.8,11.2" fill="#334155" stroke="#1e293b" stroke-width="1.3" stroke-linejoin="round"/><ellipse cx="16" cy="17.8" rx="8.6" ry="7.4" fill="#334155" stroke="#1e293b" stroke-width="1.4"/><polygon points="9.6,12.2 10.3,8.5 13,11.4" fill="#fda4af"/><polygon points="22.4,12.2 21.7,8.5 19,11.4" fill="#fda4af"/><circle cx="12.8" cy="17" r="1.35" fill="#fef9c3"/><circle cx="19.2" cy="17" r="1.35" fill="#fef9c3"/><path d="M14.8 19.6 16 20.8l1.2-1.2z" fill="#fda4af"/><path d="M7.5 18.6h2.8M21.7 18.6h2.8M8 20.8l2.5-.6M24 20.8l-2.5-.6" stroke="#e2e8f0" stroke-width="1.1" stroke-linecap="round"/>';
+    } else if (key === 'fox') {
+      bg = 'linear-gradient(160deg, #ffedd5 0%, #fed7aa 100%)';
+      inner = '<polygon points="7.5,15.5 8.5,6.8 14,11.8 18,11.8 23.5,6.8 24.5,15.5 16,25.2" fill="#ea580c" stroke="#7c2d12" stroke-width="1.3" stroke-linejoin="round"/><polygon points="7.5,15.5 16,25.2 12.2,17.2" fill="#fff7ed"/><polygon points="24.5,15.5 16,25.2 19.8,17.2" fill="#fff7ed"/><circle cx="12.6" cy="15.8" r="1.2" fill="#1c1917"/><circle cx="19.4" cy="15.8" r="1.2" fill="#1c1917"/><circle cx="16" cy="23.6" r="1.4" fill="#1c1917"/>';
+    } else if (key === 'owl') {
+      bg = 'linear-gradient(160deg, #e0e7ff 0%, #c7d2fe 100%)';
+      inner = '<path d="M9.5 13c0-3.2 2.4-6 6.5-6s6.5 2.8 6.5 6v6c0 3.6-2.8 6.5-6.5 6.5S9.5 22.6 9.5 19z" fill="#475569" stroke="#1e293b" stroke-width="1.4"/><polygon points="9.8,11.5 10.6,7.2 13.6,9.4" fill="#475569"/><polygon points="22.2,11.5 21.4,7.2 18.4,9.4" fill="#475569"/><circle cx="13" cy="14.2" r="2.8" fill="#fef9c3" stroke="#1e293b" stroke-width="1.2"/><circle cx="19" cy="14.2" r="2.8" fill="#fef9c3" stroke="#1e293b" stroke-width="1.2"/><circle cx="13" cy="14.2" r="1.2" fill="#0f172a"/><circle cx="19" cy="14.2" r="1.2" fill="#0f172a"/><polygon points="14.6,17.2 17.4,17.2 16,19.8" fill="#f59e0b"/>';
+    } else if (key === 'whale') {
+      bg = 'linear-gradient(160deg, #bae6fd 0%, #67e8f9 100%)';
+      inner = '<path d="M6.5 18.5c0-4.2 3.8-7 9-7 3.6 0 6.8 1.5 8 4.4l2.3-2.6c1 1.7.8 4.1-.7 5.2-.9 3.6-4.5 5.8-9.2 5.8-5.4 0-9.4-2.2-9.4-5.8z" fill="#0369a1" stroke="#0c4a6e" stroke-width="1.3" stroke-linejoin="round"/><path d="M7.8 20.4c2.4 2.2 6.8 3.1 11.4 1.6-1.4 1.6-4.1 2.4-7 2.1-2-.2-3.6-1.5-4.4-3.7z" fill="#e0f2fe"/><circle cx="11.6" cy="17.2" r="1.15" fill="#ffffff"/><path d="M15.8 9.2c-1-1.7-2.8-1.6-3.1-.1M16.2 9.2c1-1.7 2.8-1.6 3.1-.1" stroke="#0369a1" stroke-width="1.3" stroke-linecap="round" fill="none"/>';
+    } else if (key === 'bear') {
+      bg = 'linear-gradient(160deg, #fef3c7 0%, #fde68a 100%)';
+      inner = '<circle cx="10.2" cy="10.6" r="3.4" fill="#92400e" stroke="#451a03" stroke-width="1.2"/><circle cx="21.8" cy="10.6" r="3.4" fill="#92400e" stroke="#451a03" stroke-width="1.2"/><circle cx="10.2" cy="10.6" r="1.5" fill="#d97706"/><circle cx="21.8" cy="10.6" r="1.5" fill="#d97706"/><circle cx="16" cy="17.6" r="8.2" fill="#b45309" stroke="#451a03" stroke-width="1.3"/><ellipse cx="16" cy="20" rx="3.8" ry="2.8" fill="#fef3c7"/><circle cx="13" cy="15.8" r="1.15" fill="#1c1917"/><circle cx="19" cy="15.8" r="1.15" fill="#1c1917"/><ellipse cx="16" cy="19" rx="1.4" ry="1" fill="#451a03"/>';
+    } else if (key === 'planet') {
+      bg = 'linear-gradient(155deg, #1e1b4b 0%, #312e81 100%)';
+      inner = '<ellipse cx="16" cy="16.5" rx="11.5" ry="3.8" fill="none" stroke="#fde68a" stroke-opacity="0.72" stroke-width="1.9" transform="rotate(-18 16 16.5)"/><circle cx="16" cy="16" r="6.4" fill="#f59e0b" stroke="#fef3c7" stroke-width="1.2"/><path d="M5.2 19.6a11.5 3.8 -18 0 0 21.6-6.2" fill="none" stroke="#fde68a" stroke-width="2" stroke-linecap="round"/><circle cx="8.5" cy="8.5" r="1" fill="#ffffff"/>';
+    } else if (key === 'cloud') {
+      bg = 'linear-gradient(160deg, #dbeafe 0%, #bfdbfe 100%)';
+      inner = '<path d="M9.5 19.8h13a4 4 0 0 0 .5-7.9A5.5 5.5 0 0 0 12.2 11a4.2 4.2 0 0 0-2.7 8.8z" fill="#f8fafc" stroke="#3b82f6" stroke-width="1.6" stroke-linejoin="round"/><path d="M12.5 23l-.8 2M16.5 23l-.8 2M20.5 23l-.8 2" stroke="#2563eb" stroke-width="1.6" stroke-linecap="round"/>';
+    } else if (key === 'bolt') {
+      bg = 'linear-gradient(155deg, #18181b 0%, #27272a 100%)';
+      inner = '<polygon points="17.8,5.2 8.5,17.2 15.2,17.2 13.8,26.8 23.5,14.2 16.8,14.2" fill="#facc15" stroke="#fef08a" stroke-width="1.2" stroke-linejoin="round"/>';
+    } else if (key === 'gem') {
+      bg = 'linear-gradient(155deg, color-mix(in oklab, var(--acc) 18%, #0f172a), #1e293b)';
+      inner = '<polygon points="11,8 21,8 25.5,14 16,25 6.5,14" fill="#38bdf8" fill-opacity="0.34" stroke="#7dd3fc" stroke-width="1.6" stroke-linejoin="round"/><path d="M6.5 14h19M11 8l1.6 6L16 25l3.4-11L21 8" stroke="#bae6fd" stroke-opacity="0.72" stroke-width="1.2" stroke-linejoin="round" fill="none"/>';
+    } else if (key === 'flower') {
+      bg = 'linear-gradient(160deg, #fce7f3 0%, #fbcfe8 100%)';
+      inner = '<circle cx="16" cy="10.2" r="3.8" fill="#fb7185"/><circle cx="21.5" cy="14.2" r="3.8" fill="#f472b6"/><circle cx="19.4" cy="20.6" r="3.8" fill="#fb7185"/><circle cx="12.6" cy="20.6" r="3.8" fill="#f472b6"/><circle cx="10.5" cy="14.2" r="3.8" fill="#fb7185"/><circle cx="16" cy="16" r="3.2" fill="#fde047" stroke="#f59e0b" stroke-width="1"/>';
+    } else if (key === 'anchor') {
+      bg = 'linear-gradient(160deg, #ecfeff 0%, #cffafe 100%)';
+      inner = '<circle cx="16" cy="8.5" r="2.4" fill="none" stroke="#0f766e" stroke-width="2"/><path d="M16 10.9V24M11.5 14h9M9 19c0 3.8 3.2 6 7 6s7-2.2 7-6" stroke="#0f766e" stroke-width="2" stroke-linecap="round" fill="none"/>';
+    } else if (key === 'music') {
+      bg = 'linear-gradient(155deg, #ede9fe 0%, #ddd6fe 100%)';
+      inner = '<path d="M13 21.5V9.5l10-2.5v12" stroke="#6d28d9" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="10.5" cy="21.5" r="2.8" fill="#7c3aed"/><circle cx="20.5" cy="19" r="2.8" fill="#7c3aed"/>';
     } else {
+      bg = 'linear-gradient(145deg, color-mix(in oklab, var(--acc) 14%, var(--card-2)), var(--card-2))';
       inner = '<circle cx="16" cy="16" r="8" fill="var(--acc)" fill-opacity="0.22" stroke="var(--acc)" stroke-width="2"/><circle cx="19" cy="13" r="3" fill="var(--acc)"/>';
     }
-    return '<svg width="' + sz + '" height="' + sz + '" viewBox="0 0 32 32" aria-hidden="true" style="border-radius:7px;border:1px solid var(--line-strong);background:var(--card-2);flex:none">' + inner + '</svg>';
+    return '<svg width="' + sz + '" height="' + sz + '" viewBox="0 0 32 32" aria-hidden="true" style="border-radius:26%;border:1px solid var(--line-strong);background:' + bg + ';flex:none">' + inner + '</svg>';
   }
 
   function renderBudgetRing(pct, barColor, size) {
@@ -514,6 +615,7 @@
   }
 
   S.GRAPHICS = {
+    AVATAR_LABELS: AVATAR_LABELS,
     renderAvatar: renderAvatar,
     renderBudgetRing: renderBudgetRing,
     renderEmptyArt: renderEmptyArt,

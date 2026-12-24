@@ -117,17 +117,13 @@
     var showTodayJump = ui.mode !== 'all' && ui.mode !== 'c' && (today < r[0] || today > r[1]);
     var isHome = title === (state.set.appTitle || C.APP_NAME) || title === 'Monitry' || title === 'TallyMint' || title === 'Spendly';
     var displayTitle = isHome ? (state.set.appTitle || C.APP_NAME) : title;
-    var searchBtn = isHome
-      ? '<button type="button" class="icon-btn' + (ui.searchOpen || ui.searchQuery ? ' on' : '') + '" data-action="toggle-search" aria-expanded="' + (ui.searchOpen || ui.searchQuery ? 'true' : 'false') + '" aria-label="Search transactions">' +
-      IC.svg('search', 17) + '</button>'
-      : '';
     var profileBtn = isHome
-      ? '<button type="button" class="icon-btn profile-ico-btn" data-action="open-profile" aria-label="View profile">' +
-      G.renderAvatar(state.set.avatar, 24) + '</button>'
+      ? '<button type="button" class="topbar-ghost-btn profile-ico-btn" data-action="open-profile" aria-label="View profile">' +
+      G.renderAvatar(state.set.avatar, 32) + '</button>'
       : '';
     var settingsBtn = isHome
-      ? '<button type="button" class="icon-btn" data-action="nav" data-tab="more" aria-label="Settings">' +
-      IC.svg('more', 17) + '</button>'
+      ? '<button type="button" class="topbar-ghost-btn topbar-settings-btn" data-action="nav" data-tab="more" aria-label="Settings">' +
+      IC.svg('more', 24) + '</button>'
       : '';
 
     var slideCls = ui.periodSlide ? (' slide-' + ui.periodSlide) : '';
@@ -149,22 +145,11 @@
       '</div></div>'
       : '';
 
-    var searchBar = isHome && (ui.searchOpen || ui.searchQuery)
-      ? '<search><div class="search-wrap" style="margin:8px 0 10px">' +
-      '<div class="search-box"><span class="search-ico">' + IC.svg('search', 16) + '</span>' +
-      '<label for="qs" class="visually-hidden">Search transactions</label>' +
-      '<input id="qs" type="search" placeholder="Search notes, categories, or >500…" value="' + ST.esc(ui.searchQuery) + '" autocomplete="off"></div>' +
-      '<button type="button" class="scope-btn ' + (ui.searchAllDates ? 'on' : '') + '" data-action="toggle-search-scope" title="Search across all dates">' +
-      (ui.searchAllDates ? 'All dates' : 'This period') + '</button>' +
-      '</div></search>'
-      : '';
-
     var bub = buildBubContext(state, ui);
     return '<div class="topbar"><div class="heading-with-bub"><h1>' + ST.esc(displayTitle) + '</h1>' +
       G.renderBubBadge({ mood: bub.mood, waving: bub.isWaving, timePeriod: bub.timePeriod, greeting: (ui && ui.bubAwake && ui.bubGreeting) || '' }) + '</div>' +
       '<div style="display:flex;align-items:center;gap:6px">' +
       (showTodayJump ? '<button type="button" class="pill-btn" data-action="jump-today">Today</button>' : '') +
-      searchBtn +
       profileBtn +
       settingsBtn +
       '</div></div>' +
@@ -173,7 +158,7 @@
       '<button type="button" class="pill-dropdown' + (ui.periodMenuOpen ? ' open' : '') + '" data-action="toggle-period-menu" aria-expanded="' + (ui.periodMenuOpen ? 'true' : 'false') + '">' +
       '<span>' + ST.esc(modeLabels[ui.mode] || 'Month') + '</span>' + IC.svg('chevDown', 13) +
       '</button>' +
-      '</div>' + periodPopover + '</div>' + searchBar;
+      '</div>' + periodPopover + '</div>';
   }
 
   function transferNetForAccount(list, accFilter) {
@@ -797,6 +782,16 @@
         '</div></div>';
     }
 
+    var txSearchBar = (ui.searchOpen || ui.searchQuery)
+      ? '<search><div class="search-wrap tx-search-bar">' +
+      '<div class="search-box"><span class="search-ico">' + IC.svg('search', 16) + '</span>' +
+      '<label for="qs" class="visually-hidden">Search transactions</label>' +
+      '<input id="qs" type="search" placeholder="Search notes, categories, or >500…" value="' + ST.esc(ui.searchQuery) + '" autocomplete="off"></div>' +
+      '<button type="button" class="scope-btn ' + (ui.searchAllDates ? 'on' : '') + '" data-action="toggle-search-scope" title="Search across all dates">' +
+      (ui.searchAllDates ? 'All dates' : 'This period') + '</button>' +
+      '</div></search>'
+      : '';
+
     html += '<div class="tx-sec-bar"><div class="tx-sec-head">' +
       '<h2>Transactions' + (ui.dayFilter && !ui.searchAllDates ? ' <small class="k" style="font-weight:600">· ' + ST.esc(D.formatShortDate(ui.dayFilter, state.set.locale)) + '</small>' : '') + '</h2>' +
       '<div class="tx-filter-pills">' +
@@ -804,7 +799,9 @@
       '<span>' + ST.esc(typeNames[ui.filterType || '']) + '</span>' + IC.svg('chevDown', 13) + '</button>' +
       '<button type="button" class="pill-dropdown' + (ui.filterAcc ? ' active' : '') + (ui.txFilterMenu === 'acc' ? ' open' : '') + '" data-action="toggle-tx-acc-menu" aria-expanded="' + (ui.txFilterMenu === 'acc' ? 'true' : 'false') + '">' +
       '<span>' + (selAcc ? ST.esc(selAcc.name) : 'All accounts') + '</span>' + IC.svg('chevDown', 13) + '</button>' +
-      '</div></div>' + filterPopover + '</div>';
+      '<button type="button" class="icon-btn tx-search-btn' + (ui.searchOpen || ui.searchQuery ? ' on' : '') + '" data-action="toggle-search" aria-expanded="' + (ui.searchOpen || ui.searchQuery ? 'true' : 'false') + '" aria-label="Search transactions">' +
+      IC.svg('search', 15) + '</button>' +
+      '</div></div>' + txSearchBar + filterPopover + '</div>';
 
     var listSource = ui.searchAllDates ? state.tx : L;
     html += '<div id="tx-list">' + txListHTML(state, listSource, ui, true) + '</div>';
