@@ -1,6 +1,6 @@
 (function (globalScope) {
   'use strict';
-  var S = (globalScope.Spendly = globalScope.Spendly || {});
+  var S = (globalScope.Monitry = globalScope.Monitry || {});
 
   function dayStrength(val, minVal, maxVal) {
     if (!(val > 0)) return 0;

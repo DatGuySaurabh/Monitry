@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Convert MyMoney (com.raha.app.mymoney.free) CSV exports to TallyMint standard CSV."""
+"""Convert MyMoney (com.raha.app.mymoney.free) CSV exports to Monitry standard CSV."""
 
 import csv
 import sys

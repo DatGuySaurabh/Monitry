@@ -1,6 +1,6 @@
 (function (globalScope) {
   'use strict';
-  var S = (globalScope.Spendly = globalScope.Spendly || {});
+  var S = (globalScope.Monitry = globalScope.Monitry || {});
 
   function renderGroupedBars(buckets, chartId, avgLineVal, chartFocus, set) {
     var ST = S.STORE;

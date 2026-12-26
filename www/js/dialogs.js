@@ -1,6 +1,6 @@
 (function (globalScope) {
   'use strict';
-  var S = (globalScope.Spendly = globalScope.Spendly || {});
+  var S = (globalScope.Monitry = globalScope.Monitry || {});
 
   function createDialogs(ctx) {
     var ST = S.STORE;
@@ -1074,7 +1074,7 @@
       $('#shin').innerHTML =
         '<div class="sheet-head"><h1 id="sheet-title" style="font-size:18px">Import CSV (MyMoney / ' + ST.esc(C.APP_NAME) + ')</h1>' +
         '<button type="button" class="pill-btn" data-action="close-sheet">Close</button></div>' +
-        '<p class="k" style="margin-top:0">Supports MyMoney (<code>export_*.csv</code> with TIME/TYPE/AMOUNT/CATEGORY/ACCOUNT/NOTES), Realbyte Money Manager CSV/TSV, and ' + ST.esc(C.APP_NAME) + ' / Spendly CSV.</p>' +
+        '<p class="k" style="margin-top:0">Supports MyMoney (<code>export_*.csv</code> with TIME/TYPE/AMOUNT/CATEGORY/ACCOUNT/NOTES), Realbyte Money Manager CSV/TSV, and ' + ST.esc(C.APP_NAME) + ' CSV.</p>' +
         '<label for="csv-file">Pick a .csv or .tsv file</label>' +
         '<input id="csv-file" type="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values">' +
         '<label for="csv-text">Or paste CSV / TSV text</label>' +

@@ -1,6 +1,6 @@
 (function (globalScope) {
   'use strict';
-  var S = (globalScope.Spendly = globalScope.Spendly || {});
+  var S = (globalScope.Monitry = globalScope.Monitry || {});
 
   function accById(state, id) {
     return state.acc.filter(function (a) { return a.id === id; })[0] || state.acc[0];

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'monitry-v3.9.10';
+const CACHE_NAME = 'monitry-v4.0.0';
 const ASSETS = [
   './',
   './index.html',

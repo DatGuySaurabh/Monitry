@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
 
-function loadSpendlyModules() {
+function loadMonitryModules() {
   const ctx = {
     Date, Math, JSON, Number, String, Array, Object, Boolean, RegExp, Error, Promise, Uint8Array,
     parseInt, parseFloat, isFinite, isNaN, console
@@ -28,10 +28,10 @@ function loadSpendlyModules() {
     const src = fs.readFileSync(path.join(rootDir, rel), 'utf8');
     vm.runInNewContext(src, ctx);
   }
-  return ctx.Spendly;
+  return ctx.Monitry;
 }
 
-const S = loadSpendlyModules();
+const S = loadMonitryModules();
 
 test('calendar date math avoids timezone drift and clamps month-ends', () => {
   assert.equal(S.DATES.isValidYMD('2024-02-29'), true);
@@ -146,7 +146,7 @@ test('MyMoney CSV format (TIME, TYPE, AMOUNT, CATEGORY, ACCOUNT, NOTES) imports 
   assert.equal(dupStats.added, 0);
   assert.equal(dupStats.duplicates, 3);
 
-  // Round-trip via Spendly CSV export
+  // Round-trip via Monitry CSV export
   const exported = S.CSV.exportCSV(s);
   const reParsed = S.CSV.parseTransactionsCSV(exported);
   assert.equal(reParsed.ok, true);

@@ -2,7 +2,7 @@
 
 An offline-first personal expense tracker for **Web / PWA** and **Android (Capacitor)** — built with plain HTML, CSS, and vanilla JavaScript, with all data stored locally on your device.
 
-- **Version:** `3.5.0` (`package.json`) · **Service Worker Cache:** `monitry-v3.9.10`
+- **Version:** `3.5.0` (`package.json`) · **Service Worker Cache:** `monitry-v4.0.0`
 - **Currencies:** `₹` INR, `$` USD, `€` EUR
 - **Storage:** 100% local (`localStorage` — no backend, no account signup, no analytics)
 
@@ -147,7 +147,7 @@ npm test
 ```
 
 Runs:
-- `tests/spendly.test.mjs` — Core store logic, calculations, and CSV import/export tests.
+- `tests/monitry.test.mjs` — Core store logic, calculations, and CSV import/export tests.
 - `tests/ui.test.mjs` — Simulated-DOM UI flows across Home, BUB assistant, in-app keypad, Calendar, Insights, Accounts/card details, Theme Studio, CSV import, legacy migration, and PIN setup.
 
 ---
@@ -164,12 +164,12 @@ Monitry/
 ├── scripts/
 │   └── convert_mymoney_csv.py     # Optional CLI converter (MyMoney -> CSV)
 ├── tests/
-│   ├── spendly.test.mjs           # Core logic & CSV tests
+│   ├── monitry.test.mjs           # Core logic & CSV tests
 │   └── ui.test.mjs                # End-to-end UI flow tests
 └── www/
     ├── index.html                 # App shell, dock/FAB, and native <dialog> containers
     ├── manifest.json              # PWA manifest
-    ├── sw.js                      # Offline Service Worker (monitry-v3.9.10)
+    ├── sw.js                      # Offline Service Worker (monitry-v4.0.0)
     ├── icons/                     # SVG + 192px/512px PNG app icons
     ├── css/
     │   ├── themes.css             # 10 Light & Dark palettes

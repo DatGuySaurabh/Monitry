@@ -1,6 +1,6 @@
 (function (globalScope) {
   'use strict';
-  var S = (globalScope.Spendly = globalScope.Spendly || {});
+  var S = (globalScope.Monitry = globalScope.Monitry || {});
 
   var MONTHS_SHORT = {
     jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6,
