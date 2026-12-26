@@ -264,7 +264,7 @@
         theme: (s.set && (s.set.theme === 'light' || s.set.theme === 'dark')) ? s.set.theme : 'system',
         palette: validPaletteId(s.set && s.set.palette),
         userName: (s.set && s.set.userName) ? String(s.set.userName).slice(0, 32) : '',
-        avatar: (s.set && C.AVATARS.indexOf(s.set.avatar) > -1) ? s.set.avatar : 'orb',
+        avatar: (s.set && C.AVATARS.indexOf(s.set.avatar) > -1) ? s.set.avatar : 'bub',
         appTitle: (s.set && s.set.appTitle && s.set.appTitle !== 'Spendly' && s.set.appTitle !== 'TallyMint') ? String(s.set.appTitle).slice(0, 24) : C.APP_NAME,
         hideBalances: Boolean(s.set && s.set.hideBalances),
         weekStart: s.set && s.set.weekStart === 0 ? 0 : 1,
@@ -273,7 +273,9 @@
         notifRecurring: s.set && typeof s.set.notifRecurring === 'boolean' ? s.set.notifRecurring : true,
         pinHash: (s.set && s.set.pinHash) || '',
         pinSalt: (s.set && s.set.pinSalt) || '',
-        lockOnOpen: Boolean(s.set && s.set.lockOnOpen)
+        lockOnOpen: Boolean(s.set && s.set.lockOnOpen),
+        welcomeDismissed: Boolean(s.set && s.set.welcomeDismissed),
+        registered: Boolean(s.set && (s.set.registered || s.set.userName))
       },
       seeded: Boolean(s.seeded)
     };

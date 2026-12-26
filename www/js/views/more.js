@@ -91,10 +91,8 @@
             S.GRAPHICS.renderAvatar(av, 38) +
             '<span>' + ST.esc(avLabels[av] || av) + '</span></button>';
         }).join('') + '</div>' +
-        '<label for="pf-name">Display name (optional)</label>' +
+        '<label for="pf-name">Display name</label>' +
         '<input id="pf-name" placeholder="e.g. Saurabh" value="' + ST.esc(set.userName) + '">' +
-        '<label for="pf-title">App / ledger title</label>' +
-        '<input id="pf-title" placeholder="' + ST.esc(C.APP_NAME) + '" value="' + ST.esc(set.appTitle) + '">' +
         '<button type="button" class="btn" data-action="save-profile">Save profile</button>' +
         '</div>';
     } else if (sec === 'themes') {
@@ -233,6 +231,34 @@
         '<button type="button" class="btn alt" data-action="load-demo">Load sample data</button>' +
         '<button type="button" class="btn del" data-action="confirm-wipe">Delete all data</button>' +
         '</div></div>';
+
+      var formatOpen = Boolean(ui && ui.storageFormatOpen);
+      var sampleEntry = state.tx[0]
+        ? { id: state.tx[0].id, t: state.tx[0].t, a: state.tx[0].a, c: state.tx[0].c, n: state.tx[0].n, d: state.tx[0].d, ac: state.tx[0].ac }
+        : { id: 'tx_1', t: 'e', a: 180, c: 'Food', n: 'Lunch', d: '2026-12-26', ac: 'a1' };
+      var glimpseObj = {
+        tx: [sampleEntry, '... (' + state.tx.length + ' total)'],
+        acc: state.acc.slice(0, 2).map(function (a) { return { id: a.id, name: a.name, type: a.type, open: a.open }; }),
+        budget: state.budget,
+        goals: state.goals.length + ' goals',
+        rec: state.rec.length + ' rules',
+        set: {
+          currency: set.currency,
+          theme: set.theme,
+          palette: set.palette,
+          userName: set.userName || '',
+          registered: Boolean(set.registered)
+        }
+      };
+      html += '<div class="card">' +
+        '<div class="card-head" style="margin-bottom:4px"><h2>Data storage format</h2>' +
+        '<button type="button" class="pill-btn" data-action="toggle-storage-format" aria-expanded="' + (formatOpen ? 'true' : 'false') + '">' +
+        (formatOpen ? 'Hide' : 'Show') + '</button></div>' +
+        '<p class="k" style="margin:0">Everything is saved locally as JSON under <code>localStorage[\'' + ST.esc(C.STORAGE_KEY) + '\']</code>.</p>' +
+        (formatOpen
+          ? '<div class="storage-glimpse-box"><pre class="storage-glimpse-pre">' + ST.esc(JSON.stringify(glimpseObj, null, 2)) + '</pre></div>'
+          : '') +
+        '</div>';
     }
 
     return html;

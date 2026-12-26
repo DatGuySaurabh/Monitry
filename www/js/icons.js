@@ -8,7 +8,7 @@
     calendar: '<rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M16 2.5v4M8 2.5v4M3 9.5h18"/>',
     insights: '<path d="M4 19.5h16"/><path d="M7 16v-5M12 16V7M17 16v-8"/>',
     accounts: '<rect x="2.5" y="5.5" width="19" height="13" rx="2.5"/><path d="M2.5 10h19"/><circle cx="16.5" cy="14" r="1"/>',
-    more: '<path d="M6.5 4v16M12 4v16M17.5 4v16"/>',
+    more: '<path d="M5 2.5v11.9M5 19.6v1.9M12 2.5v2.4M12 10.1v11.4M19 2.5v11.9M19 19.6v1.9"/><circle cx="5" cy="17" r="2.6" fill="var(--bg)" stroke="var(--acc)"/><circle cx="12" cy="7.5" r="2.6" fill="var(--bg)" stroke="var(--acc)"/><circle cx="19" cy="17" r="2.6" fill="var(--bg)" stroke="var(--acc)"/><path d="M3.9 16.6a1.2 1.2 0 0 1 1.1-.8M10.9 7.1a1.2 1.2 0 0 1 1.1-.8M17.9 16.6a1.2 1.2 0 0 1 1.1-.8" stroke="var(--acc)" stroke-width="1.2"/>',
     menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
     chevLeft: '<path d="m15 18-6-6 6-6"/>',

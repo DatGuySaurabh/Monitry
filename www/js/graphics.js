@@ -24,18 +24,30 @@
     owl: 'Owl',
     whale: 'Whale',
     bear: 'Bear',
+    dog: 'Dog',
+    panda: 'Panda',
+    bunny: 'Bunny',
+    koala: 'Koala',
+    frog: 'Frog',
+    lion: 'Lion',
+    deer: 'Deer',
+    duck: 'Duck',
     planet: 'Saturn',
     cloud: 'Cloud',
     bolt: 'Bolt',
     gem: 'Gem',
     flower: 'Bloom',
     anchor: 'Anchor',
-    music: 'Note'
+    music: 'Note',
+    rocket: 'Rocket',
+    coffee: 'Coffee',
+    mountain: 'Alps',
+    shield: 'Shield'
   };
 
   function renderAvatar(id, size) {
     var sz = size || 28;
-    var key = id || 'orb';
+    var key = id || 'bub';
     var inner = '';
     var bg = 'var(--card-2)';
     if (key === 'waves') {
@@ -95,6 +107,42 @@
     } else if (key === 'bear') {
       bg = 'linear-gradient(160deg, #fef3c7 0%, #fde68a 100%)';
       inner = '<circle cx="10.2" cy="10.6" r="3.4" fill="#92400e" stroke="#451a03" stroke-width="1.2"/><circle cx="21.8" cy="10.6" r="3.4" fill="#92400e" stroke="#451a03" stroke-width="1.2"/><circle cx="10.2" cy="10.6" r="1.5" fill="#d97706"/><circle cx="21.8" cy="10.6" r="1.5" fill="#d97706"/><circle cx="16" cy="17.6" r="8.2" fill="#b45309" stroke="#451a03" stroke-width="1.3"/><ellipse cx="16" cy="20" rx="3.8" ry="2.8" fill="#fef3c7"/><circle cx="13" cy="15.8" r="1.15" fill="#1c1917"/><circle cx="19" cy="15.8" r="1.15" fill="#1c1917"/><ellipse cx="16" cy="19" rx="1.4" ry="1" fill="#451a03"/>';
+    } else if (key === 'dog') {
+      bg = 'linear-gradient(160deg, #fef3c7 0%, #fed7aa 100%)';
+      inner = '<ellipse cx="8.6" cy="16.5" rx="2.8" ry="5.8" transform="rotate(14 8.6 16.5)" fill="#78350f" stroke="#451a03" stroke-width="1.2"/><ellipse cx="23.4" cy="16.5" rx="2.8" ry="5.8" transform="rotate(-14 23.4 16.5)" fill="#78350f" stroke="#451a03" stroke-width="1.2"/><circle cx="16" cy="16.8" r="7.8" fill="#d97706" stroke="#451a03" stroke-width="1.3"/><ellipse cx="16" cy="19.8" rx="4.2" ry="3.1" fill="#fef3c7"/><circle cx="13.1" cy="15.2" r="1.2" fill="#1c1917"/><circle cx="18.9" cy="15.2" r="1.2" fill="#1c1917"/><ellipse cx="16" cy="18.6" rx="1.6" ry="1.1" fill="#1c1917"/><path d="M14.7 20.8q1.3 1.2 2.6 0" stroke="#78350f" stroke-width="1.2" stroke-linecap="round" fill="none"/>';
+    } else if (key === 'panda') {
+      bg = 'linear-gradient(160deg, #dcfce7 0%, #bbf7d0 100%)';
+      inner = '<circle cx="10.2" cy="10.4" r="3.3" fill="#1e293b"/><circle cx="21.8" cy="10.4" r="3.3" fill="#1e293b"/><circle cx="16" cy="17.2" r="8.2" fill="#ffffff" stroke="#1e293b" stroke-width="1.4"/><ellipse cx="12.6" cy="16.2" rx="2.5" ry="3" transform="rotate(16 12.6 16.2)" fill="#1e293b"/><ellipse cx="19.4" cy="16.2" rx="2.5" ry="3" transform="rotate(-16 19.4 16.2)" fill="#1e293b"/><circle cx="12.8" cy="15.8" r="0.9" fill="#ffffff"/><circle cx="19.2" cy="15.8" r="0.9" fill="#ffffff"/><ellipse cx="16" cy="19.3" rx="1.4" ry="1" fill="#1e293b"/><ellipse cx="10.4" cy="19.4" rx="1.5" ry="0.9" fill="#fda4af" fill-opacity="0.75"/><ellipse cx="21.6" cy="19.4" rx="1.5" ry="0.9" fill="#fda4af" fill-opacity="0.75"/>';
+    } else if (key === 'bunny') {
+      bg = 'linear-gradient(160deg, #fce7f3 0%, #fbcfe8 100%)';
+      inner = '<ellipse cx="12.4" cy="10.2" rx="2.4" ry="6.2" fill="#f8fafc" stroke="#9d174d" stroke-width="1.2"/><ellipse cx="19.6" cy="10.2" rx="2.4" ry="6.2" fill="#f8fafc" stroke="#9d174d" stroke-width="1.2"/><ellipse cx="12.4" cy="10.6" rx="1.1" ry="4" fill="#f9a8d4"/><ellipse cx="19.6" cy="10.6" rx="1.1" ry="4" fill="#f9a8d4"/><ellipse cx="16" cy="19.2" rx="7.6" ry="6.6" fill="#ffffff" stroke="#9d174d" stroke-width="1.3"/><circle cx="13" cy="18.2" r="1.15" fill="#1e293b"/><circle cx="19" cy="18.2" r="1.15" fill="#1e293b"/><ellipse cx="16" cy="20.4" rx="1.2" ry="0.85" fill="#fb7185"/><ellipse cx="10.8" cy="20.2" rx="1.4" ry="0.8" fill="#f9a8d4" fill-opacity="0.8"/><ellipse cx="21.2" cy="20.2" rx="1.4" ry="0.8" fill="#f9a8d4" fill-opacity="0.8"/>';
+    } else if (key === 'koala') {
+      bg = 'linear-gradient(160deg, #e2e8f0 0%, #cbd5e1 100%)';
+      inner = '<circle cx="8.8" cy="14" r="4.2" fill="#94a3b8" stroke="#334155" stroke-width="1.2"/><circle cx="23.2" cy="14" r="4.2" fill="#94a3b8" stroke="#334155" stroke-width="1.2"/><circle cx="8.8" cy="14" r="2.1" fill="#f1f5f9"/><circle cx="23.2" cy="14" r="2.1" fill="#f1f5f9"/><circle cx="16" cy="17.2" r="7.5" fill="#94a3b8" stroke="#334155" stroke-width="1.3"/><circle cx="12.8" cy="16.2" r="1.15" fill="#0f172a"/><circle cx="19.2" cy="16.2" r="1.15" fill="#0f172a"/><ellipse cx="16" cy="18.8" rx="1.9" ry="2.7" fill="#334155"/>';
+    } else if (key === 'frog') {
+      bg = 'linear-gradient(160deg, #d9f99d 0%, #bef264 100%)';
+      inner = '<circle cx="11.2" cy="12" r="3.4" fill="#4ade80" stroke="#14532d" stroke-width="1.3"/><circle cx="20.8" cy="12" r="3.4" fill="#4ade80" stroke="#14532d" stroke-width="1.3"/><ellipse cx="16" cy="18.6" rx="8.6" ry="6.4" fill="#4ade80" stroke="#14532d" stroke-width="1.3"/><circle cx="11.2" cy="12" r="1.6" fill="#ffffff"/><circle cx="20.8" cy="12" r="1.6" fill="#ffffff"/><circle cx="11.2" cy="12" r="0.85" fill="#0f172a"/><circle cx="20.8" cy="12" r="0.85" fill="#0f172a"/><path d="M12.2 19.6q3.8 2.8 7.6 0" stroke="#14532d" stroke-width="1.4" stroke-linecap="round" fill="none"/><ellipse cx="10" cy="18.4" rx="1.4" ry="0.85" fill="#fda4af" fill-opacity="0.75"/><ellipse cx="22" cy="18.4" rx="1.4" ry="0.85" fill="#fda4af" fill-opacity="0.75"/>';
+    } else if (key === 'lion') {
+      bg = 'linear-gradient(160deg, #fef08a 0%, #fde047 100%)';
+      inner = '<circle cx="16" cy="16.5" r="10" fill="#b45309" stroke="#78350f" stroke-width="1.3" stroke-dasharray="3 1.4"/><circle cx="16" cy="16.8" r="6.8" fill="#fbbf24" stroke="#78350f" stroke-width="1.2"/><circle cx="13.5" cy="15.6" r="1.15" fill="#1c1917"/><circle cx="18.5" cy="15.6" r="1.15" fill="#1c1917"/><polygon points="14.7,18.2 17.3,18.2 16,19.8" fill="#78350f"/><path d="M14.2 20.8q1.8 1.2 3.6 0" stroke="#78350f" stroke-width="1.2" stroke-linecap="round" fill="none"/>';
+    } else if (key === 'deer') {
+      bg = 'linear-gradient(160deg, #ecfccb 0%, #d9f99d 100%)';
+      inner = '<path d="M11.5 11L9 5.5M10.2 8.2l-2.7.2M20.5 11L23 5.5M21.8 8.2l2.7.2" stroke="#78350f" stroke-width="1.6" stroke-linecap="round"/><ellipse cx="16" cy="18" rx="7.2" ry="7" fill="#d97706" stroke="#78350f" stroke-width="1.3"/><ellipse cx="16" cy="20.6" rx="3.4" ry="2.6" fill="#fef3c7"/><circle cx="13.2" cy="16.6" r="1.15" fill="#1c1917"/><circle cx="18.8" cy="16.6" r="1.15" fill="#1c1917"/><ellipse cx="16" cy="19.6" rx="1.4" ry="1" fill="#451a03"/>';
+    } else if (key === 'duck') {
+      bg = 'linear-gradient(160deg, #e0f2fe 0%, #bae6fd 100%)';
+      inner = '<circle cx="16" cy="17.2" r="8" fill="#fde047" stroke="#a16207" stroke-width="1.3"/><path d="M15 9.4c.4-1.8 1.8-2.2 2.4-.8" stroke="#a16207" stroke-width="1.3" stroke-linecap="round" fill="none"/><circle cx="13.1" cy="15.8" r="1.2" fill="#1c1917"/><circle cx="18.9" cy="15.8" r="1.2" fill="#1c1917"/><ellipse cx="16" cy="19" rx="3.2" ry="1.7" fill="#fb923c" stroke="#9a3412" stroke-width="1.1"/>';
+    } else if (key === 'rocket') {
+      bg = 'linear-gradient(155deg, #0f172a 0%, #1e293b 100%)';
+      inner = '<path d="M16 5.5c3.6 3.6 4.8 8.4 4.2 13.5h-8.4c-.6-5.1.6-9.9 4.2-13.5z" fill="#f8fafc" stroke="#38bdf8" stroke-width="1.4" stroke-linejoin="round"/><circle cx="16" cy="13.2" r="2.1" fill="#38bdf8"/><path d="M11.8 16.5L8.5 20.5h3.5M20.2 16.5l3.3 4h-3.5" fill="#fb7185"/><path d="M14.2 19.5L16 25.5l1.8-6z" fill="#fbbf24"/>';
+    } else if (key === 'coffee') {
+      bg = 'linear-gradient(160deg, #fef3c7 0%, #fde68a 100%)';
+      inner = '<path d="M8.5 13h11v6.2a4.8 4.8 0 0 1-4.8 4.8h-1.4a4.8 4.8 0 0 1-4.8-4.8z" fill="#ffffff" stroke="#78350f" stroke-width="1.6" stroke-linejoin="round"/><path d="M19.5 14.5h2a2.2 2.2 0 0 1 0 4.4h-2" fill="none" stroke="#78350f" stroke-width="1.6"/><path d="M11.5 8.2c0 1.2 1 1.5 1 2.6M15.5 7.4c0 1.2 1 1.5 1 2.6" stroke="#b45309" stroke-width="1.5" stroke-linecap="round" fill="none"/>';
+    } else if (key === 'mountain') {
+      bg = 'linear-gradient(160deg, #dbeafe 0%, #e0f2fe 100%)';
+      inner = '<polygon points="4.5,24 13,10 21.5,24" fill="#3b82f6" stroke="#1e3a8a" stroke-width="1.3" stroke-linejoin="round"/><polygon points="14.5,24 21,13.5 27.5,24" fill="#60a5fa" stroke="#1e3a8a" stroke-width="1.3" stroke-linejoin="round"/><polygon points="13,10 10.2,14.6 13,13.6 15.8,14.6" fill="#ffffff"/>';
+    } else if (key === 'shield') {
+      bg = 'linear-gradient(155deg, color-mix(in oklab, var(--acc) 22%, var(--card-2)), var(--card-2))';
+      inner = '<path d="M16 6l8 3.2v5.8c0 5-3.4 8.7-8 10.4-4.6-1.7-8-5.4-8-10.4V9.2z" fill="var(--acc)" fill-opacity="0.24" stroke="var(--acc)" stroke-width="1.9" stroke-linejoin="round"/><path d="M12.6 15.8l2.2 2.2 4.6-4.8" fill="none" stroke="var(--acc)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
     } else if (key === 'planet') {
       bg = 'linear-gradient(155deg, #1e1b4b 0%, #312e81 100%)';
       inner = '<ellipse cx="16" cy="16.5" rx="11.5" ry="3.8" fill="none" stroke="#fde68a" stroke-opacity="0.72" stroke-width="1.9" transform="rotate(-18 16 16.5)"/><circle cx="16" cy="16" r="6.4" fill="#f59e0b" stroke="#fef3c7" stroke-width="1.2"/><path d="M5.2 19.6a11.5 3.8 -18 0 0 21.6-6.2" fill="none" stroke="#fde68a" stroke-width="2" stroke-linecap="round"/><circle cx="8.5" cy="8.5" r="1" fill="#ffffff"/>';

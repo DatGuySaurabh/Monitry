@@ -2,7 +2,7 @@
 
 An offline-first personal expense tracker for **Web / PWA** and **Android (Capacitor)** — built with plain HTML, CSS, and vanilla JavaScript, with all data stored locally on your device.
 
-- **Version:** `3.5.0` (`package.json`) · **Service Worker Cache:** `monitry-v3.9.5`
+- **Version:** `3.5.0` (`package.json`) · **Service Worker Cache:** `monitry-v3.9.10`
 - **Currencies:** `₹` INR, `$` USD, `€` EUR
 - **Storage:** 100% local (`localStorage` — no backend, no account signup, no analytics)
 
@@ -54,14 +54,14 @@ An offline-first personal expense tracker for **Web / PWA** and **Android (Capac
 
 ### Settings Hub & Theme Studio
 Divided into focused sub-pages:
-- **Profile & identity** — 28-avatar picker (geometric marks, animals, celestial emblems, and BUB), display name, and app/ledger title. Home top-right borderless Profile & 3-vertical-lines Settings icons open a Profile page with a layered gradient hero, Accounts/Entries/Streak KPIs, currency/palette/storage info, **Go to Settings**, **View welcome card**, and an in-place **Edit** mode right on the page.
+- **Profile & identity** — 40-avatar picker (geometric marks, 13 animals including Dog, Panda, Bunny, Koala, Frog, Lion, Deer, Duck, Cat, Fox, Owl, Whale, Bear, plus BUB, celestial & lifestyle emblems) and display name. On first launch (when not registered yet), the interactive BUB welcome card opens first and transitions into **Create your profile** after **Get Started / Let's roll!**; once registered, the app opens straight to Home (and **View welcome card** simply shows the card and returns to the app). Borderless 3-vertical-sliders Settings icons sit in the top-right of every main tab (**Home**, **Calendar**, **Insights**, **Accounts**); Home's Profile icon opens a Profile page with a layered gradient hero, Accounts/Entries/Streak KPIs, currency/palette/storage info, **Go to Settings**, **View welcome card**, and an in-place **Edit** mode right on the page.
 - **Themes & appearance** — `System`, `Dark`, or `Light` mode plus **Theme Studio** with 10 dual-mode palettes.
 - **Currency & calendar** — `INR (₹)`, `USD ($)`, `EUR (€)` and week start (`Monday` / `Sunday`).
 - **Budgets & carry over** — Overall monthly budget, per-category budgets, balance carry-over, and budget carry-over toggles.
 - **Notifications** — Toggles for credit card due reminders, monthly budget warnings, and repeating transaction updates.
 - **Security & PIN lock** — Optional 4-digit PIN lock (SHA-256 hashed via Web Crypto with fallback) and lock-on-open toggle.
 - **Categories & repeating** — Custom categories with SVG icon/color picker, preset restore, and recurring rule management.
-- **Import, export & backup** — CSV import/export, `.monitry` / `.json` backup & restore, sample data loader, and full reset.
+- **Import, export & backup** — CSV import/export, `.monitry` / `.json` backup & restore, optional sample data loader (fresh installs start clean), an expandable **Data storage format** JSON glimpse (`Show`/`Hide`), and full reset.
 
 <details>
 <summary>Included Theme Studio Palettes (10)</summary>
@@ -169,7 +169,7 @@ Monitry/
 └── www/
     ├── index.html                 # App shell, dock/FAB, and native <dialog> containers
     ├── manifest.json              # PWA manifest
-    ├── sw.js                      # Offline Service Worker (monitry-v3.9.5)
+    ├── sw.js                      # Offline Service Worker (monitry-v3.9.10)
     ├── icons/                     # SVG + 192px/512px PNG app icons
     ├── css/
     │   ├── themes.css             # 10 Light & Dark palettes

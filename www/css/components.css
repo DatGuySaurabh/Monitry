@@ -3968,6 +3968,173 @@ button.pot-stat-line.active {
   font-size: 0.88rem;
 }
 
+/* Interactive BUB Skateboarding Welcome Card */
+.welcome-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.welcome-brand {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.35rem;
+  letter-spacing: -0.02em;
+}
+
+.welcome-stage {
+  position: relative;
+  width: 100%;
+  height: 230px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: radial-gradient(85% 75% at 50% 62%, color-mix(in oklab, var(--acc) 11%, transparent), transparent 72%);
+  color: inherit;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.welcome-hint {
+  position: absolute;
+  left: 6px;
+  top: 4px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--mut);
+}
+
+.welcome-tricks {
+  position: absolute;
+  right: 6px;
+  top: 4px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--acc);
+  font-variant-numeric: tabular-nums;
+}
+
+.welcome-headline {
+  margin: 0;
+  text-align: center;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(1.32rem, 1.12rem + 0.8vw, 1.62rem);
+  line-height: 1.2;
+}
+
+.welcome-headline span {
+  color: var(--acc);
+}
+
+.welcome-msg {
+  margin: 0 auto;
+  max-width: 38ch;
+  min-height: 46px;
+  text-align: center;
+  font-size: 0.94rem;
+  line-height: 1.45;
+  font-weight: 600;
+  color: var(--mut);
+}
+
+.welcome-chips {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.welcome-chip {
+  min-height: 44px;
+  padding: 6px 8px;
+  border-radius: 999px;
+  border: 2px solid var(--line-strong);
+  background: var(--card-2);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 0.86rem;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.welcome-chip.active {
+  background: color-mix(in oklab, var(--acc) 14%, var(--card));
+}
+
+.welcome-cta {
+  transition: transform 0.15s ease, box-shadow 0.2s ease;
+}
+
+.welcome-cta.is-ready {
+  box-shadow: 0 0 24px color-mix(in oklab, var(--acc) 70%, transparent);
+}
+
+.storage-glimpse-box {
+  margin-top: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--card-2);
+  padding: 10px 12px;
+  overflow-x: auto;
+}
+
+.storage-glimpse-pre {
+  margin: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.74rem;
+  line-height: 1.45;
+  color: var(--ink);
+  white-space: pre;
+}
+
+@media (hover: hover) {
+  .welcome-chip:hover,
+  .welcome-cta:hover {
+    transform: translateY(-2px);
+  }
+}
+
+@media (max-width: 520px) {
+  .welcome-chips {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .welcome-msg {
+    min-height: 52px;
+  }
+}
+
+.welcome-skater.bob { animation: welcomeBob 1.6s ease-in-out infinite; }
+.welcome-skater.jumpA { animation: welcomeJumpA 0.8s ease-out; }
+.welcome-skater.jumpB { animation: welcomeJumpB 0.8s ease-out; }
+.welcome-flip { transform-box: fill-box; transform-origin: center; }
+.welcome-skater.jumpA .welcome-flip { animation: welcomeFlipA 0.8s ease-in-out; }
+.welcome-skater.jumpB .welcome-flip { animation: welcomeFlipB 0.8s ease-in-out; }
+.welcome-happy { opacity: 0; }
+.welcome-skater.cheer .welcome-happy { opacity: 1; }
+.welcome-skater.cheer .welcome-calm { opacity: 0; }
+.welcome-skater.jumpA .welcome-happy { animation: welcomeShowA 1s; }
+.welcome-skater.jumpB .welcome-happy { animation: welcomeShowB 1s; }
+.welcome-skater.jumpA .welcome-calm { animation: welcomeHideA 1s; }
+.welcome-skater.jumpB .welcome-calm { animation: welcomeHideB 1s; }
+.welcome-blink { transform-box: fill-box; transform-origin: center; animation: welcomeBlink 3.5s infinite; }
+.welcome-road { animation: welcomeRoad 1s linear infinite; }
+.welcome-fall { animation: welcomeFall 1.8s ease-in both; }
+
+@keyframes welcomeBob { 50% { transform: translateY(-4px); } }
+@keyframes welcomeJumpA { 40% { transform: translateY(-32px) rotate(-7deg); } 75% { transform: translateY(3px); } }
+@keyframes welcomeJumpB { 40% { transform: translateY(-32px) rotate(-7deg); } 75% { transform: translateY(3px); } }
+@keyframes welcomeFlipA { 50% { transform: scaleY(-1); } }
+@keyframes welcomeFlipB { 50% { transform: scaleY(-1); } }
+@keyframes welcomeShowA { 0%, 90% { opacity: 1; } }
+@keyframes welcomeShowB { 0%, 90% { opacity: 1; } }
+@keyframes welcomeHideA { 0%, 90% { opacity: 0; } }
+@keyframes welcomeHideB { 0%, 90% { opacity: 0; } }
+@keyframes welcomeBlink { 94% { transform: scaleY(0.1); } }
+@keyframes welcomeRoad { to { stroke-dashoffset: -40; } }
+@keyframes welcomeFall { from { transform: translateY(-60px); opacity: 1; } to { transform: translateY(200px); opacity: 0; } }
+
 @media (prefers-reduced-motion: reduce) {
   .bub-body,
   .bub-stand-body,
@@ -3978,8 +4145,19 @@ button.pot-stat-line.active {
   .bub-z1,
   .bub-z2,
   .bub-sparkle,
-  .bub-greet-pill {
+  .bub-greet-pill,
+  .welcome-skater,
+  .welcome-flip,
+  .welcome-blink,
+  .welcome-road {
     animation: none !important;
+  }
+  .welcome-fall {
+    display: none;
+  }
+  .welcome-chip,
+  .welcome-cta {
+    transition: none !important;
   }
 }
 

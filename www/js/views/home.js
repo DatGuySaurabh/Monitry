@@ -121,10 +121,8 @@
       ? '<button type="button" class="topbar-ghost-btn profile-ico-btn" data-action="open-profile" aria-label="View profile">' +
       G.renderAvatar(state.set.avatar, 32) + '</button>'
       : '';
-    var settingsBtn = isHome
-      ? '<button type="button" class="topbar-ghost-btn topbar-settings-btn" data-action="nav" data-tab="more" aria-label="Settings">' +
-      IC.svg('more', 24) + '</button>'
-      : '';
+    var settingsBtn = '<button type="button" class="topbar-ghost-btn topbar-settings-btn" data-action="nav" data-tab="more" aria-label="Settings">' +
+      IC.svg('more', 24) + '</button>';
 
     var slideCls = ui.periodSlide ? (' slide-' + ui.periodSlide) : '';
     var navPager = ui.mode === 'all'

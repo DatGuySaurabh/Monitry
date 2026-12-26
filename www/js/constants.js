@@ -187,8 +187,9 @@
   var AVATARS = [
     'orb', 'waves', 'prism', 'leaf', 'peak', 'grid', 'moon', 'sun',
     'comet', 'lotus', 'compass', 'hex', 'rings', 'flame', 'crown', 'bub',
-    'cat', 'fox', 'owl', 'whale', 'bear', 'planet', 'cloud', 'bolt',
-    'gem', 'flower', 'anchor', 'music'
+    'cat', 'fox', 'owl', 'whale', 'bear', 'dog', 'panda', 'bunny',
+    'koala', 'frog', 'lion', 'deer', 'duck', 'planet', 'cloud', 'bolt',
+    'gem', 'flower', 'anchor', 'music', 'rocket', 'coffee', 'mountain', 'shield'
   ];
 
   S.CONSTANTS = {

@@ -343,6 +343,10 @@
     sheetDlg.addEventListener('close', function () {
       stopVoice();
       finalizeBubClose();
+      if (ctx.sheetState && ctx.sheetState.kind === 'welcome' && !ctx.state.set.welcomeDismissed) {
+        ctx.state.set.welcomeDismissed = true;
+        saveState();
+      }
       sheetDlg.returnValue = '';
       ctx.sheetState = null;
       ctx.importPreview = null;
@@ -712,9 +716,8 @@
       if (!ctx.sheetState || ctx.sheetState.kind !== 'profile-view') return;
       ctx.sheetState.editing = !ctx.sheetState.editing;
       if (ctx.sheetState.editing) {
-        ctx.sheetState.draftAvatar = state.set.avatar || 'orb';
+        ctx.sheetState.draftAvatar = state.set.avatar || 'bub';
         ctx.sheetState.draftName = state.set.userName || '';
-        ctx.sheetState.draftTitle = state.set.appTitle || C.APP_NAME;
       }
       dlg.drawProfileSheet();
       return;
@@ -722,23 +725,46 @@
     if (act === 'pick-profile-avatar') {
       if (!ctx.sheetState || ctx.sheetState.kind !== 'profile-view') return;
       if ($('#pf-modal-name')) ctx.sheetState.draftName = $('#pf-modal-name').value || '';
-      if ($('#pf-modal-title')) ctx.sheetState.draftTitle = $('#pf-modal-title').value || '';
-      ctx.sheetState.draftAvatar = btn.getAttribute('data-val') || 'orb';
+      ctx.sheetState.draftAvatar = btn.getAttribute('data-val') || 'bub';
       dlg.drawProfileSheet();
       return;
     }
     if (act === 'save-profile-modal') {
       if (!ctx.sheetState || ctx.sheetState.kind !== 'profile-view') return;
       var mName = $('#pf-modal-name') ? $('#pf-modal-name').value : ctx.sheetState.draftName;
-      var mTitle = $('#pf-modal-title') ? $('#pf-modal-title').value : ctx.sheetState.draftTitle;
-      state.set.avatar = ctx.sheetState.draftAvatar || state.set.avatar || 'orb';
+      state.set.avatar = ctx.sheetState.draftAvatar || state.set.avatar || 'bub';
       state.set.userName = String(mName || '').trim().slice(0, 32);
-      state.set.appTitle = String(mTitle || '').trim().slice(0, 24) || C.APP_NAME;
+      if (state.set.userName) state.set.registered = true;
       ctx.sheetState.editing = false;
       saveState();
       render();
       dlg.drawProfileSheet();
       showToast('Profile saved');
+      return;
+    }
+    if (act === 'pick-onboard-avatar') {
+      if (!ctx.sheetState || ctx.sheetState.kind !== 'onboard-profile') return;
+      if ($('#pf-onboard-name')) ctx.sheetState.draftName = $('#pf-onboard-name').value || '';
+      ctx.sheetState.draftAvatar = btn.getAttribute('data-val') || 'bub';
+      dlg.drawOnboardProfileSheet();
+      return;
+    }
+    if (act === 'save-onboard-profile') {
+      if (!ctx.sheetState || ctx.sheetState.kind !== 'onboard-profile') return;
+      var oName = String(($('#pf-onboard-name') ? $('#pf-onboard-name').value : ctx.sheetState.draftName) || '').trim().slice(0, 32);
+      if (!oName) {
+        showToast('Please enter your name');
+        if ($('#pf-onboard-name') && typeof $('#pf-onboard-name').focus === 'function') $('#pf-onboard-name').focus();
+        return;
+      }
+      state.set.avatar = ctx.sheetState.draftAvatar || state.set.avatar || 'bub';
+      state.set.userName = oName;
+      state.set.registered = true;
+      state.set.welcomeDismissed = true;
+      saveState();
+      dlg.closeSheetDialog();
+      render();
+      showToast('Welcome, ' + oName + '!');
       return;
     }
     if (act === 'open-settings-from-profile') {
@@ -750,6 +776,39 @@
     }
     if (act === 'open-alerts') { dlg.openAlertsSheet(); return; }
     if (act === 'open-tour') { dlg.openTourSheet(); return; }
+    if (act === 'welcome-jump') {
+      if (!ctx.sheetState || ctx.sheetState.kind !== 'welcome') return;
+      ctx.sheetState.tricks = (ctx.sheetState.tricks || 0) + 1;
+      dlg.drawTourSheet();
+      return;
+    }
+    if (act === 'welcome-chip') {
+      if (!ctx.sheetState || ctx.sheetState.kind !== 'welcome') return;
+      var chipId = btn.getAttribute('data-val');
+      if (!chipId) return;
+      ctx.sheetState.current = chipId;
+      ctx.sheetState.seen = ctx.sheetState.seen || {};
+      ctx.sheetState.seen[chipId] = true;
+      ctx.sheetState.tricks = (ctx.sheetState.tricks || 0) + 1;
+      dlg.drawTourSheet();
+      return;
+    }
+    if (act === 'dismiss-welcome') {
+      state.set.welcomeDismissed = true;
+      saveState();
+      dlg.closeSheetDialog();
+      return;
+    }
+    if (act === 'start-welcome') {
+      state.set.welcomeDismissed = true;
+      saveState();
+      if (!state.set.registered) {
+        dlg.openOnboardProfileSheet();
+      } else {
+        dlg.closeSheetDialog();
+      }
+      return;
+    }
     if (act === 'toggle-privacy') {
       state.set.hideBalances = !state.set.hideBalances;
       saveState();
@@ -759,17 +818,22 @@
     if (act === 'add-income-quick') { dlg.openTxSheet(null, { t: 'i' }); return; }
     if (act === 'add-transfer-quick') { dlg.openTxSheet(null, { t: 't' }); return; }
     if (act === 'pick-avatar') {
-      state.set.avatar = btn.getAttribute('data-val') || 'orb';
+      state.set.avatar = btn.getAttribute('data-val') || 'bub';
       saveState();
       render();
       return;
     }
     if (act === 'save-profile') {
       if ($('#pf-name')) state.set.userName = ($('#pf-name').value || '').trim().slice(0, 32);
-      if ($('#pf-title')) state.set.appTitle = ($('#pf-title').value || '').trim().slice(0, 24) || C.APP_NAME;
+      if (state.set.userName) state.set.registered = true;
       saveState();
       render();
       showToast('Profile saved');
+      return;
+    }
+    if (act === 'toggle-storage-format') {
+      ui.storageFormatOpen = !ui.storageFormatOpen;
+      render();
       return;
     }
     if (act === 'open-themes') { dlg.openThemeStudio(); return; }
@@ -1781,13 +1845,9 @@
     });
   }
 
-  // Boot
+  // Boot (start clean; sample data is available inside Settings)
   setupDialogFallbacks();
-  if (!ctx.state.seeded && !ctx.state.tx.length) {
-    ST.seedDemoData(ctx.state);
-  } else {
-    ST.materializeRecurring(ctx.state);
-  }
+  ST.materializeRecurring(ctx.state);
   ctx.state.seeded = true;
   applyTheme(ctx.state.set.theme, ctx.state.set.palette);
   saveState();
@@ -1800,6 +1860,8 @@
 
   if (ctx.state.set.pinHash && ctx.state.set.lockOnOpen && !ctx.isUnlocked) {
     dlg.openPinPrompt('unlock');
+  } else if (!ctx.state.set.registered) {
+    dlg.openTourSheet();
   }
 
   if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0 && !globalScope.Capacitor) {

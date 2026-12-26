@@ -65,8 +65,11 @@
     var bub = H.buildBubContext(state, ui);
     var html = '<div class="topbar"><div class="heading-with-bub"><h1>Calendar</h1>' +
       S.GRAPHICS.renderBubBadge({ mood: bub.mood, waving: bub.isWaving, timePeriod: bub.timePeriod, greeting: (ui && ui.bubAwake && ui.bubGreeting) || '' }) + '</div>' +
+      '<div style="display:flex;align-items:center;gap:6px">' +
       (pre !== today.slice(0, 7) ? '<button type="button" class="pill-btn" data-action="cal-today">Today</button>' : '') +
-      '</div>' +
+      '<button type="button" class="topbar-ghost-btn topbar-settings-btn" data-action="nav" data-tab="more" aria-label="Settings">' +
+      IC.svg('more', 24) + '</button>' +
+      '</div></div>' +
       '<div class="nav">' +
       '<button type="button" class="icon-btn" data-action="move-cal" data-dir="-1" aria-label="Previous month">' + IC.svg('chevLeft', 18) + '</button>' +
       '<b style="font-family:var(--font-display);font-size:1rem;letter-spacing:-0.02em">' + ST.esc(D.formatPeriodLabel('m', firstDay, null, state.set.locale)) + '</b>' +

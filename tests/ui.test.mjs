@@ -55,9 +55,8 @@ function bootApp(initialStorage = {}) {
     '#voice-text': makeElement('voice-text', 'input'),
     '#merchant-guess': makeElement('merchant-guess', 'div'),
     '#pf-name': makeElement('pf-name', 'input'),
-    '#pf-title': makeElement('pf-title', 'input'),
     '#pf-modal-name': makeElement('pf-modal-name', 'input'),
-    '#pf-modal-title': makeElement('pf-modal-title', 'input'),
+    '#pf-onboard-name': makeElement('pf-onboard-name', 'input'),
     '#amt': makeElement('amt', 'input'),
     '#amt-eval': makeElement('amt-eval', 'span'),
     '#nt': makeElement('nt', 'input'),
@@ -193,7 +192,34 @@ test('Modular UI renders all tabs, collapsible category/account dropdowns, Theme
 
   const potOverlay = ctx.elements.get('#pot-overlay');
 
+  // Fresh launch starts clean (no demo transactions), opens welcome card, then creates profile
   assert.match(app.innerHTML, /Monitry/);
+  assert.equal(ctx.elements.get('#sheet-dialog').open, true);
+  assert.match(shin.innerHTML, /welcome-card/);
+  assert.match(shin.innerHTML, /Get Started/);
+  assert.equal(JSON.parse(ctx.lsStore.get('monitry')).tx.length, 0);
+  assert.equal(JSON.parse(ctx.lsStore.get('monitry')).set.registered, false);
+  assert.equal(JSON.parse(ctx.lsStore.get('monitry')).set.avatar, 'bub');
+  ctx.clickAction('start-welcome');
+  assert.match(shin.innerHTML, /Create your profile/);
+  ctx.clickAction('pick-onboard-avatar', { 'data-val': 'bub' });
+  ctx.dynamicInputs['#pf-onboard-name'].value = 'Saurabh';
+  ctx.clickAction('save-onboard-profile');
+  assert.equal(ctx.elements.get('#sheet-dialog').open, false);
+  assert.equal(JSON.parse(ctx.lsStore.get('monitry')).set.registered, true);
+  assert.equal(JSON.parse(ctx.lsStore.get('monitry')).set.userName, 'Saurabh');
+
+  // Load sample data from Settings -> Data so Home/Calendar/Insights/Accounts have rich ledger data
+  ctx.clickAction('nav', { 'data-tab': 'more' });
+  ctx.clickAction('set-settings-sec', { 'data-val': 'data' });
+  assert.equal(app.innerHTML.includes('storage-glimpse-box'), false);
+  ctx.clickAction('toggle-storage-format');
+  assert.match(app.innerHTML, /storage-glimpse-box/);
+  assert.match(app.innerHTML, /storage-glimpse-pre/);
+  ctx.clickAction('toggle-storage-format');
+  assert.equal(app.innerHTML.includes('storage-glimpse-box'), false);
+  ctx.clickAction('load-demo');
+  ctx.clickAction('nav', { 'data-tab': 'home' });
   assert.match(app.innerHTML, /<span>Day<\/span>/);
   assert.match(app.innerHTML, /Monthly budget/);
   assert.match(app.innerHTML, /budget-strip/);
@@ -321,7 +347,7 @@ test('Modular UI renders all tabs, collapsible category/account dropdowns, Theme
   assert.match(app.innerHTML, /data-action="open-profile"/);
   assert.match(app.innerHTML, /topbar-ghost-btn/);
   assert.match(app.innerHTML, /data-action="nav" data-tab="more"/);
-  assert.match(app.innerHTML, /M6\.5 4v16M12 4v16M17\.5 4v16/);
+  assert.match(app.innerHTML, /M5 2\.5v11\.9/);
   assert.equal(app.innerHTML.includes('home-overflow-menu'), false);
 
   // Profile modal has classy hero, Go to Settings, View welcome card, and in-place Edit (no quick settings toggles)
@@ -338,9 +364,11 @@ test('Modular UI renders all tabs, collapsible category/account dropdowns, Theme
   assert.equal(shin.innerHTML.includes('toggle-privacy-profile'), false);
   assert.equal(shin.innerHTML.includes('profile-theme-mode'), false);
   assert.equal(shin.innerHTML.includes('id="pf-modal-name"'), false);
+  assert.equal(shin.innerHTML.includes('id="pf-modal-title"'), false);
   ctx.clickAction('toggle-profile-edit');
   assert.match(shin.innerHTML, /id="pf-modal-name"/);
-  assert.match(shin.innerHTML, /28 styles/);
+  assert.equal(shin.innerHTML.includes('id="pf-modal-title"'), false);
+  assert.match(shin.innerHTML, /40 styles/);
   ctx.clickAction('pick-profile-avatar', { 'data-val': 'fox' });
   ctx.dynamicInputs['#pf-modal-name'].value = 'Saurabh';
   ctx.clickAction('save-profile-modal');
@@ -482,6 +510,7 @@ test('Modular UI renders all tabs, collapsible category/account dropdowns, Theme
   assert.match(app.innerHTML, /dom-mix|dom-in/);
   assert.match(app.innerHTML, /cal-vals/);
   assert.match(app.innerHTML, /bub-companion/);
+  assert.match(app.innerHTML, /data-action="nav" data-tab="more"/);
   ctx.clickAction('select-cal-day', { 'data-date': '2026-12-10' });
   assert.match(app.innerHTML, /2026-12-10/);
 
@@ -492,6 +521,7 @@ test('Modular UI renders all tabs, collapsible category/account dropdowns, Theme
   ctx.clickAction('nav', { 'data-tab': 'ins' });
   assert.match(app.innerHTML, /<span>Month<\/span>/);
   assert.match(app.innerHTML, /bub-companion/);
+  assert.match(app.innerHTML, /data-action="nav" data-tab="more"/);
   assert.match(app.innerHTML, /Frequent items &amp; merchants/);
   ctx.clickAction('chart-hit', { 'data-chart': 'cashflow', 'data-idx': '0' });
   assert.match(app.innerHTML, /chart-tip/);
@@ -507,6 +537,7 @@ test('Modular UI renders all tabs, collapsible category/account dropdowns, Theme
   assert.equal(app.innerHTML.includes('Good evening</h1>'), false);
   assert.match(app.innerHTML, /Bank storage/);
   assert.match(app.innerHTML, /bub-companion/);
+  assert.match(app.innerHTML, /data-action="nav" data-tab="more"/);
   assert.match(app.innerHTML, /Your balance/);
   assert.match(app.innerHTML, /vault-hero/);
   assert.match(app.innerHTML, /vault-svg/);
@@ -554,7 +585,21 @@ test('Modular UI renders all tabs, collapsible category/account dropdowns, Theme
 
   ctx.clickAction('open-tour');
   assert.match(shin.innerHTML, /is always nearby/);
-  ctx.clickAction('close-sheet');
+  assert.match(shin.innerHTML, /Tricks: 0/);
+  ctx.clickAction('welcome-jump');
+  assert.match(shin.innerHTML, /Tricks: 1/);
+  assert.match(shin.innerHTML, /jumpA/);
+  for (const ch of ['accounts', 'cards', 'budgets', 'insights']) {
+    ctx.clickAction('welcome-chip', { 'data-val': ch });
+  }
+  assert.match(shin.innerHTML, /Tricks: 5/);
+  assert.match(shin.innerHTML, /is ready to roll/);
+  assert.match(shin.innerHTML, /Let&#39;s roll!|Let's roll!/);
+  assert.match(shin.innerHTML, /welcome-fall/);
+  assert.match(shin.innerHTML, /cheer/);
+  ctx.clickAction('start-welcome');
+  assert.equal(ctx.elements.get('#sheet-dialog').open, false);
+  assert.equal(shin.innerHTML.includes('Create your profile'), false);
 
   // Settings Hub -> separate sub-pages (Profile edit, Currency, Notifications, Categories, Themes, Data, Security)
   ctx.clickAction('nav', { 'data-tab': 'more' });
@@ -563,15 +608,15 @@ test('Modular UI renders all tabs, collapsible category/account dropdowns, Theme
   assert.match(app.innerHTML, /settings-menu-group/);
   assert.equal(app.innerHTML.includes('id="bud"'), false);
 
-  // Edit profile inside Settings -> Profile (28 avatars including BUB)
+  // Edit profile inside Settings -> Profile (40 avatars including animals, BUB, and emblems)
   ctx.clickAction('set-settings-sec', { 'data-val': 'profile' });
   assert.match(app.innerHTML, /avatar-picker-grid/);
-  assert.match(app.innerHTML, /28 styles/);
+  assert.match(app.innerHTML, /40 styles/);
   assert.match(app.innerHTML, /data-val="bub"/);
-  assert.match(app.innerHTML, /data-val="whale"/);
+  assert.match(app.innerHTML, /data-val="panda"/);
+  assert.match(app.innerHTML, /data-val="rocket"/);
   ctx.clickAction('pick-avatar', { 'data-val': 'bub' });
   ctx.dynamicInputs['#pf-name'].value = 'Saurabh';
-  ctx.dynamicInputs['#pf-title'].value = 'Monitry';
   ctx.clickAction('save-profile');
   ctx.clickAction('open-profile');
   assert.match(shin.innerHTML, /Saurabh/);

@@ -119,11 +119,14 @@
     var html = '<div class="neo-header">' +
       '<div class="heading-with-bub"><h1>Accounts</h1>' +
       S.GRAPHICS.renderBubBadge({ mood: bub.mood, waving: bub.isWaving, timePeriod: bub.timePeriod, greeting: (ui && ui.bubAwake && ui.bubGreeting) || '' }) + '</div>' +
+      '<div style="display:flex;align-items:center;gap:6px">' +
       '<button type="button" class="neo-bell" data-action="open-alerts" aria-label="Account alerts">' +
       IC.svg('bell', 18) +
       (dueAlerts.length ? '<span class="neo-bell-dot" aria-hidden="true"></span>' : '') +
       '</button>' +
-      '</div>';
+      '<button type="button" class="topbar-ghost-btn topbar-settings-btn" data-action="nav" data-tab="more" aria-label="Settings">' +
+      IC.svg('more', 24) + '</button>' +
+      '</div></div>';
 
     var vaultExpanded = Boolean(ui && ui.vaultExpanded);
     var totGross = nw.assets + nw.debt;

@@ -398,9 +398,8 @@
       ctx.sheetState = {
         kind: 'profile-view',
         editing: false,
-        draftAvatar: ctx.state.set.avatar || 'orb',
-        draftName: ctx.state.set.userName || '',
-        draftTitle: ctx.state.set.appTitle || C.APP_NAME
+        draftAvatar: ctx.state.set.avatar || 'bub',
+        draftName: ctx.state.set.userName || ''
       };
       drawProfileSheet();
       openSheetDialog();
@@ -411,21 +410,18 @@
       var s = ctx.sheetState || {
         kind: 'profile-view',
         editing: false,
-        draftAvatar: state.set.avatar || 'orb',
-        draftName: state.set.userName || '',
-        draftTitle: state.set.appTitle || C.APP_NAME
+        draftAvatar: state.set.avatar || 'bub',
+        draftName: state.set.userName || ''
       };
       var curPal = C.THEMES.filter(function (t) { return t.id === state.set.palette; })[0] || C.THEMES[0];
       var palSw = (state.set.theme === 'light' ? curPal.light : curPal.dark) || { accent: 'var(--acc)' };
       var curName = state.set.currency === '$' ? 'USD ($)' : state.set.currency === '€' ? 'EUR (€)' : 'INR (₹)';
       var bub = H.buildBubContext(state, ctx.ui);
-      var appTitle = state.set.appTitle || C.APP_NAME;
       var displayName = state.set.userName || 'Your Profile';
 
       if (s.editing) {
         var avLabels = S.GRAPHICS.AVATAR_LABELS || {};
-        var draftAv = s.draftAvatar || state.set.avatar || 'orb';
-        var draftTitle = s.draftTitle !== undefined ? s.draftTitle : appTitle;
+        var draftAv = s.draftAvatar || state.set.avatar || 'bub';
         var draftName = s.draftName !== undefined ? s.draftName : (state.set.userName || '');
         $('#shin').innerHTML =
           '<div class="sheet-head"><h1 id="sheet-title" style="font-size:18px">Edit profile</h1>' +
@@ -433,7 +429,7 @@
           '<div class="profile-hero profile-hero-compact">' +
           '<div class="profile-avatar-ring">' + S.GRAPHICS.renderAvatar(draftAv, 68) + '</div>' +
           '<div class="profile-hero-name">' + ST.esc(draftName || 'Your Profile') + '</div>' +
-          '<div class="profile-hero-sub">' + ST.esc(draftTitle || C.APP_NAME) + '</div>' +
+          '<div class="profile-hero-sub">Local &amp; Private</div>' +
           '</div>' +
           '<label>Choose avatar <span class="k" style="font-weight:500">(' + C.AVATARS.length + ' styles)</span></label>' +
           '<div class="avatar-picker-grid in-sheet">' + C.AVATARS.map(function (av) {
@@ -442,10 +438,8 @@
               S.GRAPHICS.renderAvatar(av, 38) +
               '<span>' + ST.esc(avLabels[av] || av) + '</span></button>';
           }).join('') + '</div>' +
-          '<label for="pf-modal-name">Display name (optional)</label>' +
+          '<label for="pf-modal-name">Display name</label>' +
           '<input id="pf-modal-name" placeholder="e.g. Saurabh" value="' + ST.esc(draftName) + '">' +
-          '<label for="pf-modal-title">App / ledger title</label>' +
-          '<input id="pf-modal-title" placeholder="' + ST.esc(C.APP_NAME) + '" value="' + ST.esc(draftTitle) + '">' +
           '<div class="profile-edit-actions">' +
           '<button type="button" class="btn" data-action="save-profile-modal">Save profile</button>' +
           '<button type="button" class="btn alt" data-action="toggle-profile-edit">Cancel</button>' +
@@ -462,7 +456,7 @@
         '<div class="profile-hero">' +
         '<div class="profile-avatar-ring">' + S.GRAPHICS.renderAvatar(state.set.avatar, 78) + '</div>' +
         '<div class="profile-hero-name">' + ST.esc(displayName) + '</div>' +
-        '<div class="profile-hero-sub">' + ST.esc(appTitle) + ' · Local &amp; Private</div>' +
+        '<div class="profile-hero-sub">Local &amp; Private</div>' +
         '</div>' +
         '<div class="profile-kpi-row">' +
         '<div class="profile-kpi"><b class="num">' + state.acc.length + '</b><span>Accounts</span></div>' +
@@ -478,6 +472,41 @@
         '<button type="button" class="btn alt" data-action="open-settings-from-profile">' + IC.svg('more', 15) + ' Go to Settings</button>' +
         '<button type="button" class="btn alt" data-action="open-tour">' + IC.svg('sparkles', 15) + ' View welcome card</button>' +
         '</div>';
+    }
+
+    function openOnboardProfileSheet() {
+      ctx.sheetState = {
+        kind: 'onboard-profile',
+        draftAvatar: ctx.state.set.avatar || 'bub',
+        draftName: ctx.state.set.userName || ''
+      };
+      drawOnboardProfileSheet();
+      openSheetDialog();
+    }
+
+    function drawOnboardProfileSheet() {
+      var s = ctx.sheetState || { kind: 'onboard-profile', draftAvatar: 'bub', draftName: '' };
+      var avLabels = S.GRAPHICS.AVATAR_LABELS || {};
+      var draftAv = s.draftAvatar || 'bub';
+      var draftName = s.draftName || '';
+      $('#shin').innerHTML =
+        '<div class="sheet-head"><h1 id="sheet-title" style="font-size:18px">Create your profile</h1>' +
+        '<button type="button" class="pill-btn" data-action="open-tour">Back</button></div>' +
+        '<div class="profile-hero profile-hero-compact">' +
+        '<div class="profile-avatar-ring">' + S.GRAPHICS.renderAvatar(draftAv, 68) + '</div>' +
+        '<div class="profile-hero-name">' + ST.esc(draftName || 'Welcome to Monitry') + '</div>' +
+        '<div class="profile-hero-sub">Pick an avatar &amp; enter your name to start</div>' +
+        '</div>' +
+        '<label>Choose avatar <span class="k" style="font-weight:500">(' + C.AVATARS.length + ' styles)</span></label>' +
+        '<div class="avatar-picker-grid in-sheet">' + C.AVATARS.map(function (av) {
+          var isOn = draftAv === av;
+          return '<button type="button" class="avatar-tile' + (isOn ? ' on' : '') + '" data-action="pick-onboard-avatar" data-val="' + av + '" aria-pressed="' + (isOn ? 'true' : 'false') + '">' +
+            S.GRAPHICS.renderAvatar(av, 38) +
+            '<span>' + ST.esc(avLabels[av] || av) + '</span></button>';
+        }).join('') + '</div>' +
+        '<label for="pf-onboard-name">Your name</label>' +
+        '<input id="pf-onboard-name" placeholder="e.g. Saurabh" value="' + ST.esc(draftName) + '" autocomplete="name">' +
+        '<button type="button" class="btn" data-action="save-onboard-profile">Create profile &amp; start</button>';
     }
 
     function openBubSheet() {
@@ -708,26 +737,109 @@
     }
 
     function openTourSheet() {
-      var title = ctx.state.set.appTitle || C.APP_NAME;
-      $('#shin').innerHTML =
-        '<div class="sheet-head"><h1 id="sheet-title" style="font-size:18px">' + ST.esc(title) + '</h1>' +
-        '<button type="button" class="pill-btn" data-action="close-sheet">Close</button></div>' +
-        '<div style="text-align:center;padding:8px 4px">' +
-        '<svg width="210" height="170" viewBox="0 0 210 170" fill="none" aria-hidden="true">' +
-        '<path d="M22 135c36-8 128-8 166 0" stroke="var(--line-strong)" stroke-width="2" stroke-linecap="round"/>' +
-        '<rect x="64" y="122" width="82" height="10" rx="5" stroke="var(--ink)" stroke-width="2.2" fill="var(--card-2)"/>' +
-        '<circle cx="78" cy="136" r="5" fill="var(--ink)"/><circle cx="132" cy="136" r="5" fill="var(--ink)"/>' +
-        '<path d="M92 122l12-30 18 8-6 22" stroke="var(--ink)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>' +
-        '<circle cx="110" cy="64" r="10" stroke="var(--ink)" stroke-width="2.2" fill="var(--card)"/>' +
-        '<path d="M104 75l-10 18 16 6" stroke="var(--ink)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>' +
-        '<rect x="118" y="28" width="66" height="44" rx="8" transform="rotate(-10 118 28)" fill="var(--acc)" stroke="var(--ink)" stroke-width="2"/>' +
-        '<circle cx="168" cy="39" r="5" fill="#ea4335"/><circle cx="174" cy="38" r="5" fill="#fbbc04" fill-opacity="0.9"/>' +
-        '</svg>' +
-        '<h2 style="font-size:1.25rem;margin:6px 0"><span style="color:var(--acc)">' + ST.esc(title) + '</span> is always nearby</h2>' +
-        '<p class="k" style="font-size:0.86rem;max-width:30ch;margin:0 auto 14px">All your accounts, cards, budgets, and insights — fast, private, and offline on your device.</p>' +
-        '<button type="button" class="btn" data-action="close-sheet">Get Started</button>' +
-        '</div>';
+      ctx.sheetState = { kind: 'welcome', current: null, seen: {}, tricks: 0 };
+      drawTourSheet();
       openSheetDialog();
+    }
+
+    function drawTourSheet() {
+      var title = ctx.state.set.appTitle || C.APP_NAME;
+      var s = ctx.sheetState || { kind: 'welcome', current: null, seen: {}, tricks: 0 };
+      var items = [
+        { id: 'accounts', label: 'Accounts', color: '#8fb8ff', message: 'Every account in one place, so nothing hides from you.' },
+        { id: 'cards', label: 'Cards', color: '#52d1ad', message: 'All your cards along for the ride. No bulky wallet.' },
+        { id: 'budgets', label: 'Budgets', color: '#f7b51c', message: 'Set a limit and see how much room you have left.' },
+        { id: 'insights', label: 'Insights', color: '#ff8a75', message: 'Spot where your money goes before it rolls away.' }
+      ];
+      var cur = items.filter(function (i) { return i.id === s.current; })[0] || null;
+      var count = Object.keys(s.seen || {}).length;
+      var allDone = count === items.length;
+      var tricks = Number(s.tricks) || 0;
+      var skaterCls = (tricks === 0 ? 'bob' : (tricks % 2 ? 'jumpA' : 'jumpB')) + (allDone ? ' cheer' : '');
+      var cardColor = cur ? cur.color : '#52d1ad';
+      var headline = allDone ? 'is ready to roll' : 'is always nearby';
+      var msg = cur ? cur.message : 'All your accounts, cards, budgets, and insights — fast, private, and offline on your device.';
+      var ctaLabel = allDone ? "Let's roll!" : (count ? ('Get Started (' + count + ' of 4 explored)') : 'Get Started');
+
+      var cardIconHTML = '';
+      if (!cur || cur.id === 'cards') {
+        cardIconHTML = '<circle cx="425" cy="140" r="7" fill="#e8432f"></circle><circle cx="434" cy="140" r="7" fill="#f7b51c"></circle>';
+      } else if (cur.id === 'accounts') {
+        cardIconHTML = '<path d="M385 139 L406 127 L427 139 Z M391 144 V159 M406 144 V159 M421 144 V159 M385 164 H427" fill="none" stroke="#0d1413" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"></path>';
+      } else if (cur.id === 'budgets') {
+        cardIconHTML = '<circle cx="406" cy="147" r="17" fill="none" stroke="#0d1413" stroke-opacity=".3" stroke-width="8"></circle><path d="M406 130 A17 17 0 1 1 389 147" fill="none" stroke="#0d1413" stroke-width="8"></path>';
+      } else if (cur.id === 'insights') {
+        cardIconHTML = '<path d="M386 163 V150 M400 163 V140 M414 163 V147 M428 163 V131" stroke="#0d1413" stroke-width="8" stroke-linecap="round"></path>';
+      }
+
+      var confettiHTML = allDone
+        ? '<g>' +
+          '<rect class="welcome-fall" x="140" y="40" width="9" height="14" fill="#52d1ad"></rect>' +
+          '<rect class="welcome-fall" x="210" y="10" width="9" height="14" fill="#f7b51c" style="animation-delay:.3s"></rect>' +
+          '<rect class="welcome-fall" x="270" y="30" width="9" height="14" fill="#ff8a75" style="animation-delay:.1s"></rect>' +
+          '<rect class="welcome-fall" x="380" y="5" width="9" height="14" fill="#8fb8ff" style="animation-delay:.4s"></rect>' +
+          '<rect class="welcome-fall" x="450" y="35" width="9" height="14" fill="#f7b51c" style="animation-delay:.2s"></rect>' +
+          '<rect class="welcome-fall" x="500" y="15" width="9" height="14" fill="#52d1ad" style="animation-delay:.5s"></rect>' +
+          '</g>'
+        : '';
+
+      var chipsHTML = items.map(function (it) {
+        var seen = Boolean(s.seen && s.seen[it.id]);
+        var active = s.current === it.id;
+        return '<button type="button" class="welcome-chip' + (active ? ' active' : '') + '" data-action="welcome-chip" data-val="' + it.id + '" aria-pressed="' + (active ? 'true' : 'false') + '" style="border-color:' + (active ? it.color : 'var(--line-strong)') + '">' +
+          (seen ? '✓ ' : '') + ST.esc(it.label) + '</button>';
+      }).join('');
+
+      $('#shin').innerHTML =
+        '<div class="welcome-card">' +
+        '<div class="sheet-head"><h1 id="sheet-title" class="welcome-brand">' + ST.esc(title) + '</h1>' +
+        '<button type="button" class="pill-btn" data-action="dismiss-welcome">Close</button></div>' +
+        '<button type="button" class="welcome-stage" data-action="welcome-jump" aria-label="Make BUB do a kickflip">' +
+        '<svg width="100%" height="230" viewBox="0 0 640 260" aria-hidden="true" style="overflow:visible">' +
+        '<path d="M150 215 Q320 180 490 215" fill="none" stroke="var(--line-strong)" stroke-width="3" stroke-linecap="round"></path>' +
+        '<path class="welcome-road" d="M110 238 H530" fill="none" stroke="var(--line)" stroke-width="3" stroke-dasharray="18 22" stroke-linecap="round"></path>' +
+        '<g transform="translate(320 215) scale(1.2) translate(-345 -262)">' +
+        '<g class="welcome-skater ' + skaterCls + '">' +
+        '<path class="welcome-road" d="M268 190 H298 M258 208 H294 M272 226 H296" fill="none" stroke="var(--line-strong)" stroke-width="3" stroke-linecap="round" stroke-dasharray="18 22"></path>' +
+        '<path d="M312 193 C296 187 288 196 291 204 C294 210 305 207 314 201 Z" fill="#25316b" stroke="#192436" stroke-width="2.8" stroke-linejoin="round"></path>' +
+        '<g class="welcome-flip">' +
+        '<rect x="294" y="243" width="103" height="11" rx="5.5" fill="#52d1ad" stroke="var(--ink)" stroke-width="2.5"></rect>' +
+        '<circle cx="313" cy="261" r="6" fill="#f7b51c" stroke="var(--ink)" stroke-width="2"></circle>' +
+        '<circle cx="378" cy="261" r="6" fill="#f7b51c" stroke="var(--ink)" stroke-width="2"></circle>' +
+        '</g>' +
+        '<ellipse cx="326" cy="239" rx="11" ry="5.5" fill="#f6ba31" stroke="#192436" stroke-width="2.6"></ellipse>' +
+        '<ellipse cx="362" cy="239" rx="11" ry="5.5" fill="#f6ba31" stroke="#192436" stroke-width="2.6"></ellipse>' +
+        '<path d="M342 146 C337 137 331 140 331 147 C327 142 322 145 325 151 C313 158 307 173 308 190 C306 205 307 221 315 230 C324 237 333 238 343 238 C353 238 362 237 371 230 C379 221 380 205 378 190 C379 173 373 158 359 151 C355 147 349 146 342 146 Z" fill="#2c3979" stroke="#192436" stroke-width="3" stroke-linejoin="round"></path>' +
+        '<path d="M318 161 C325 152 336 150 346 151 C336 154 325 159 319 167 Z" fill="#5264b8" fill-opacity="0.72"></path>' +
+        '<path d="M318 180 C317 164 327 156 337 159 C341 160 343 164 344 169 C345 164 347 160 351 159 C361 156 371 164 370 180 C369 187 366 191 364 195 C370 203 370 219 361 228 C356 233 350 234 344 234 C338 234 332 233 327 228 C318 219 318 203 324 195 C322 191 319 187 318 180 Z" fill="#f8fbff" stroke="#192436" stroke-width="2.4" stroke-linejoin="round"></path>' +
+        '<path d="M325 218 C329 228 336 233 344 233 C352 233 359 228 363 218 C357 224 351 226 344 226 C337 226 331 224 325 218 Z" fill="#dce6f4"></path>' +
+        '<ellipse cx="323" cy="184" rx="4.5" ry="2.5" fill="#f9a8d4" fill-opacity="0.72"></ellipse>' +
+        '<ellipse cx="365" cy="184" rx="4.5" ry="2.5" fill="#f9a8d4" fill-opacity="0.72"></ellipse>' +
+        '<g class="welcome-calm">' +
+        '<g class="welcome-blink"><ellipse cx="332" cy="175" rx="3.8" ry="4.5" fill="#192436"></ellipse><circle cx="333.4" cy="173.4" r="1.4" fill="#ffffff"></circle><ellipse cx="356" cy="175" rx="3.8" ry="4.5" fill="#192436"></ellipse><circle cx="357.4" cy="173.4" r="1.4" fill="#ffffff"></circle></g>' +
+        '<path d="M338 183 C341 179 347 179 350 183 C347 188 341 188 338 183 Z" fill="#f6ba31" stroke="#192436" stroke-width="2.2" stroke-linejoin="round"></path>' +
+        '</g>' +
+        '<g class="welcome-happy">' +
+        '<path d="M327 177 Q332 170 337 177 M351 177 Q356 170 361 177" fill="none" stroke="#192436" stroke-width="2.8" stroke-linecap="round"></path>' +
+        '<path d="M338 182 C341 178.5 347 178.5 350 182 C347 186.5 341 186.5 338 182 Z" fill="#f6ba31" stroke="#192436" stroke-width="2.2" stroke-linejoin="round"></path>' +
+        '<path d="M339 187 H349 Q347.5 194 344 194 Q340.5 194 339 187 Z" fill="#7a2630"></path>' +
+        '</g>' +
+        '<g transform="translate(9 -17)"><g transform="rotate(-10 406 146)">' +
+        '<rect x="363" y="119" width="86" height="56" rx="9" fill="' + cardColor + '" stroke="var(--ink)" stroke-width="3"></rect>' +
+        cardIconHTML +
+        '</g></g>' +
+        '<path d="M372 187 C386 189 396 179 394 166 C392 158 381 163 375 174 Z" fill="#25316b" stroke="#192436" stroke-width="2.8" stroke-linejoin="round"></path>' +
+        '</g></g>' +
+        confettiHTML +
+        '</svg>' +
+        '<span class="welcome-hint">Tap for a kickflip</span>' +
+        '<span class="welcome-tricks">Tricks: ' + tricks + '</span>' +
+        '</button>' +
+        '<h2 class="welcome-headline"><span>' + ST.esc(title) + '</span> ' + headline + '</h2>' +
+        '<p class="welcome-msg" aria-live="polite">' + ST.esc(msg) + '</p>' +
+        '<div class="welcome-chips">' + chipsHTML + '</div>' +
+        '<button type="button" class="btn welcome-cta' + (allDone ? ' is-ready' : '') + '" data-action="start-welcome">' + ST.esc(ctaLabel) + '</button>' +
+        '</div>';
     }
 
     function openThemeStudio() {
@@ -1109,10 +1221,13 @@
       drawPeriodPicker: drawPeriodPicker,
       openProfileSheet: openProfileSheet,
       drawProfileSheet: drawProfileSheet,
+      openOnboardProfileSheet: openOnboardProfileSheet,
+      drawOnboardProfileSheet: drawOnboardProfileSheet,
       openBubSheet: openBubSheet,
       drawBubSheet: drawBubSheet,
       openAlertsSheet: openAlertsSheet,
       openTourSheet: openTourSheet,
+      drawTourSheet: drawTourSheet,
       openAccountDetail: openAccountDetail,
       openAccountEditor: openAccountEditor,
       drawAccountEditor: drawAccountEditor,
