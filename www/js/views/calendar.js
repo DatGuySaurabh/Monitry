@@ -62,6 +62,8 @@
       ui.calSelected = today.slice(0, 7) === pre ? today : firstDay;
     }
 
+    var hide = Boolean(state.set.hideBalances);
+    var msk = function (v) { return hide ? '••••••' : v; };
     var bub = H.buildBubContext(state, ui);
     var html = '<div class="topbar"><div class="heading-with-bub"><h1>Calendar</h1>' +
       S.GRAPHICS.renderBubBadge({ mood: bub.mood, waving: bub.isWaving, timePeriod: bub.timePeriod, greeting: (ui && ui.bubAwake && ui.bubGreeting) || '' }) + '</div>' +
@@ -76,9 +78,9 @@
       '<button type="button" class="icon-btn" data-action="move-cal" data-dir="1" aria-label="Next month">' + IC.svg('chevRight', 18) + '</button>' +
       '</div>' +
       '<div class="grid" style="margin-bottom:10px">' +
-      '<div class="card"><div class="k">Spent</div><div class="v sp">−' + ST.formatMoney(totExp, state.set) + '</div></div>' +
-      '<div class="card"><div class="k">Income</div><div class="v in">+' + ST.formatMoney(totInc, state.set) + '</div></div>' +
-      '<div class="card"><div class="k">Net</div><div class="v ' + (totInc < totExp ? 'sp' : 'in') + '">' + ST.formatSigned(totInc - totExp, state.set) + '</div></div>' +
+      '<div class="card"><div class="k">Spent</div><div class="v sp">' + msk('−' + ST.formatMoney(totExp, state.set)) + '</div></div>' +
+      '<div class="card"><div class="k">Income</div><div class="v in">' + msk('+' + ST.formatMoney(totInc, state.set)) + '</div></div>' +
+      '<div class="card"><div class="k">Net</div><div class="v ' + (!hide && totInc < totExp ? 'sp' : 'in') + '">' + msk(ST.formatSigned(totInc - totExp, state.set)) + '</div></div>' +
       '</div>';
 
     var dayHeaders = ws === 1 ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -124,8 +126,8 @@
       html += '<button type="button" class="' + cls + '" style="' + bgStyle + '" data-action="select-cal-day" data-date="' + ds + '">' +
         '<span class="cal-day-num">' + day + '</span>' +
         '<span class="cal-vals">' +
-        (iv ? '<small class="g">+' + ST.formatCompact(iv, state.set) + '</small>' : '') +
-        (ev ? '<small>−' + ST.formatCompact(ev, state.set) + '</small>' : '') +
+        (iv ? '<small class="g">' + (hide ? '•••' : ('+' + ST.formatCompact(iv, state.set))) + '</small>' : '') +
+        (ev ? '<small>' + (hide ? '•••' : ('−' + ST.formatCompact(ev, state.set))) + '</small>' : '') +
         '</span></button>';
     }
     html += '</div>';
@@ -143,8 +145,8 @@
     html += '<div class="card">' +
       '<div class="cal-drawer-head">' +
       '<div><b>' + ST.esc(selLabel) + '</b><div class="k">' +
-      (dayI ? '<span class="in">+' + ST.formatMoney(dayI, state.set) + '</span> · ' : '') +
-      '<span class="sp">−' + ST.formatMoney(dayE, state.set) + '</span>' +
+      (dayI ? '<span class="in">' + msk('+' + ST.formatMoney(dayI, state.set)) + '</span> · ' : '') +
+      '<span class="sp">' + msk('−' + ST.formatMoney(dayE, state.set)) + '</span>' +
       '</div></div>' +
       '<div style="display:flex;gap:6px">' +
       '<button type="button" class="pill-btn" data-action="open-day-home" data-date="' + ui.calSelected + '">Day view</button>' +

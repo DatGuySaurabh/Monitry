@@ -110,12 +110,14 @@
     var chI = pI !== null ? pctDelta(I2, pI) : null;
     var pctStr = function (v) { return v === null ? '–' : (v > 0 ? '+' : '') + v + '%'; };
 
+    var hide = Boolean(state.set.hideBalances);
+    var msk = function (v) { return hide ? '••••••' : v; };
     var biggest = expTx.slice().sort(function (a, b) { return b.a - a.a; })[0];
     var savRate = I2 > 0 ? Math.round(((I2 - E2) / I2) * 100) : null;
     var projText = '';
     if (ui.mode === 'm' && r[1] >= today && r[0] <= today) {
       var totalMonthDays = D.daysBetweenInclusive(r[0], r[1]);
-      projText = 'Est. month end: ' + ST.formatMoney(dailyAvg * totalMonthDays, state.set);
+      projText = 'Est. month end: ' + msk(ST.formatMoney(dailyAvg * totalMonthDays, state.set));
     }
 
     var kpi = function (labelText, valText, cls, subText) {
@@ -124,10 +126,10 @@
     };
 
     html += '<div class="grid-2" style="margin-top:10px">' +
-      kpi('Daily average spend', ST.formatMoney(dailyAvg, state.set), 'sp', projText || (elapsedDays + ' day' + (elapsedDays === 1 ? '' : 's') + ' tracked')) +
-      kpi('Biggest expense', biggest ? ST.formatMoney(biggest.a, state.set) : '–', 'sp', biggest ? (biggest.c + (biggest.n ? ' · ' + biggest.n : '')) : '') +
-      kpi('Spending vs previous', pctStr(chE), chE > 0 ? 'sp' : 'in', pE > 0 ? ('Prev: ' + ST.formatMoney(pE, state.set)) : '') +
-      kpi('Income vs previous', pctStr(chI), chI >= 0 ? 'in' : 'sp', pI > 0 ? ('Prev: ' + ST.formatMoney(pI, state.set)) : '') +
+      kpi('Daily average spend', msk(ST.formatMoney(dailyAvg, state.set)), 'sp', projText || (elapsedDays + ' day' + (elapsedDays === 1 ? '' : 's') + ' tracked')) +
+      kpi('Biggest expense', biggest ? msk(ST.formatMoney(biggest.a, state.set)) : '–', 'sp', biggest ? (biggest.c + (biggest.n ? ' · ' + biggest.n : '')) : '') +
+      kpi('Spending vs previous', pctStr(chE), chE > 0 ? 'sp' : 'in', pE > 0 ? ('Prev: ' + msk(ST.formatMoney(pE, state.set))) : '') +
+      kpi('Income vs previous', pctStr(chI), chI >= 0 ? 'in' : 'sp', pI > 0 ? ('Prev: ' + msk(ST.formatMoney(pI, state.set))) : '') +
       kpi('Savings rate', savRate !== null ? savRate + '%' : '–', savRate >= 20 ? 'in' : savRate < 0 ? 'sp' : '', savRate !== null ? (savRate >= 20 ? 'Healthy buffer' : savRate >= 0 ? 'Tight margin' : 'Deficit') : 'No income recorded') +
       kpi('Transactions', String(scoped.length), '', expTx.length + ' exp · ' + incTx.length + ' inc') +
       '</div>';
@@ -179,7 +181,7 @@
       var wdFull = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
       var wdItems = ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(function (ch, idx) {
         var activeDays = Object.keys(wdDays[idx]).length;
-        return { label: ch, full: wdFull[idx], v: wdSum[idx], extra: activeDays ? ('Avg ' + ST.formatMoney(wdSum[idx] / activeDays, state.set) + '/day across ' + activeDays + 'd') : 'No spending' };
+        return { label: ch, full: wdFull[idx], v: wdSum[idx], extra: activeDays ? ('Avg ' + msk(ST.formatMoney(wdSum[idx] / activeDays, state.set)) + '/day across ' + activeDays + 'd') : 'No spending' };
       });
       html += '<div class="card"><div class="card-head"><span class="ttl"><i style="background:var(--sp)"></i>Spending by weekday</span></div>' +
         CH.renderSingleBars(wdItems, 'weekday', 'var(--sp)', ui.chartFocus, state.set) + '</div>';
@@ -196,7 +198,7 @@
       if (topNotes.length) {
         html += '<div class="card"><div class="card-head"><span class="ttl"><i style="background:var(--acc)"></i>Frequent items &amp; merchants</span></div>' +
           topNotes.map(function (nk) {
-            return '<div class="leg"><span class="leg-name" style="text-transform:capitalize">' + ST.esc(nk) + ' <small class="k">(' + noteCounts[nk] + 'x)</small></span><b class="sp">−' + ST.formatMoney(noteTotals[nk], state.set) + '</b></div>';
+            return '<div class="leg"><span class="leg-name" style="text-transform:capitalize">' + ST.esc(nk) + ' <small class="k">(' + noteCounts[nk] + 'x)</small></span><b class="sp">' + msk('−' + ST.formatMoney(noteTotals[nk], state.set)) + '</b></div>';
           }).join('') + '</div>';
       }
 
@@ -209,7 +211,7 @@
           accKeys.map(function (aid) {
             var a = H.accById(state, aid);
             var amt = accTotals[aid];
-            return '<div style="margin:8px 0"><div class="leg" style="margin:0"><span class="leg-name" style="display:flex;align-items:center;gap:6px">' + IC.renderAccountIcon(a.type, 15) + ' ' + ST.esc(a.name) + '</span><b>' + ST.formatMoney(amt, state.set) + '</b></div>' +
+            return '<div style="margin:8px 0"><div class="leg" style="margin:0"><span class="leg-name" style="display:flex;align-items:center;gap:6px">' + IC.renderAccountIcon(a.type, 15) + ' ' + ST.esc(a.name) + '</span><b>' + msk(ST.formatMoney(amt, state.set)) + '</b></div>' +
               '<div class="bar" style="margin-top:4px"><i style="width:' + Math.round((amt / topAcc) * 100) + '%;background:var(--sp)"></i></div></div>';
           }).join('') + '</div>';
       }
@@ -219,7 +221,7 @@
           var meta = H.catMeta(state, 'e', t.c);
           return '<button type="button" class="leg-btn" data-action="edit-tx" data-id="' + ST.esc(t.id) + '"><div class="leg" style="margin:0">' +
             '<span class="leg-name" style="display:flex;align-items:center;gap:8px"><span style="color:' + ST.esc(meta[0]) + '">' + IC.renderCategoryIcon(meta[1], t.c, 16) + '</span><span>' + ST.esc(t.n || t.c) + '<br><small class="k">' + ST.esc(t.d) + ' · ' + ST.esc(H.accById(state, t.ac).name) + '</small></span></span>' +
-            '<b class="sp">−' + ST.formatMoney(t.a, state.set) + '</b></div></button>';
+            '<b class="sp">' + msk('−' + ST.formatMoney(t.a, state.set)) + '</b></div></button>';
         }).join('') + '</div>';
     }
 
@@ -237,7 +239,7 @@
           var meta = H.catMeta(state, 'e', c);
           var barCol = spent > limit ? 'var(--sp)' : rawPct >= 85 ? 'var(--warn)' : 'var(--acc)';
           return '<div style="margin:9px 0"><div class="leg" style="margin:0"><span class="leg-name" style="display:flex;align-items:center;gap:6px"><span style="color:' + ST.esc(meta[0]) + '">' + IC.renderCategoryIcon(meta[1], c, 15) + '</span> ' + ST.esc(c) + '</span>' +
-            '<b class="' + (spent > limit ? 'sp' : '') + '">' + ST.formatMoney(spent, state.set) + ' / ' + ST.formatMoney(limit, state.set) + ' <small class="k">(' + rawPct + '%)</small></b></div>' +
+            '<b class="' + (spent > limit ? 'sp' : '') + '">' + msk(ST.formatMoney(spent, state.set)) + ' / ' + msk(ST.formatMoney(limit, state.set)) + ' <small class="k">(' + rawPct + '%)</small></b></div>' +
             '<div class="bar" style="margin-top:4px"><i style="width:' + fillPct + '%;background:' + barCol + '"></i></div></div>';
         }).join('') + '</div>';
     }

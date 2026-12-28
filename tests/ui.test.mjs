@@ -350,21 +350,35 @@ test('Modular UI renders all tabs, collapsible category/account dropdowns, Theme
   assert.match(app.innerHTML, /M5 2\.5v11\.9/);
   assert.equal(app.innerHTML.includes('home-overflow-menu'), false);
 
-  // Profile modal has classy hero, Go to Settings, View welcome card, and in-place Edit (no quick settings toggles)
+  // Profile modal: compact emerald hero, 3 KPIs, Currency, Show Balances toggle (no Palette/Storage), balanced bottom actions
   ctx.clickAction('open-profile');
   assert.equal(ctx.elements.get('#sheet-dialog').open, true);
   assert.match(shin.innerHTML, /profile-hero/);
   assert.match(shin.innerHTML, /profile-kpi-row/);
-  assert.match(shin.innerHTML, /profile-meta-list/);
+  assert.match(shin.innerHTML, /profile-currency-row/);
+  assert.match(shin.innerHTML, /Show Balances/);
+  assert.match(shin.innerHTML, /role="switch"/);
+  assert.equal(shin.innerHTML.includes('>Palette<'), false);
+  assert.equal(shin.innerHTML.includes('>Storage<'), false);
+  assert.equal(shin.innerHTML.includes('On-device only'), false);
   assert.match(shin.innerHTML, /Go to Settings/);
   assert.match(shin.innerHTML, /open-settings-from-profile/);
-  assert.match(shin.innerHTML, /View welcome card/);
+  assert.match(shin.innerHTML, /View Welcome Card/);
   assert.match(shin.innerHTML, /toggle-profile-edit/);
   assert.equal(shin.innerHTML.includes('profile-quick-sec'), false);
-  assert.equal(shin.innerHTML.includes('toggle-privacy-profile'), false);
   assert.equal(shin.innerHTML.includes('profile-theme-mode'), false);
   assert.equal(shin.innerHTML.includes('id="pf-modal-name"'), false);
   assert.equal(shin.innerHTML.includes('id="pf-modal-title"'), false);
+  // Show Balances toggle persists and masks balances app-wide
+  assert.match(shin.innerHTML, /aria-checked="true"/);
+  ctx.clickAction('toggle-privacy');
+  assert.match(shin.innerHTML, /aria-checked="false"/);
+  assert.match(shin.innerHTML, /Masked as ••••••/);
+  assert.equal(JSON.parse(ctx.lsStore.get('monitry')).set.hideBalances, true);
+  assert.match(app.innerHTML, /••••••/);
+  ctx.clickAction('toggle-privacy');
+  assert.match(shin.innerHTML, /aria-checked="true"/);
+  assert.equal(JSON.parse(ctx.lsStore.get('monitry')).set.hideBalances, false);
   ctx.clickAction('toggle-profile-edit');
   assert.match(shin.innerHTML, /id="pf-modal-name"/);
   assert.equal(shin.innerHTML.includes('id="pf-modal-title"'), false);
@@ -747,4 +761,19 @@ test('Over-budget slim bar displays exact percentage >100% and due dates use sho
   assert.match(app.innerHTML, /Over budget by/);
   ctx.clickAction('nav', { 'data-tab': 'acc' });
   assert.match(app.innerHTML, new RegExp(`Due \\d{1,2} ${dueMonthShort}`));
+});
+
+test('Welcome card skips boot when a profile already exists or balances preference persists across reloads', () => {
+  const registeredCtx = bootApp({
+    monitry: JSON.stringify({
+      seeded: true,
+      tx: [],
+      set: { userName: 'Saurabh', registered: true, hideBalances: true }
+    })
+  });
+  assert.equal(registeredCtx.elements.get('#sheet-dialog').open, false);
+  assert.match(registeredCtx.elements.get('#app').innerHTML, /••••••/);
+  registeredCtx.clickAction('open-profile');
+  assert.match(registeredCtx.elements.get('#shin').innerHTML, /aria-checked="false"/);
+  assert.match(registeredCtx.elements.get('#shin').innerHTML, /Masked as ••••••/);
 });

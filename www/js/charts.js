@@ -16,11 +16,13 @@
     buckets.forEach(function (b) { maxV = Math.max(maxV, b.e, b.i); });
     if (avgLineVal > 0) maxV = Math.max(maxV, avgLineVal);
 
+    var hide = Boolean(set && set.hideBalances);
+    var msk = function (v) { return hide ? '••••••' : v; };
     var svg = '';
     [0, 0.5, 1].forEach(function (frac) {
       var y = padT + plotH * (1 - frac);
       svg += '<line x1="' + padL + '" x2="' + (W - 4) + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '" stroke="var(--line)" stroke-dasharray="' + (frac === 0 ? '' : '3 3') + '"/>';
-      svg += '<text x="' + (padL - 4) + '" y="' + (y + 3).toFixed(1) + '" font-size="9" text-anchor="end">' + ST.esc(ST.formatCompact(maxV * frac, set)) + '</text>';
+      svg += '<text x="' + (padL - 4) + '" y="' + (y + 3).toFixed(1) + '" font-size="9" text-anchor="end">' + (hide ? '•••' : ST.esc(ST.formatCompact(maxV * frac, set))) + '</text>';
     });
 
     if (avgLineVal > 0 && avgLineVal <= maxV) {
@@ -50,7 +52,7 @@
     if (selIdx != null && buckets[selIdx]) {
       var sb = buckets[selIdx];
       var net = sb.i - sb.e;
-      tip = '<div class="chart-tip"><b>' + ST.esc(sb.full) + '</b><span><span class="in">+' + ST.formatMoney(sb.i, set) + '</span> · <span class="sp">−' + ST.formatMoney(sb.e, set) + '</span> · Net <b>' + ST.formatSigned(net, set) + '</b></span></div>';
+      tip = '<div class="chart-tip"><b>' + ST.esc(sb.full) + '</b><span><span class="in">' + msk('+' + ST.formatMoney(sb.i, set)) + '</span> · <span class="sp">' + msk('−' + ST.formatMoney(sb.e, set)) + '</span> · Net <b>' + msk(ST.formatSigned(net, set)) + '</b></span></div>';
     } else {
       tip = '<div class="k" style="margin-top:4px">Tap any bar to inspect exact figures.</div>';
     }
@@ -69,11 +71,13 @@
     var plotH = H - padT - padB;
     var maxV = Math.max.apply(null, items.map(function (x) { return x.v; }).concat([1]));
 
+    var hide = Boolean(set && set.hideBalances);
+    var msk = function (v) { return hide ? '••••••' : v; };
     var svg = '';
     [0, 0.5, 1].forEach(function (frac) {
       var y = padT + plotH * (1 - frac);
       svg += '<line x1="' + padL + '" x2="' + (W - 4) + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '" stroke="var(--line)" stroke-dasharray="' + (frac === 0 ? '' : '3 3') + '"/>';
-      svg += '<text x="' + (padL - 4) + '" y="' + (y + 3).toFixed(1) + '" font-size="9" text-anchor="end">' + ST.esc(ST.formatCompact(maxV * frac, set)) + '</text>';
+      svg += '<text x="' + (padL - 4) + '" y="' + (y + 3).toFixed(1) + '" font-size="9" text-anchor="end">' + (hide ? '•••' : ST.esc(ST.formatCompact(maxV * frac, set))) + '</text>';
     });
 
     var bw = plotW / Math.max(1, items.length);
@@ -89,7 +93,7 @@
     });
 
     var tip = selIdx != null && items[selIdx]
-      ? '<div class="chart-tip"><b>' + ST.esc(items[selIdx].full) + '</b><span>Total: <b class="sp">' + ST.formatMoney(items[selIdx].v, set) + '</b>' + (items[selIdx].extra ? ' · ' + ST.esc(items[selIdx].extra) : '') + '</span></div>'
+      ? '<div class="chart-tip"><b>' + ST.esc(items[selIdx].full) + '</b><span>Total: <b class="sp">' + msk(ST.formatMoney(items[selIdx].v, set)) + '</b>' + (items[selIdx].extra ? ' · ' + ST.esc(items[selIdx].extra) : '') + '</span></div>'
       : '<div class="k" style="margin-top:4px">Tap a bar to see exact totals & averages.</div>';
 
     return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="Weekday spending chart">' + svg + '</svg>' + tip;
@@ -138,10 +142,11 @@
     var areaPath = linePath + ' L' + xOf(n - 1).toFixed(1) + ',' + zY + ' L' + xOf(0).toFixed(1) + ',' + zY + ' Z';
     var svg = '';
 
+    var hide = Boolean(set && set.hideBalances);
     [minV, (minV + maxV) / 2, maxV].forEach(function (v) {
       var y = yOf(v).toFixed(1);
       svg += '<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y + '" y2="' + y + '" stroke="var(--line)" stroke-dasharray="3 3"/>';
-      svg += '<text x="' + (padL - 4) + '" y="' + (+y + 3) + '" font-size="9" text-anchor="end">' + ST.esc((v < 0 ? '−' : '') + ST.formatCompact(v, set)) + '</text>';
+      svg += '<text x="' + (padL - 4) + '" y="' + (+y + 3) + '" font-size="9" text-anchor="end">' + (hide ? '•••' : ST.esc((v < 0 ? '−' : '') + ST.formatCompact(v, set))) + '</text>';
     });
 
     svg += '<defs><linearGradient id="balFill_' + chartId + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--acc)" stop-opacity="0.26"/><stop offset="100%" stop-color="var(--acc)" stop-opacity="0.02"/></linearGradient></defs>';
@@ -164,7 +169,7 @@
     });
 
     var shown = selIdx != null && points[selIdx] ? points[selIdx] : points[n - 1];
-    var tip = '<div class="chart-tip"><b>' + ST.esc(shown.full) + '</b><span>Balance: <b class="' + (shown.v < 0 ? 'sp' : 'in') + '">' + ST.formatSigned(shown.v, set) + '</b></span></div>';
+    var tip = '<div class="chart-tip"><b>' + ST.esc(shown.full) + '</b><span>Balance: <b class="' + (!hide && shown.v < 0 ? 'sp' : 'in') + '">' + (hide ? '••••••' : ST.formatSigned(shown.v, set)) + '</b></span></div>';
 
     return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="Running balance trend">' + svg + '</svg>' + tip;
   }
@@ -177,6 +182,7 @@
       byCat[t.c] = (byCat[t.c] || 0) + t.a;
       cntCat[t.c] = (cntCat[t.c] || 0) + 1;
     });
+    var hide = Boolean(set && set.hideBalances);
     var keys = Object.keys(byCat).sort(function (a, b) { return byCat[b] - byCat[a]; });
     var C = 2 * Math.PI * 40;
     var acc = 0;
@@ -194,14 +200,14 @@
         '<div class="leg" style="margin:0"><i style="background:' + ST.esc(meta[0]) + '"></i>' +
         '<span class="leg-name" style="display:flex;align-items:center;gap:6px"><span style="color:' + ST.esc(meta[0]) + '">' + S.ICONS.renderCategoryIcon(meta[1], cat, 14) + '</span><span>' + ST.esc(cat) + '</span> <small class="k">(' + cntCat[cat] + ')</small></span>' +
         '<b>' + pct + '%</b>' +
-        '<span class="num" style="min-width:70px;text-align:right;color:var(--mut)">' + ST.formatMoney(val, set) + '</span>' +
+        '<span class="num" style="min-width:70px;text-align:right;color:var(--mut)">' + (hide ? '••••••' : ST.formatMoney(val, set)) + '</span>' +
         '</div></button>';
     });
 
     return '<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">' +
       '<svg viewBox="0 0 120 120" width="132" height="132" role="img" aria-label="Category breakdown donut">' + arcs +
       '<text x="60" y="58" font-size="8.5" text-anchor="middle">Total</text>' +
-      '<text x="60" y="70" font-size="10.5" text-anchor="middle" style="fill:var(--ink);font-family:var(--font-display);font-weight:800">' + ST.esc(ST.formatCompact(total, set)) + '</text>' +
+      '<text x="60" y="70" font-size="10.5" text-anchor="middle" style="fill:var(--ink);font-family:var(--font-display);font-weight:800">' + (hide ? '••••' : ST.esc(ST.formatCompact(total, set))) + '</text>' +
       '</svg>' +
       '<div style="flex:1;min-width:190px">' + legend + '<div class="k" style="margin-top:4px">Tap a category to view its transactions.</div></div>' +
       '</div>';

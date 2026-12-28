@@ -274,8 +274,8 @@
         pinHash: (s.set && s.set.pinHash) || '',
         pinSalt: (s.set && s.set.pinSalt) || '',
         lockOnOpen: Boolean(s.set && s.set.lockOnOpen),
-        welcomeDismissed: Boolean(s.set && s.set.welcomeDismissed),
-        registered: Boolean(s.set && (s.set.registered || s.set.userName))
+        welcomeDismissed: Boolean(s.set && (s.set.welcomeDismissed || s.set.registered || String(s.set.userName || '').trim())),
+        registered: Boolean(s.set && (s.set.registered || String(s.set.userName || '').trim()))
       },
       seeded: Boolean(s.seeded)
     };

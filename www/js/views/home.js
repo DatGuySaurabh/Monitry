@@ -714,6 +714,8 @@
     ui.potAnimAmt = 0;
     ui.countHero = false;
     var today = D.todayStr();
+    var hide = Boolean(state.set.hideBalances);
+    var msk = function (v) { return hide ? '••••••' : v; };
     if (state.set.notifBillDue !== false) {
       state.acc.forEach(function (a) {
         if (a.type !== 'credit') return;
@@ -723,7 +725,7 @@
           var dueShort = D.formatShortDate(info.dueDate, state.set.locale, info.dueDate.slice(0, 4) !== today.slice(0, 4));
           html += '<div class="alert-banner ' + (info.daysLeft > 2 ? 'soon' : '') + '">' +
             '<div style="display:flex;align-items:center;gap:10px">' + IC.svg('credit', 18) +
-            '<div><b>' + ST.esc(a.name) + ' bill ' + whenText + '</b><div class="k">Owed ' + ST.formatMoney(info.owed, state.set) + ' · Due ' + ST.esc(dueShort) + '</div></div></div>' +
+            '<div><b>' + ST.esc(a.name) + ' bill ' + whenText + '</b><div class="k">Owed ' + msk(ST.formatMoney(info.owed, state.set)) + ' · Due ' + ST.esc(dueShort) + '</div></div></div>' +
             '<button type="button" class="pill-btn primary" data-action="pay-card" data-id="' + ST.esc(a.id) + '" data-amt="' + Math.round(info.owed * 100) / 100 + '">Pay</button>' +
             '</div>';
         }
@@ -744,17 +746,17 @@
       var dailyLeftText = '';
       if (mAnchor.slice(0, 7) === today.slice(0, 7) && effB > mSpent) {
         var remDays = Math.max(1, D.daysBetweenInclusive(today, mr[1]));
-        dailyLeftText = ' · ' + ST.formatMoney((effB - mSpent) / remDays, state.set) + '/day left';
+        dailyLeftText = ' · ' + msk(ST.formatMoney((effB - mSpent) / remDays, state.set)) + '/day left';
       }
       var statusText = mSpent > effB
-        ? '<span class="sp">Over budget by ' + ST.formatMoney(mSpent - effB, state.set) + '</span>'
-        : ST.formatMoney(effB - mSpent, state.set) + ' left' + dailyLeftText;
-      var carryNote = carryAmt ? ' · incl. ' + ST.formatSigned(carryAmt, state.set) + ' carry' : '';
+        ? '<span class="sp">Over budget by ' + msk(ST.formatMoney(mSpent - effB, state.set)) + '</span>'
+        : msk(ST.formatMoney(effB - mSpent, state.set)) + ' left' + dailyLeftText;
+      var carryNote = carryAmt ? ' · incl. ' + msk(ST.formatSigned(carryAmt, state.set)) + ' carry' : '';
 
       html += '<div class="budget-strip">' +
         '<div class="budget-strip-top">' +
         '<span class="budget-strip-title">Monthly budget <span class="budget-pct ' + pctCls + '">' + pct + '%</span></span>' +
-        '<span class="num budget-strip-amt">' + ST.formatMoney(mSpent, state.set) + ' / ' + ST.formatMoney(effB, state.set) + '</span>' +
+        '<span class="num budget-strip-amt">' + msk(ST.formatMoney(mSpent, state.set)) + ' / ' + msk(ST.formatMoney(effB, state.set)) + '</span>' +
         '</div>' +
         '<div class="bar" style="margin-top:6px"><i style="width:' + fillPct + '%;background:' + barColor + '"></i></div>' +
         '<div class="budget-strip-sub">' + statusText + ST.esc(carryNote) + '</div>' +

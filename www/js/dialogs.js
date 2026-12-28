@@ -413,9 +413,9 @@
         draftAvatar: state.set.avatar || 'bub',
         draftName: state.set.userName || ''
       };
-      var curPal = C.THEMES.filter(function (t) { return t.id === state.set.palette; })[0] || C.THEMES[0];
-      var palSw = (state.set.theme === 'light' ? curPal.light : curPal.dark) || { accent: 'var(--acc)' };
       var curName = state.set.currency === '$' ? 'USD ($)' : state.set.currency === '€' ? 'EUR (€)' : 'INR (₹)';
+      var hide = Boolean(state.set.hideBalances);
+      var showBalances = !hide;
       var bub = H.buildBubContext(state, ctx.ui);
       var displayName = state.set.userName || 'Your Profile';
 
@@ -448,13 +448,13 @@
       }
 
       $('#shin').innerHTML =
-        '<div class="sheet-head"><h1 id="sheet-title" style="font-size:18px">Profile</h1>' +
-        '<div style="display:flex;align-items:center;gap:6px">' +
-        '<button type="button" class="pill-btn primary" data-action="toggle-profile-edit">' + IC.svg('edit', 13) + ' Edit</button>' +
-        '<button type="button" class="pill-btn" data-action="close-sheet">Close</button>' +
+        '<div class="sheet-head profile-head"><h1 id="sheet-title" style="font-size:18px">Profile</h1>' +
+        '<div class="profile-head-actions">' +
+        '<button type="button" class="pill-btn primary profile-head-btn" data-action="toggle-profile-edit">' + IC.svg('edit', 13) + ' Edit</button>' +
+        '<button type="button" class="pill-btn profile-head-btn" data-action="close-sheet">Close</button>' +
         '</div></div>' +
         '<div class="profile-hero">' +
-        '<div class="profile-avatar-ring">' + S.GRAPHICS.renderAvatar(state.set.avatar, 78) + '</div>' +
+        '<div class="profile-avatar-ring">' + S.GRAPHICS.renderAvatar(state.set.avatar, 74) + '</div>' +
         '<div class="profile-hero-name">' + ST.esc(displayName) + '</div>' +
         '<div class="profile-hero-sub">Local &amp; Private</div>' +
         '</div>' +
@@ -463,14 +463,28 @@
         '<div class="profile-kpi"><b class="num">' + state.tx.length + '</b><span>Entries</span></div>' +
         '<div class="profile-kpi"><b class="num">' + bub.streakDays + 'd</b><span>Streak</span></div>' +
         '</div>' +
-        '<div class="profile-meta-list">' +
-        '<div class="profile-meta-row"><span class="k">Currency</span><b>' + ST.esc(curName) + '</b></div>' +
-        '<div class="profile-meta-row"><span class="k">Palette</span><b class="profile-pal-badge"><i style="background:' + ST.esc(palSw.accent) + '"></i>' + ST.esc(curPal.name) + '</b></div>' +
-        '<div class="profile-meta-row"><span class="k">Storage</span><b>On-device only</b></div>' +
+        '<div class="profile-info-card profile-currency-row">' +
+        '<div class="profile-row-left">' +
+        '<span class="profile-row-ico" aria-hidden="true">' + IC.svg('coins', 16) + '</span>' +
+        '<span class="profile-row-label">Currency</span>' +
+        '</div>' +
+        '<b class="profile-currency-val">' + ST.esc(curName) + '</b>' +
+        '</div>' +
+        '<div class="profile-info-card profile-privacy-row">' +
+        '<div class="profile-row-left">' +
+        '<span class="profile-row-ico' + (showBalances ? ' is-active' : '') + '" aria-hidden="true">' + IC.svg(showBalances ? 'eye' : 'eyeOff', 16) + '</span>' +
+        '<div class="profile-row-text">' +
+        '<span class="profile-row-label">Show Balances</span>' +
+        '<span class="profile-row-sub">' + (showBalances ? 'Visible across app' : 'Masked as ••••••') + '</span>' +
+        '</div>' +
+        '</div>' +
+        '<button type="button" class="profile-switch' + (showBalances ? ' is-on' : '') + '" role="switch" aria-checked="' + (showBalances ? 'true' : 'false') + '" aria-label="Show Balances" data-action="toggle-privacy">' +
+        '<span class="profile-switch-knob" aria-hidden="true"></span>' +
+        '</button>' +
         '</div>' +
         '<div class="profile-action-row">' +
         '<button type="button" class="btn alt" data-action="open-settings-from-profile">' + IC.svg('more', 15) + ' Go to Settings</button>' +
-        '<button type="button" class="btn alt" data-action="open-tour">' + IC.svg('sparkles', 15) + ' View welcome card</button>' +
+        '<button type="button" class="btn alt" data-action="open-tour">' + IC.svg('sparkles', 15) + ' View Welcome Card</button>' +
         '</div>';
     }
 
@@ -703,6 +717,8 @@
       var state = ctx.state;
       var nw = ST.netWorthSummary(state);
       var today = D.todayStr();
+      var hide = Boolean(state.set.hideBalances);
+      var mask = function (v) { return hide ? '••••••' : v; };
       var alerts = [];
       if (state.set.notifBillDue !== false) {
         state.acc.forEach(function (a) {
@@ -711,7 +727,7 @@
           if (info && info.dueSoon) {
             alerts.push('<div class="alert-banner ' + (info.daysLeft > 2 ? 'soon' : '') + '">' +
               '<div><b>' + ST.esc(a.name) + ' bill due ' + (info.daysLeft === 0 ? 'today' : 'in ' + info.daysLeft + 'd') + '</b>' +
-              '<div class="k">Owed ' + ST.formatMoney(info.owed, state.set) + ' · Due ' + ST.esc(D.formatShortDate(info.dueDate, state.set.locale, info.dueDate.slice(0, 4) !== today.slice(0, 4))) + '</div></div>' +
+              '<div class="k">Owed ' + mask(ST.formatMoney(info.owed, state.set)) + ' · Due ' + ST.esc(D.formatShortDate(info.dueDate, state.set.locale, info.dueDate.slice(0, 4) !== today.slice(0, 4))) + '</div></div>' +
               '<button type="button" class="pill-btn primary" data-action="pay-card" data-id="' + ST.esc(a.id) + '" data-amt="' + Math.round(info.owed * 100) / 100 + '">Pay</button>' +
               '</div>');
           }
@@ -725,7 +741,7 @@
           var over = mSpent > eb[0];
           alerts.push('<div class="alert-banner ' + (over ? '' : 'soon') + '">' +
             '<div><b>Monthly budget ' + (over ? 'exceeded' : 'at ' + Math.round((mSpent / eb[0]) * 100) + '%') + '</b>' +
-            '<div class="k">' + ST.formatMoney(mSpent, state.set) + ' of ' + ST.formatMoney(eb[0], state.set) + '</div></div>' +
+            '<div class="k">' + mask(ST.formatMoney(mSpent, state.set)) + ' of ' + mask(ST.formatMoney(eb[0], state.set)) + '</div></div>' +
             '</div>');
         }
       }
@@ -1064,7 +1080,7 @@
         '<div class="sheet-head"><h1 id="sheet-title" style="font-size:18px;display:flex;align-items:center;gap:8px"><span style="color:' + ST.esc(meta[0]) + '">' + IC.renderCategoryIcon(meta[1], catName, 18) + '</span> ' + ST.esc(catName) + '</h1>' +
         '<button type="button" class="pill-btn" data-action="close-sheet">Close</button></div>' +
         '<div class="card"><div class="k">' + ST.esc(D.formatPeriodLabel(curMode, curAnchor, r, state.set.locale)) + ' · ' + list.length + ' entries</div>' +
-        '<div class="v ' + (type === 'e' ? 'sp' : 'in') + '">' + (type === 'e' ? '−' : '+') + ST.formatMoney(total, state.set) + '</div></div>' +
+        '<div class="v ' + (type === 'e' ? 'sp' : 'in') + '">' + (state.set.hideBalances ? '••••••' : ((type === 'e' ? '−' : '+') + ST.formatMoney(total, state.set))) + '</div></div>' +
         '<div class="tx-group">' + list.map(function (t) { return H.txRowHTML(state, t, true); }).join('') + '</div>';
       openSheetDialog();
     }

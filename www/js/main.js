@@ -734,7 +734,10 @@
       var mName = $('#pf-modal-name') ? $('#pf-modal-name').value : ctx.sheetState.draftName;
       state.set.avatar = ctx.sheetState.draftAvatar || state.set.avatar || 'bub';
       state.set.userName = String(mName || '').trim().slice(0, 32);
-      if (state.set.userName) state.set.registered = true;
+      if (state.set.userName) {
+        state.set.registered = true;
+        state.set.welcomeDismissed = true;
+      }
       ctx.sheetState.editing = false;
       saveState();
       render();
@@ -809,10 +812,11 @@
       }
       return;
     }
-    if (act === 'toggle-privacy') {
+    if (act === 'toggle-privacy' || act === 'toggle-privacy-profile') {
       state.set.hideBalances = !state.set.hideBalances;
       saveState();
       render();
+      if (ctx.sheetState && ctx.sheetState.kind === 'profile-view') dlg.drawProfileSheet();
       return;
     }
     if (act === 'add-income-quick') { dlg.openTxSheet(null, { t: 'i' }); return; }
@@ -825,7 +829,10 @@
     }
     if (act === 'save-profile') {
       if ($('#pf-name')) state.set.userName = ($('#pf-name').value || '').trim().slice(0, 32);
-      if (state.set.userName) state.set.registered = true;
+      if (state.set.userName) {
+        state.set.registered = true;
+        state.set.welcomeDismissed = true;
+      }
       saveState();
       render();
       showToast('Profile saved');
@@ -1858,9 +1865,10 @@
   render();
   scheduleBubRest(5000);
 
+  var hasProfile = Boolean(ctx.state.set.registered || String(ctx.state.set.userName || '').trim());
   if (ctx.state.set.pinHash && ctx.state.set.lockOnOpen && !ctx.isUnlocked) {
     dlg.openPinPrompt('unlock');
-  } else if (!ctx.state.set.registered) {
+  } else if (!hasProfile && !ctx.state.set.welcomeDismissed && !ctx.state.tx.length) {
     dlg.openTourSheet();
   }
 
